@@ -64,3 +64,28 @@ test('supplied PDF stays byte-for-byte identical', {skip: !process.env.SMARTBOOK
   assert.equal(await sha256(pdf),textbookHash);
   assert.ok(backup.pages.length >= 13);
 });
+
+test('word mode falls back to a general offline term and keeps a contextual sentence separate', async () => {
+  const title = [{kind:'heading',words:[['Wortschatz:',.1,.1,.2,.04,98]]}];
+  const word = await selection(title,1,0,0,'word');
+  assert.match((await lookup(empty,word,backup)).meaning,/واژگان/);
+  const picked = await selection(groups,1,0,1,'word');
+  const book = {...empty,cells:{[picked.paragraph]:{meaning:'او آلمانی یاد می‌گیرد.'}}};
+  const result = await lookup(book,picked,backup);
+  assert.equal(result.meaning,undefined);
+  assert.equal(result.context.meaning,book.cells[picked.paragraph].meaning);
+});
+
+test('verified right-column example can return an exact lemma and never borrows another row', async () => {
+  const example = [{kind:'cell',words:[['Die',.1,.1,.03,.02,98],['Bibliotheken',.14,.1,.14,.02,98],
+    ['öffnen.',.28,.1,.1,.02,98]]}];
+  const picked = await selection(example,10,0,1,'word');
+  const book = {...empty,references:{
+    [picked.paragraph]:{meaning:'کتابخانه‌ها باز می‌شوند.',verified:true,page:10,referenceEntry:3},
+    Bibliothek:{meaning:'کتابخانه',lemma:'die Bibliothek',plural:'die Bibliotheken',phrase:true,
+      verified:true,page:10,referenceEntry:3}
+  }};
+  assert.equal((await lookup(book,picked,backup)).meaning,'کتابخانه');
+  book.references.Bibliothek.referenceEntry = 4;
+  assert.equal((await lookup(book,picked,backup)).meaning,undefined);
+});

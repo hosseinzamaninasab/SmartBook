@@ -121,7 +121,18 @@ try {
       console.log(name, 'offline shell, manifest, and /SmartBook/');
       if (fixture) {
         await loadBook(page);
+        await page.setViewportSize({width:1366,height:615});
+        await page.waitForFunction(() => document.querySelector('#sheet').getBoundingClientRect().width >= 750);
+        await page.getByRole('button',{name:'نمایش کل صفحه',exact:true}).click();
+        await page.waitForFunction(() => document.querySelector('#sheet').getBoundingClientRect().height <=
+          document.querySelector('#scroll').clientHeight);
+        await page.locator('#fit').click();
+        await page.waitForFunction(() => document.querySelector('#sheet').getBoundingClientRect().width >= 750);
         await alignment(page);
+        await page.locator('#layer').getByRole('button',{name:'Wortschatz',exact:true}).first().click();
+        await page.locator('#meaning').filter({hasText:'واژگان'}).waitFor();
+        await page.locator('#origin').filter({hasText:'واژه‌نامهٔ آفلاین'}).waitFor();
+        await page.setViewportSize({width:1366,height:900});
         await checkWord(page);
         await page.locator('[data-mode=sentence]').click();
         await page.locator('#meaning').filter({hasText:expectedSentence}).waitFor();

@@ -1,4 +1,5 @@
 import {get} from './storage.mjs';
+import {glossary} from './glossary.mjs';
 
 export const join = tokens => tokens.join(' ').replace(/(?<=\p{L})-\s+(?=[a-zäöüß])/gu, '');
 const abbreviation = /^(?:z|B|bzw|usw|ca|etw|jdn|jdm|Nr|\d+)\.$/i;
@@ -87,6 +88,31 @@ function reference(book, {paragraph, mode, unit, original}) {
   }
 }
 
+function referencedWord(book, selected) {
+  const match = book.references[referenceKey(selected.paragraph)];
+  if (!match?.verified || match.page !== selected.unit.page || match.referenceEntry == null) return;
+  const word = selected.original.normalize('NFC').replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu,'');
+  for (const value of Object.values(book.references)) {
+    if (!value?.verified || !value.phrase || value.page !== match.page ||
+        value.referenceEntry !== match.referenceEntry || !value.meaning) continue;
+    const forms = [value.lemma,value.plural].flatMap(form => typeof form === 'string' ? form.split(' / ') : [])
+      .map(form => form.trim().replace(/^(?:der|die|das) /,''));
+    if (forms.includes(word)) return entry(value, 'واژه در مثالِ مرجع', selected.original);
+  }
+}
+
+function sentenceContext(book, selected, batch) {
+  const sentence = {...selected, mode:'sentence', requestedMode:'sentence',
+    original:selected.unit.sentences[selected.si]};
+  const cached = batch?.result?.sentences?.[selected.si];
+  const exact = prepared(book,sentence) || (cached && {meaning:cached}) || reference(book,sentence);
+  if (exact?.meaning) return {label:'ترجمهٔ جملهٔ انتخاب‌شده',meaning:exact.meaning};
+  const paragraph = {...selected, mode:'paragraph', requestedMode:'paragraph',original:selected.paragraph};
+  const block = prepared(book,paragraph) || (batch?.result?.paragraph && {meaning:batch.result.paragraph}) ||
+    reference(book,paragraph);
+  if (block?.meaning) return {label:'ترجمهٔ بند یا سلول',meaning:block.meaning};
+}
+
 export async function lookup(book, selected, stored) {
   const {id, mode, original, batch, w, si, requestedMode, unit, paragraph} = selected;
   if (requestedMode === 'cell' && unit.kind !== 'cell') return {original, label: 'سلول جدول', missing: true,
@@ -102,8 +128,19 @@ export async function lookup(book, selected, stored) {
   const value = {word: cached?.result?.words?.[w], sentence: cached?.result?.sentences?.[si],
     paragraph: cached?.result?.paragraph}[mode];
   if (value) return entry(value, 'ترجمهٔ ذخیره‌شده', original);
-  return reference(book, selected) || {original, label: 'ترجمه در دسترس نیست', missing: true,
-    message: 'برای این انتخاب ترجمه‌ای ذخیره نشده است. می‌توانید ترجمهٔ شخصی وارد کنید.'};
+  const verified = reference(book, selected);
+  if (verified) return verified;
+  if (mode === 'word') {
+    const contextual = referencedWord(book,selected);
+    if (contextual) return contextual;
+    const context = sentenceContext(book,selected,cached);
+    const general = glossary(original);
+    if (general) return {...entry(general,'واژه‌نامهٔ آفلاین',original),context};
+    if (context) return {original,context,label:'معنیِ جمله یا عبارت',missing:true,
+      message:'برای خود این واژه مدخل جداگانه‌ای ذخیره نشده است.'};
+  }
+  return {original, label:'ترجمه در دسترس نیست', missing:true,
+    message:'برای این انتخاب ترجمه‌ای ذخیره نشده است. می‌توانید ترجمهٔ شخصی وارد کنید.'};
 }
 
 export async function pageTranslations(book, data) {

@@ -1,7 +1,7 @@
 @font-face{font-family:Vazirmatn;src:url("./assets/Vazirmatn-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:Vazirmatn;src:url("./assets/Vazirmatn-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
 :root{color-scheme:light;--bg:#edf0ea;--paper:#fffefa;--ink:#172e29;--soft:#516660;--line:#d8e0d9;--accent:#185648;--accent-ink:#fffefa;--wash:#e7f2eb;--stage:#e5ebe5;--shadow:0 12px 40px #173a3420;--sheet-max:44dvh;--toolbar-bottom:calc(65px + env(safe-area-inset-bottom))}
-:root.dark{color-scheme:dark;--bg:#17231f;--paper:#1e2e28;--ink:#e7f2eb;--soft:#b6c8c0;--line:#42574b;--accent:#a9dfca;--accent-ink:#14382e;--wash:#314c40;--stage:#14221c;--shadow:0 12px 45px #0006}
+:root.dark{color-scheme:dark;--bg:#17231f;--paper:#1e2e28;--ink:#e7f2eb;--soft:#c8d8d0;--line:#42574b;--accent:#a9dfca;--accent-ink:#14382e;--wash:#314c40;--stage:#14221c;--shadow:0 12px 45px #0006}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.6 Vazirmatn,system-ui,sans-serif;overflow:hidden}
@@ -40,7 +40,7 @@ main{flex:1;min-height:0;position:relative}
 .bookbar{padding:7px max(14px,env(safe-area-inset-right)) 7px max(14px,env(safe-area-inset-left));background:var(--paper);border-bottom:1px solid var(--line)}
 .book-name{min-width:0;flex:1}
 .book-name p{font:700 17px/1.33 system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
-.book-name small,.muted,.origin,#ocr-status{color:var(--soft);font-size:12px}
+.book-name small,.muted,.origin,#ocr-status{color:var(--soft);font-size:13px}
 #reading-mode,#selection-mode,#colors{display:flex;gap:4px;flex-wrap:wrap}
 #reading-mode button,#selection-mode button{font-size:13px;border-color:transparent}
 #reading-mode button[aria-pressed=true],#selection-mode button[aria-pressed=true]{border-color:var(--line)}
@@ -66,9 +66,9 @@ main{flex:1;min-height:0;position:relative}
 #translation-card{border:1px solid var(--line);background:var(--wash);border-radius:13px;padding:15px}
 #translation-card h3{margin:6px 0 10px;overflow-wrap:anywhere;font-size:21px}
 #translation-card h3:empty{display:none}
-#meaning{white-space:pre-wrap;overflow-wrap:anywhere}
+#meaning{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.75}
 #details{margin:0}
-#details dt{color:var(--soft);font-size:12px;margin-top:8px}
+#details dt{color:var(--soft);font-size:13px;margin-top:9px}
 #details dd{margin:0;overflow-wrap:anywhere}
 #word-actions{margin-top:12px}
 .toolbar-group{flex-wrap:wrap}
@@ -110,6 +110,7 @@ dialog textarea{display:block;width:100%;min-height:90px;margin:5px 0 12px}
 #search{min-width:0;max-width:140px}
 #vocab-list p{margin-block:4px}
 @media (max-width:920px){
+  #fit-page{display:none}
   .layout,.layout.panel-closed{display:flex;position:relative}
   .page-region{flex:1}
   .panel,.layout.panel-closed .panel{display:none}

@@ -13,7 +13,7 @@ const scroll = $('#scroll'), sheet = $('#sheet'), layer = $('#layer'), layout = 
 const compact = matchMedia('(max-width:920px)');
 const state = {
   book: null, pdf: null, page: 1, data: null, row: null, annotations: [], selected: null,
-  answer: null, mode: 'word', view: 'pdf', zoom: 1, pageTicket: 0, paintTicket: 0, pickTicket: 0,
+  answer: null, mode: 'word', view: 'pdf', zoom: 1, fitPage: false, pageTicket: 0, paintTicket: 0, pickTicket: 0,
   openTicket: 0, flash: false, pending: null, drawing: null, installPrompt: null,
   ocr: null, prefetch: null, editing: null, toast: null, autoOcr: true, navigation: Promise.resolve()
 };
@@ -77,9 +77,11 @@ async function paint() {
   const pg = await state.pdf.getPage(state.page);
   if (ticket !== state.paintTicket) return;
   const base = pg.getViewport({scale: 1});
-  const padding = parseFloat(getComputedStyle(scroll).paddingLeft);
-  const heightCap = compact.matches ? Infinity : Math.max(200, (scroll.clientHeight - 2 * padding) * base.width / base.height);
-  const width = Math.max(100, Math.min(scroll.clientWidth - 2 * padding, heightCap, 1050) * state.zoom);
+  const styles = getComputedStyle(scroll);
+  const available = scroll.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
+  const availableHeight = scroll.clientHeight - parseFloat(styles.paddingTop) - parseFloat(styles.paddingBottom);
+  const maxWidth = state.fitPage && !compact.matches ? availableHeight * base.width / base.height : 920;
+  const width = Math.max(100, Math.min(available, maxWidth) * state.zoom);
   const density = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(7_500_000 / (width * width * base.height / base.width)));
   const vp = pg.getViewport({scale: width / base.width * density});
   const canvas = document.createElement('canvas');
@@ -290,13 +292,12 @@ async function openBook(id) {
   stopOcr();
   clearDrawing();
   const previous = state.pdf;
-  Object.assign(state, {book, pdf: next, zoom: 1, annotations: notes});
+  Object.assign(state, {book, pdf: next, annotations: notes});
   if (previous) void previous.destroy().catch(() => {});
   set('#book-title', book.title);
   set('#total', '/ '+book.pages);
   $('#page').max = book.pages;
-  set('#fit', '100%');
-  scroll.classList.remove('can-pan');
+  syncZoom();
   show('#welcome', false);
   show('#reader');
   show('#review');
@@ -304,13 +305,18 @@ async function openBook(id) {
   if (ticket === state.openTicket) await go(book.progress?.page || book.start || 1);
 }
 
+function syncZoom() {
+  set('#fit', Math.round(state.zoom * 100) + '%');
+  scroll.classList.toggle('can-pan', state.zoom > 1);
+  $('#fit-page').setAttribute('aria-pressed', String(state.fitPage));
+}
+
 function fit(value, point) {
   const width = sheet.offsetWidth;
   const relative = point && width ? {x: (point.x - sheet.getBoundingClientRect().left) / width,
     y: (point.y - sheet.getBoundingClientRect().top) / sheet.offsetHeight} : null;
   state.zoom = Math.max(.65, Math.min(3, value));
-  scroll.classList.toggle('can-pan', state.zoom > 1);
-  set('#fit', Math.round(state.zoom * 100) + '%');
+  syncZoom();
   void paint().then(() => {
     if (!relative) return;
     const rect = sheet.getBoundingClientRect();
@@ -332,6 +338,13 @@ function renderAnswer(result) {
     dd.textContent = value;
     dd.dir = 'auto';
     details.append(dt, dd);
+  }
+  if (result.context) {
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = result.context.label;
+    dd.textContent = result.context.meaning;
+    dd.dir = 'rtl';
+    details.append(dt,dd);
   }
 }
 
@@ -657,7 +670,14 @@ on('#open-panel','click', () => {
 });
 on('#minus','click', () => fit(state.zoom - .2));
 on('#plus','click', () => fit(state.zoom + .2));
-on('#fit','click', () => fit(1));
+on('#fit','click', () => {
+  state.fitPage = false;
+  fit(1);
+});
+on('#fit-page','click', () => {
+  state.fitPage = !state.fitPage;
+  fit(1);
+});
 on('#full','click', () => handle(async () => {
   if (document.fullscreenElement) return document.exitFullscreen();
   if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
