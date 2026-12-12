@@ -1,0 +1,21 @@
+{
+  "origins": {
+    "PDF.js": "5.6.205 (original SmartBook distribution)",
+    "Tesseract.js": "original SmartBook distribution, pinned via SHA-256",
+    "Vazirmatn": "Ubuntu fonts-vazirmatn package, SIL OFL"
+  },
+  "files": {
+    "vendor/LICENSE-pdfjs": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "vendor/LICENSE-tesseract-core": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+    "vendor/LICENSE-tesseract-js": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+    "vendor/deu.traineddata.gz": "1c9e25bfc61692b6a616e08e6c7178efe445ba7448e64d2fde6774c8d1ea4f15",
+    "vendor/pdf.min.mjs": "0d29c4871eff0b72f3896825f2673ddf7dfbccf815a7095a5d14f5aa68fab0e5",
+    "vendor/pdf.worker.min.mjs": "7fc442c268d107d656755252cf38c422a88e825b7f0caaac6a5f58364dff4179",
+    "vendor/tesseract-core-lstm.wasm.js": "8f04aa0cc81e7bde33f80e92fa01a7a665f0b4884d098acf5de9c7104a11dfaa",
+    "vendor/tesseract.min.js": "a8e29918d098b2b06e1012bdaeffb4aec0445c5d5654709023e0bd1f442a80e8",
+    "vendor/worker.min.js": "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc",
+    "assets/LICENSE-Vazirmatn": "147d4608704813aff22e8ecdb07910f699711811320d16d8e04a8c33528ab047",
+    "assets/Vazirmatn-Bold.ttf": "f635fdbea28f265de395ba83b4b1570dcf2f58d13c65469e61903b1c2d2ae723",
+    "assets/Vazirmatn-Regular.ttf": "b69fd4c680b8f3f225feabcc655a2c585d97627b8f5f5c0f9985e894069f3a56"
+  }
+}

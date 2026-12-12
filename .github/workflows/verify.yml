@@ -1,0 +1,28 @@
+name: Verify
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:browser
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - run: |
+          mkdir -p Local
+          GOTOOLCHAIN=local CGO_ENABLED=0 go build -trimpath -o Local/SmartBook-Linux-x64 local/main.go
+          SMARTBOOK_LAUNCHER="$PWD/Local/SmartBook-Linux-x64" node tests/launcher.mjs

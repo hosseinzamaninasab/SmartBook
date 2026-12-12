@@ -1,0 +1,33 @@
+# SmartBook package version 1
+
+A package is a single binary file with extension `.smartbook`.
+
+1. Eight ASCII bytes `SBPKG001`.
+2. Unsigned 32-bit little-endian length of the UTF-8 manifest.
+3. Manifest as UTF-8 JSON, capped at 32 MiB.
+4. The original, unchanged PDF. Omit it for a data-only backup and set `pdfBytes` to zero.
+
+`book.id` is the lower-case SHA-256 of the entire PDF. Imports verify the hash when PDF bytes are present and verify page count through PDF.js for a new book. Data-only imports require an existing identical PDF. A plaintext JSON import can use the same schema with `pdfBytes: 0` for the currently open book.
+
+Example manifest fields:
+
+```json
+{
+  "format":"smartbook",
+  "version":1,
+  "pdfBytes":0,
+  "book":{"id":"<64 lowercase hex characters>","title":"My book","pages":50,
+          "start":1,"toc":[[1,"Start"]],"starter":{},"cells":{},"instructions":{},"references":{}},
+  "pages":[],
+  "learning":[],
+  "corrections":[],
+  "batches":[],
+  "progress":{"page":1,"visited":[1],"updated":0}
+}
+```
+
+A page row has `id` (PDF page number, one-based), `active` (`prepared` or `ocr`) and at least one of `prepared` and `ocr`. Each page object has `page`, `method`, and ordered `groups`. A group has `kind` (`paragraph`, `cell`, `caption` or `heading`) and ordered `words`. Each word is `[surface,left,top,width,height,confidence]` with the four box values as fractions of the displayed page. To import a standalone page JSON add `document` equal to the open book's hash. The migration utility also supports the historical Uni Sicher identifier for the exact matching PDF.
+
+Exact German reading-unit text keys prepared cells and exercise instructions. A reference entry requires its matching page number and `verified: true`. Personal correction IDs combine a contextual batch hash with selection mode and index. In the case of personal-data imports on top of existing data, the newer timestamp wins for matching items, including removals. A backup can restore to an empty browser, or merge into the same book. Backups have no built-in encryption.
+
+`scripts/migrate.py` accepts a legacy directory or ZIP, optional private overlays, and SQLite. Historical failures and API credentials are excluded. Imported content is rendered as text and the package is never fetched by the application.

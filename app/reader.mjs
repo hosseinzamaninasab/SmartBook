@@ -1,0 +1,881 @@
+import {all, change, deleteBook, get, put, storedPdf} from './storage.mjs';
+import {checkPage, exportBook, importData} from './packages.mjs';
+import {nativeText, ocrJob, openPdf} from './pdf.mjs';
+import {lookup, pageTranslations, selection} from './translation.mjs';
+
+const $ = query => document.querySelector(query);
+const $$ = query => [...document.querySelectorAll(query)];
+const set = (query, value) => { $(query).textContent = value; };
+const show = (query, value = true) => { $(query).hidden = !value; };
+const on = (query, event, handler) => $(query).addEventListener(event, handler);
+const number = new Intl.NumberFormat('fa-IR');
+const scroll = $('#scroll'), sheet = $('#sheet'), layer = $('#layer'), layout = $('#layout');
+const compact = matchMedia('(max-width:920px)');
+const state = {
+  book: null, pdf: null, page: 1, data: null, row: null, annotations: [], selected: null,
+  answer: null, mode: 'word', view: 'pdf', zoom: 1, pageTicket: 0, paintTicket: 0, pickTicket: 0,
+  openTicket: 0, flash: false, pending: null, drawing: null, installPrompt: null,
+  ocr: null, prefetch: null, editing: null, toast: null, autoOcr: true, navigation: Promise.resolve()
+};
+const readNames = {
+  lemma: 'صورت پایه', article: 'حرف تعریف', plural: 'جمع', infinitive: 'مصدر',
+  principalForms: 'صورت‌های اصلی فعل', grammar: 'دستور زبان', prepositions: 'حرف اضافه',
+  cases: 'حالت دستوری', synonyms: 'مترادف', antonyms: 'متضاد', collocations: 'هم‌آیند',
+  idioms: 'اصطلاح', usage: 'کاربرد', example: 'مثال آلمانی', exampleFa: 'ترجمهٔ مثال', uncertain: 'نیاز به بررسی'
+};
+
+function errorText(error) {
+  if (error?.name === 'QuotaExceededError') return 'فضای مرورگر کافی نیست. از داده‌ها پشتیبان بگیرید و فضا آزاد کنید.';
+  if (error?.name === 'PasswordException') return 'این PDF رمز دارد. یک نسخهٔ بدون رمز وارد کنید.';
+  if (error?.name === 'InvalidPDFException') return 'مرورگر نتوانست این PDF را باز کند. سالم‌بودن فایل را بررسی کنید.';
+  if (error?.message === 'Secure context required') return 'برنامه را از نشانی HTTPS یا localhost باز کنید.';
+  return 'عملیات کامل نشد. فایل را بررسی کنید یا دوباره تلاش کنید.';
+}
+
+function toast(message, timeout = 6500) {
+  clearTimeout(state.toast);
+  show('#notice', Boolean(message));
+  set('#notice', message);
+  if (message && timeout) state.toast = setTimeout(() => show('#notice', false), timeout);
+}
+
+function press(selector, attribute, value) {
+  for (const button of $$(selector)) button.setAttribute('aria-pressed', String(button.dataset[attribute] === value));
+}
+
+function resetSelection() {
+  state.pickTicket++;
+  state.selected = state.answer = null;
+  set('#term', '');
+  set('#origin', '');
+  set('#meaning', 'برای دیدن معنی در بافت، روی واژه‌ای در صفحه بزنید.');
+  $('#details').replaceChildren();
+  show('#word-actions', false);
+}
+
+function openPanel(focus = false) {
+  layout.classList.remove('panel-closed');
+  if (compact.matches) layout.classList.add('sheet-open');
+  if (focus) $('#panel').focus({preventScroll: true});
+}
+
+function closePanel() {
+  if (compact.matches) layout.classList.remove('sheet-open');
+  else layout.classList.add('panel-closed');
+}
+
+function clearDrawing() {
+  state.paintTicket++;
+  state.drawing?.cancel();
+  state.drawing = null;
+}
+
+async function paint() {
+  if (!state.pdf || scroll.clientWidth < 1) return;
+  clearDrawing();
+  const ticket = state.paintTicket;
+  const pg = await state.pdf.getPage(state.page);
+  if (ticket !== state.paintTicket) return;
+  const base = pg.getViewport({scale: 1});
+  const padding = parseFloat(getComputedStyle(scroll).paddingLeft);
+  const heightCap = compact.matches ? Infinity : Math.max(200, (scroll.clientHeight - 2 * padding) * base.width / base.height);
+  const width = Math.max(100, Math.min(scroll.clientWidth - 2 * padding, heightCap, 1050) * state.zoom);
+  const density = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(7_500_000 / (width * width * base.height / base.width)));
+  const vp = pg.getViewport({scale: width / base.width * density});
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-label', 'تصویر اصلی صفحه');
+  canvas.width = Math.ceil(vp.width);
+  canvas.height = Math.ceil(vp.height);
+  const drawing = state.drawing = pg.render({canvasContext: canvas.getContext('2d', {alpha: false}), viewport: vp});
+  try {
+    await drawing.promise;
+    if (ticket !== state.paintTicket) return;
+    sheet.style.width = width + 'px';
+    sheet.style.height = (width * base.height / base.width) + 'px';
+    const old = sheet.querySelector('canvas');
+    old.replaceWith(canvas);
+    sheet.dataset.page = String(pg.pageNumber);
+    old.width = old.height = 0;
+    sheet.style.visibility = 'visible';
+  } catch (error) {
+    if (error?.name !== 'RenderingCancelledException' && ticket === state.paintTicket) throw error;
+  } finally {
+    if (state.drawing === drawing) state.drawing = null;
+    if (!canvas.isConnected) canvas.width = canvas.height = 0;
+  }
+}
+
+function decorateBoxes() {
+  const highlights = new Map();
+  for (const item of state.annotations) {
+    if (item.deleted || !item.color || item.page !== state.page || !Array.isArray(item.indices)) continue;
+    const group = state.data?.groups?.[item.group];
+    if (!group || group.words.map(word => word[0]).join(' ') !== item.groupText) continue;
+    for (const i of item.indices) highlights.set(item.group + ':' + i, item.color);
+  }
+  for (const button of layer.children) {
+    const g = Number(button.dataset.g), i = Number(button.dataset.i);
+    button.classList.toggle('active', state.selected?.g === g && state.selected.indices.includes(i));
+    button.dataset.highlight = highlights.get(g + ':' + i) || '';
+  }
+}
+
+function boxes() {
+  const fragment = document.createDocumentFragment();
+  state.data?.groups.forEach((group, g) => group.words.forEach(([text,x,y,w,h,confidence], i) => {
+    if (!/[\p{L}\p{N}]/u.test(text)) return;
+    const button = document.createElement('button');
+    button.className = 'hit';
+    button.setAttribute('aria-label', text);
+    button.lang = 'de';
+    button.title = text + (confidence < 75 ? ' · OCR prüfen' : '');
+    Object.assign(button.style, {left: x*100+'%', top: y*100+'%', width: w*100+'%', height: h*100+'%'});
+    Object.assign(button.dataset, {g, i});
+    fragment.append(button);
+  }));
+  layer.replaceChildren(fragment);
+  layer.dataset.page = String(state.data?.page || '');
+  decorateBoxes();
+}
+
+function setData(row) {
+  state.row = row;
+  state.data = row?.active === 'ocr' ? row.ocr || row.prepared : row?.prepared || row?.ocr;
+  const words = state.data?.groups.reduce((sum, group) => sum + group.words.length, 0) || 0;
+  set('#ocr-status', words ? number.format(words) + ' واژهٔ قابل انتخاب' : 'متن این صفحه هنوز آماده نشده است.');
+  set('#process', words ? 'تشخیص دوبارهٔ متن' : 'تشخیص متن');
+  show('#restore', row?.active === 'ocr' && Boolean(row?.prepared));
+  boxes();
+  void renderPersian().catch(error => toast(errorText(error)));
+}
+
+function stopOcr() {
+  clearTimeout(state.prefetch);
+  if (!state.ocr) return;
+  const old = state.ocr;
+  state.ocr = null;
+  old.job?.cancel();
+}
+
+function progress(book) {
+  set('#book-progress', number.format(book.progress?.visited?.length || 0) + ' از ' + number.format(book.pages) + ' صفحه دیده شده');
+}
+
+async function go(n) {
+  const {book, pdf} = state;
+  if (!book || !pdf || !Number.isInteger(n) || n < 1 || n > book.pages) {
+    $('#page').value = state.page;
+    return;
+  }
+  const ticket = ++state.pageTicket;
+  stopOcr();
+  clearDrawing();
+  state.page = n;
+  state.data = state.row = null;
+  resetSelection();
+  if (compact.matches) closePanel();
+  sheet.style.visibility = 'hidden';
+  set('#ocr-status', 'در حال باز کردن صفحه…');
+  set('#process', 'تشخیص متن');
+  show('#restore', false);
+  layer.replaceChildren();
+  layer.dataset.page = '';
+  $('#page').value = n;
+  $('#prev').disabled = n <= 1;
+  $('#next').disabled = n >= book.pages;
+  scroll.scrollTo(0, 0);
+  $('#page-fa').scrollTop = 0;
+  await Promise.all([
+    paint(),
+    get('pages', [book.key, n]).then(async row => {
+      if (ticket !== state.pageTicket) return;
+      if (!row) {
+        const pg = await pdf.getPage(n);
+        const data = await nativeText(pg).catch(() => null);
+        if (ticket !== state.pageTicket) return;
+        if (data) row = await change('pages', [book.key, n], current => current ||
+          {key: [book.key, n], id: n, book: book.key, active: 'ocr', ocr: data});
+      }
+      if (ticket !== state.pageTicket) return;
+      setData(row);
+      if (!row && state.autoOcr) void recognize(n, false, false);
+      else scheduleNext();
+    }),
+    (state.navigation = state.navigation.catch(() => {}).then(async () => {
+      const updated = await change('books', book.key, current => {
+        if (!current) return null;
+        const visited = new Set(current.progress?.visited || []);
+        visited.add(n);
+        return {...current, updated: Date.now(), progress: {page: n, visited: [...visited], updated: Date.now()}};
+      });
+      if (ticket === state.pageTicket && updated) {
+        state.book = updated;
+        progress(updated);
+      }
+    }))
+  ]);
+}
+
+function scheduleNext() {
+  clearTimeout(state.prefetch);
+  const n = state.page + 1, book = state.book;
+  if (!state.autoOcr || !book || n > book.pages) return;
+  state.prefetch = setTimeout(async () => {
+    try {
+      if (state.book?.key !== book.key || state.page !== n - 1 || state.ocr || await get('pages', [book.key, n])) return;
+      if (state.book?.key === book.key && state.page === n - 1 && !state.ocr) void recognize(n, true, false);
+    } catch { /* The book stays open if prefetch fails. */ }
+  }, 3000);
+}
+
+async function recognize(n, background = false, force = false) {
+  if (!state.book || !state.pdf || state.ocr?.n === n && !force) return;
+  stopOcr();
+  const {book, pdf} = state;
+  const job = state.ocr = {n};
+  const active = () => state.ocr === job && state.book?.key === book.key;
+  if (!background) {
+    set('#ocr-status', 'تشخیص متن آلمانی در حال اجراست…');
+    set('#process', 'لغو تشخیص متن');
+  }
+  try {
+    const pg = await pdf.getPage(n);
+    if (!active()) return;
+    const text = force ? null : await nativeText(pg).catch(() => null);
+    if (!active()) return;
+    let data = text;
+    if (!data) {
+      job.job = ocrJob(pg, value => {
+        if (active() && !background) set('#ocr-status', 'تشخیص متن · ' + number.format(Math.round(value * 100)) + '٪');
+      });
+      data = await job.job.promise;
+    }
+    if (!active()) return;
+    if (!data.groups.length) {
+      if (!background) set('#ocr-status', 'متنی تشخیص داده نشد. PDF همچنان قابل خواندن است.');
+      return;
+    }
+    checkPage(data, book.pages);
+    const row = await change('pages', [book.key, n], current => {
+      if (!active()) return current;
+      if (current && !force) return current;
+      return {...current, key: [book.key, n], id: n, book: book.key, ocr: data, active: 'ocr'};
+    });
+    if (active() && n === state.page && row) {
+      resetSelection();
+      setData(row);
+      scheduleNext();
+    }
+  } catch (error) {
+    if (active() && !background && error?.name !== 'AbortError') {
+      set('#ocr-status', 'تشخیص متن کامل نشد. دوباره تلاش کنید یا دادهٔ OCR آماده را وارد کنید.');
+    }
+  } finally {
+    if (active()) {
+      state.ocr = null;
+      if (!background) set('#process', state.data ? 'تشخیص دوبارهٔ متن' : 'تشخیص متن');
+    }
+  }
+}
+
+async function openBook(id) {
+  const ticket = ++state.openTicket;
+  const [book, file, notes] = await Promise.all([get('books', id), storedPdf(id), all('learning', id)]);
+  if (!book || !file) return;
+  const next = await openPdf(file);
+  if (ticket !== state.openTicket) {
+    await next.destroy();
+    return;
+  }
+  stopOcr();
+  clearDrawing();
+  const previous = state.pdf;
+  Object.assign(state, {book, pdf: next, zoom: 1, annotations: notes});
+  if (previous) void previous.destroy().catch(() => {});
+  set('#book-title', book.title);
+  set('#total', '/ '+book.pages);
+  $('#page').max = book.pages;
+  set('#fit', '100%');
+  scroll.classList.remove('can-pan');
+  show('#welcome', false);
+  show('#reader');
+  show('#review');
+  await put('prefs', {key: 'active', value: id});
+  if (ticket === state.openTicket) await go(book.progress?.page || book.start || 1);
+}
+
+function fit(value, point) {
+  const width = sheet.offsetWidth;
+  const relative = point && width ? {x: (point.x - sheet.getBoundingClientRect().left) / width,
+    y: (point.y - sheet.getBoundingClientRect().top) / sheet.offsetHeight} : null;
+  state.zoom = Math.max(.65, Math.min(3, value));
+  scroll.classList.toggle('can-pan', state.zoom > 1);
+  set('#fit', Math.round(state.zoom * 100) + '%');
+  void paint().then(() => {
+    if (!relative) return;
+    const rect = sheet.getBoundingClientRect();
+    scroll.scrollBy(rect.left + rect.width * relative.x - point.x, rect.top + rect.height * relative.y - point.y);
+  }).catch(error => toast(errorText(error)));
+}
+
+function renderAnswer(result) {
+  set('#term', result.source || result.original);
+  set('#origin', result.label + (state.data.groups[state.selected.g].words[state.selected.w][5] < 75 ? ' · OCR نیاز به بررسی دارد' : ''));
+  set('#meaning', result.meaning || result.message);
+  const details = $('#details');
+  details.replaceChildren();
+  for (const [field, label] of Object.entries(readNames)) {
+    const value = Array.isArray(result[field]) ? result[field].join('، ') : result[field];
+    if (!value || typeof value !== 'string') continue;
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = label;
+    dd.textContent = value;
+    dd.dir = 'auto';
+    details.append(dt, dd);
+  }
+}
+
+async function pick(g, w, reveal = true) {
+  if (!state.data?.groups[g]?.words[w]) return;
+  const ticket = ++state.pickTicket, {book, data, page, mode} = state;
+  if (reveal) openPanel();
+  const selected = await selection(data.groups, page, g, w, mode);
+  if (ticket !== state.pickTicket) return;
+  state.selected = selected;
+  decorateBoxes();
+  const answer = await lookup(book, selected);
+  if (ticket !== state.pickTicket) return;
+  state.answer = answer;
+  renderAnswer(answer);
+  show('#word-actions');
+  show('#speak', Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance));
+  personalButtons();
+  if (reveal && compact.matches) {
+    const button = layer.querySelector('[data-g="' + g + '"][data-i="' + w + '"]');
+    if (!button) return;
+    const word = button.getBoundingClientRect(), panel = $('#panel').getBoundingClientRect();
+    if (word.bottom > panel.top && word.top < panel.bottom) scroll.scrollBy(0, word.bottom - panel.top + 10);
+  }
+}
+
+function personalButtons() {
+  const item = state.annotations.find(x => x.id === state.selected?.id && !x.deleted);
+  set('#save-word', item?.saved ? 'برداشتن از واژگان' : 'ذخیرهٔ واژه');
+  $('#difficult').checked = Boolean(item?.difficult);
+  press('[data-color]', 'color', item?.color || '');
+}
+
+async function annotate(update, target = state.selected, answer = state.answer, book = state.book) {
+  if (!target || !answer || !book) return;
+  const id = target.id, key = [book.key, id];
+  const row = await change('learning', key, old => {
+    const defaults = {key, id, book: book.key, page: target.unit.page, group: target.g,
+      groupText: target.unit.words.join(' '), indices: target.indices,
+      source: answer.source || answer.original, meaning: answer.meaning || '', context: target.unit.sentences[target.si] || ''};
+    const next = {...defaults, ...(old?.deleted ? {} : old), ...update(old?.deleted ? {} : old || {}), updated: Date.now()};
+    return {...next, deleted: !next.saved && !next.difficult && !next.note && !next.color};
+  });
+  if (state.book?.key !== book.key) return;
+  state.annotations = [...state.annotations.filter(x => x.id !== id), row];
+  personalButtons();
+  decorateBoxes();
+  if ($('#vocabulary').open) renderVocabulary();
+}
+
+function renderView() {
+  press('[data-view]:not(.layout)', 'view', state.view);
+  layout.dataset.view = state.view;
+  show('#page-fa', state.view !== 'pdf');
+  $('#pages').dataset.mobileFa = 'false';
+  const button = $('#mobile-switch');
+  button.hidden = state.view !== 'both';
+  button.textContent = 'ترجمه';
+  if (state.view !== 'fa') void paint().catch(error => toast(errorText(error)));
+  void renderPersian().catch(error => toast(errorText(error)));
+}
+
+async function renderPersian() {
+  if (state.view === 'pdf' || !state.book) return;
+  const {book, data, page, view} = state;
+  const target = $('#page-fa');
+  const results = await pageTranslations(book, data);
+  if (state.page !== page || state.book.key !== book.key || state.data !== data || state.view !== view) return;
+  const title = document.createElement('h2');
+  title.textContent = 'ترجمهٔ صفحهٔ ' + number.format(page);
+  target.replaceChildren(title);
+  if (!results.some(result => result.meaning)) {
+    const note = document.createElement('p');
+    note.textContent = 'برای این صفحه ترجمهٔ قابل نمایش آماده نشده است.';
+    target.append(note);
+    return;
+  }
+  let table, row, lastY;
+  for (const result of results) {
+    if (result.kind === 'cell') {
+      if (!table) {
+        table = document.createElement('table');
+        target.append(table);
+        row = undefined;
+      }
+      if (!row || Math.abs(result.y - lastY) > .018 || row.cells.length >= 2) {
+        row = table.insertRow();
+        lastY = result.y;
+      }
+      const cell = row.insertCell();
+      cell.textContent = result.meaning || 'ترجمه موجود نیست';
+      if (!result.meaning) cell.className = 'missing';
+      continue;
+    }
+    table = undefined;
+    const item = document.createElement(result.kind === 'heading' ? 'h3' : 'p');
+    item.textContent = result.meaning || 'ترجمهٔ این بخش موجود نیست.';
+    if (!result.meaning) item.className = 'missing';
+    target.append(item);
+  }
+}
+
+function dialog(id) {
+  const box = $(id);
+  if (!box.open && box.showModal) box.showModal();
+  else if (!box.open) box.setAttribute('open', '');
+}
+function closeDialog(box) {
+  if (box.close) box.close();
+  else box.removeAttribute('open');
+}
+
+function button(label, action) {
+  const item = document.createElement('button');
+  item.textContent = label;
+  item.addEventListener('click', action);
+  return item;
+}
+
+async function storageInfo() {
+  const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
+  const persistent = await navigator.storage?.persisted?.().catch(() => false);
+  const size = value => number.format(Math.round(value / 2 ** 20)) + ' مگابایت';
+  set('#storage-info', (estimate?.quota ? 'مصرف مرورگر ' + size(estimate.usage || 0) + ' از حدود ' + size(estimate.quota) + '. ' : '') +
+    (persistent ? 'ذخیره‌سازی پایدار فعال است.' : 'برای جابه‌جایی دستگاه یا بازیابی، پشتیبان بگیرید.'));
+  $('#persist').disabled = !navigator.storage?.persist || Boolean(persistent);
+}
+
+async function library() {
+  const books = await all('books');
+  const list = $('#books');
+  list.replaceChildren();
+  show('#export', Boolean(state.book));
+  show('#export-data', Boolean(state.book));
+  for (const book of books.sort((a,b) => b.updated - a.updated)) {
+    const li = document.createElement('li');
+    const title = document.createElement('p');
+    title.dir = 'auto';
+    title.textContent = book.title;
+    const info = document.createElement('p');
+    info.className = 'muted';
+    info.textContent = number.format(book.size / 2 ** 20) + ' مگابایت · صفحهٔ ' + number.format(book.progress?.page || book.start);
+    li.append(title, info, button('باز کردن', () => handle(async () => {
+      closeDialog($('#library'));
+      await openBook(book.key);
+    })), button('حذف محلی', () => handle(async () => {
+      if (!confirm('کتاب و داده‌های مطالعهٔ همین کتاب از این مرورگر حذف شوند؟ برای بازیابی به نسخهٔ پشتیبان نیاز دارید.')) return;
+      if (state.book?.key === book.key) {
+        ++state.openTicket;
+        ++state.pageTicket;
+        stopOcr();
+        clearDrawing();
+        const pdf = state.pdf;
+        state.pdf = state.book = null;
+        resetSelection();
+        show('#reader', false);
+        show('#review', false);
+        show('#welcome');
+        await pdf?.destroy();
+        await state.navigation.catch(() => {});
+        await put('prefs', {key: 'active', value: null});
+      }
+      await deleteBook(book.key);
+      await library();
+    })));
+    list.append(li);
+  }
+  await storageInfo();
+}
+
+function contents() {
+  const list = $('#chapters');
+  list.replaceChildren();
+  const toc = state.book.toc;
+  const items = toc.length ? toc : [[1, 'صفحهٔ نخست']];
+  for (const [page,title] of items) {
+    const li = document.createElement('li');
+    const jump = button(title + ' · ' + number.format(page), () => handle(async () => {
+      closeDialog($('#toc'));
+      await go(page);
+    }));
+    jump.dir = 'auto';
+    li.append(jump);
+    list.append(li);
+  }
+  dialog('#toc');
+}
+
+function vocabularyRows() {
+  const query = $('#search').value.toLocaleLowerCase().trim();
+  const filter = $('#filter').value;
+  return state.annotations.filter(row => !row.deleted && (!filter || row[filter]) &&
+    [row.source,row.meaning,row.note,row.context].some(value => value?.toLocaleLowerCase().includes(query)))
+    .sort((a,b) => (b.updated || 0) - (a.updated || 0));
+}
+
+function renderVocabulary() {
+  const list = $('#vocab-list');
+  list.replaceChildren();
+  const items = vocabularyRows();
+  if (!items.length) {
+    const li = document.createElement('li');
+    li.textContent = 'موردی پیدا نشد.';
+    list.append(li);
+  }
+  for (const item of items) {
+    const li = document.createElement('li'), term = document.createElement('strong');
+    term.dir = 'auto';
+    term.textContent = item.source || 'یادداشت';
+    const details = document.createElement('p');
+    details.textContent = [item.meaning,item.note,item.context].filter(Boolean).join('\n');
+    details.dir = 'auto';
+    details.hidden = state.flash;
+    li.append(term, details);
+    if (state.flash) li.append(button('نمایش معنی', e => {
+      details.hidden = !details.hidden;
+      e.currentTarget.textContent = details.hidden ? 'نمایش معنی' : 'پنهان‌کردن معنی';
+    }));
+    li.append(button('صفحهٔ ' + number.format(item.page), () => handle(async () => {
+      closeDialog($('#vocabulary'));
+      await go(item.page);
+      const group = state.data?.groups?.[item.group];
+      if (group && group.words.map(word => word[0]).join(' ') === item.groupText && item.indices?.length) {
+        const mode = item.id.split(':').at(-2);
+        if (['word','sentence','paragraph'].includes(mode)) state.mode = mode;
+        press('[data-mode]', 'mode', state.mode);
+        await pick(item.group, item.indices[0]);
+      }
+    })));
+    if (item.saved) li.append(button('برداشتن از واژگان', () => handle(async () => {
+      const row = await change('learning', [state.book.key, item.id], old => old ? {...old, saved: false,
+        updated: Date.now(), deleted: !old.note && !old.color && !old.difficult} : null);
+      state.annotations = state.annotations.filter(x => x.id !== item.id);
+      if (row) state.annotations.push(row);
+      renderVocabulary();
+      if (state.selected) personalButtons();
+    })));
+    list.append(li);
+  }
+}
+
+function download(blob, name) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  const url = link.href;
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 120000);
+}
+
+function csvExport() {
+  const quote = value => {
+    let safe = String(value ?? '');
+    if (/^[=+\-@\t\r]/.test(safe)) safe = "'" + safe;
+    return '"' + safe.replaceAll('"', '""') + '"';
+  };
+  const lines = vocabularyRows().filter(row => row.saved)
+    .map(row => [row.source, row.meaning, row.context, row.page, row.note].map(quote).join(','));
+  if (!lines.length) return toast('واژهٔ ذخیره‌شده‌ای برای صدور وجود ندارد.');
+  download(new Blob([lines.join('\r\n')+'\r\n'], {type: 'text/csv;charset=utf-8'}), 'SmartBook-Anki.csv');
+}
+
+function edit(note) {
+  if (!state.selected || !state.answer) return;
+  const {selected, answer, book} = state;
+  state.editing = {selected, answer, book, note};
+  set('#editor-title', note ? 'یادداشت شخصی' : 'اصلاح ترجمه');
+  set('#edit-label', note ? 'یادداشت' : 'ترجمهٔ فارسی');
+  show('#source-label', !note);
+  $('#source').value = answer.source || answer.original;
+  const item = state.annotations.find(x => x.id === selected.id && !x.deleted);
+  $('#edit-value').value = note ? item?.note || '' : answer.meaning || '';
+  $('#edit-value').required = !note;
+  dialog('#editor');
+}
+
+function handle(action) {
+  return Promise.resolve().then(action).catch(error => toast(errorText(error)));
+}
+
+on('#start-import','click', () => $('#import-file').click());
+on('#import','click', () => $('#import-file').click());
+on('#shelf','click', () => handle(async () => { await library(); dialog('#library'); }));
+on('#import-file','change', e => {
+  const file = e.currentTarget.files[0];
+  e.currentTarget.value = '';
+  if (!file || state.pending) return;
+  const task = state.pending = (async () => {
+    toast('در حال بررسی و وارد کردن فایل در همین دستگاه…', 0);
+    const id = await importData(file, state.book, openPdf);
+    closeDialog($('#library'));
+    await openBook(id);
+    toast('فایل وارد شد.');
+  })();
+  void task.catch(error => toast(errorText(error))).finally(() => { state.pending = null; });
+});
+for (const [selector, include] of [['#export', true], ['#export-data', false]]) {
+  on(selector,'click', () => handle(async () => {
+    const book = state.book;
+    if (!book) return;
+    const blob = await exportBook(book, include);
+    const title = book.title.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 100);
+    download(blob, title + (include ? '' : '-data') + '.smartbook');
+  }));
+}
+on('#persist','click', () => handle(async () => {
+  const granted = await navigator.storage.persist();
+  await storageInfo();
+  toast(granted ? 'مرورگر ذخیره‌سازی پایدار را فعال کرد.' : 'مرورگر درخواست را نپذیرفت. پشتیبان را در دستگاه نگه دارید.');
+}));
+on('#prev','click', () => handle(() => go(state.page - 1)));
+on('#next','click', () => handle(() => go(state.page + 1)));
+on('#page','change', e => handle(() => go(Number(e.target.value))));
+on('#page','keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+on('#contents','click', contents);
+on('#dismiss','click', () => { closePanel(); $('#open-panel').focus(); });
+on('#open-panel','click', () => {
+  const open = compact.matches ? layout.classList.contains('sheet-open') : !layout.classList.contains('panel-closed');
+  if (open) closePanel();
+  else openPanel(true);
+});
+on('#minus','click', () => fit(state.zoom - .2));
+on('#plus','click', () => fit(state.zoom + .2));
+on('#fit','click', () => fit(1));
+on('#full','click', () => handle(async () => {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+    try { await document.documentElement.requestFullscreen(); return; } catch { /* Use the reader layout on iOS. */ }
+  }
+  document.documentElement.classList.toggle('reader-only');
+}));
+on('#panel-size','input', e => document.documentElement.style.setProperty('--sheet-max', Number(e.target.value) + 'dvh'));
+on('#process','click', () => {
+  if (state.ocr?.n === state.page) {
+    stopOcr();
+    setData(state.row);
+  } else void recognize(state.page, false, true);
+});
+on('#restore','click', () => handle(async () => {
+  const {book,page} = state;
+  const row = await change('pages', [book.key,page], current => current ? {...current, active: 'prepared'} : null);
+  if (book.key === state.book?.key && page === state.page) {
+    resetSelection();
+    setData(row);
+  }
+}));
+on('#layer','click', e => {
+  if (!e.target.matches('.hit') || (e.detail && performance.now() < suppressClick)) return;
+  handle(() => pick(Number(e.target.dataset.g), Number(e.target.dataset.i)));
+});
+for (const btn of $$('button[data-mode]')) btn.addEventListener('click', () => {
+  state.mode = btn.dataset.mode;
+  press('[data-mode]', 'mode', state.mode);
+  if (state.selected) handle(() => pick(state.selected.g,state.selected.w,false));
+});
+for (const btn of $$('button[data-view]')) btn.addEventListener('click', () => {
+  state.view = btn.dataset.view;
+  renderView();
+});
+on('#mobile-switch','click', e => {
+  const pages = $('#pages');
+  const showPersian = pages.dataset.mobileFa !== 'true';
+  pages.dataset.mobileFa = String(showPersian);
+  e.currentTarget.textContent = showPersian ? 'PDF' : 'ترجمه';
+  if (!showPersian) void paint().catch(error => toast(errorText(error)));
+});
+on('#speak','click', () => {
+  if (!state.answer || !speechSynthesis) return;
+  const voice = speechSynthesis.getVoices().find(item => item.lang.toLowerCase().startsWith('de') && item.localService);
+  if (!voice) {
+    toast('صدای آلمانی آفلاین پیدا نشد. در تنظیمات گفتار سیستم، صدای آلمانی را نصب یا فعال کنید.');
+    return;
+  }
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(state.answer.source || state.answer.original);
+  utterance.lang = 'de-DE';
+  utterance.voice = voice;
+  utterance.onerror = () => toast('پخش تلفظ انجام نشد. صدای آلمانی سیستم را بررسی کنید.');
+  speechSynthesis.speak(utterance);
+});
+on('#save-word','click', () => {
+  const {answer,selected,book} = state;
+  if (!answer) return;
+  handle(() => annotate(old => ({saved: !old.saved,
+    source: answer.source || answer.original, meaning: answer.meaning || ''}), selected, answer, book));
+});
+on('#difficult','change', e => {
+  const checked = e.target.checked;
+  handle(() => annotate(() => ({difficult: checked})));
+});
+for (const btn of $$('[data-color]')) btn.addEventListener('click', () => handle(() => annotate(() => ({color: btn.dataset.color}))));
+on('#write-note','click', () => edit(true));
+on('#correct','click', () => edit(false));
+on('#editor form','submit', e => {
+  e.preventDefault();
+  handle(async () => {
+    const {book, selected, answer, note} = state.editing;
+    const value = $('#edit-value').value.trim(), source = $('#source').value.trim() || answer.original;
+    if (!note && !value) return;
+    if (note) await annotate(() => ({note: value}), selected, answer, book);
+    else await put('corrections', {id: selected.id, key: [book.key,selected.id], book: book.key,
+      meaning: value, source, updated: Date.now()});
+    closeDialog($('#editor'));
+    if (!note && state.book?.key === book.key && state.selected?.id === selected.id) {
+      await pick(selected.g, selected.w, false);
+      void renderPersian().catch(error => toast(errorText(error)));
+    }
+  });
+});
+on('#review','click', () => handle(async () => {
+  const book = state.book;
+  if (!book) return;
+  state.annotations = await all('learning', book.key);
+  if (state.book?.key !== book.key) return;
+  renderVocabulary();
+  dialog('#vocabulary');
+}));
+on('#search','input', renderVocabulary);
+on('#filter','change', renderVocabulary);
+on('#flash','click', e => {
+  state.flash = !state.flash;
+  e.currentTarget.setAttribute('aria-pressed', String(state.flash));
+  renderVocabulary();
+});
+on('#csv','click', csvExport);
+for (const btn of $$('[data-close]')) btn.addEventListener('click', () => closeDialog(btn.closest('dialog')));
+on('#settings','click', () => dialog('#preferences'));
+on('#theme','click', () => handle(async () => {
+  const dark = document.documentElement.classList.toggle('dark');
+  set('#theme', dark ? 'پوستهٔ روشن' : 'پوستهٔ تیره');
+  await put('prefs', {key: 'dark', value: dark});
+}));
+on('#auto-ocr','change', e => handle(async () => {
+  state.autoOcr = e.target.checked;
+  await put('prefs', {key:'autoOCR',value:state.autoOcr});
+  if (!state.autoOcr) {
+    stopOcr();
+    if (state.book) setData(state.row);
+  } else if (state.book && !state.row) void recognize(state.page);
+  else scheduleNext();
+}));
+on('#install','click', () => handle(async () => {
+  if (!state.installPrompt) return show('#install-guide');
+  const prompt = state.installPrompt;
+  state.installPrompt = null;
+  await prompt.prompt();
+  const result = await prompt.userChoice;
+  if (result.outcome === 'accepted') set('#install-state', 'درخواست نصب پذیرفته شد.');
+}));
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.installPrompt = e; });
+window.addEventListener('appinstalled', () => set('#install-state', 'برنامه نصب شد.'));
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && compact.matches && !document.querySelector('dialog[open]')) closePanel();
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !state.book || document.querySelector('dialog[open]') ||
+      e.target.matches('input, textarea, select, button')) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    handle(() => go(state.page + (e.key === 'ArrowRight' ? 1 : -1)));
+  }
+});
+
+let touch, lastTap, suppressClick = 0;
+on('#scroll','pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  if (touch) { touch.multi = true; return; }
+  touch = {id:e.pointerId,x:e.clientX,y:e.clientY,multi:false};
+});
+on('#scroll','pointercancel', e => { if (touch?.id === e.pointerId) touch = null; });
+on('#scroll','pointerup', e => {
+  if (e.pointerType !== 'touch' || touch?.id !== e.pointerId) return;
+  const start = touch;
+  touch = null;
+  if (start.multi) { suppressClick = performance.now() + 400; return; }
+  const dx = e.clientX - start.x, dy = e.clientY - start.y;
+  if (Math.abs(dx) > 85 && Math.abs(dx) > 2.4 * Math.abs(dy) && state.zoom <= 1 &&
+      scroll.scrollWidth <= scroll.clientWidth + 3 && (window.visualViewport?.scale || 1) <= 1.03) {
+    suppressClick = performance.now() + 400;
+    handle(() => go(state.page + (dx < 0 ? 1 : -1)));
+    return;
+  }
+  if (Math.hypot(dx,dy) > 12) { suppressClick = performance.now() + 250; return; }
+  const now = performance.now();
+  if (lastTap && now - lastTap.t < 290 && Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y) < 34) {
+    lastTap = null;
+    suppressClick = now + 450;
+    if (compact.matches) closePanel();
+    fit(state.zoom > 1 ? 1 : 1.85, {x:e.clientX,y:e.clientY});
+  } else lastTap = {t: now,x:e.clientX,y:e.clientY};
+});
+on('#scroll','dblclick', e => {
+  if (!e.sourceCapabilities?.firesTouchEvents && !e.target.matches('.hit')) fit(state.zoom > 1 ? 1 : 1.8, {x:e.clientX,y:e.clientY});
+});
+
+let resize;
+function repaint() {
+  clearTimeout(resize);
+  resize = setTimeout(() => handle(paint), 110);
+}
+if (window.ResizeObserver) new ResizeObserver(repaint).observe(scroll);
+else window.addEventListener('resize', repaint);
+
+function connection() {
+  $('#connection').classList.toggle('online', navigator.onLine);
+  set('#connection span', navigator.onLine ? 'آنلاین' : 'آفلاین');
+}
+window.addEventListener('online',connection);
+window.addEventListener('offline',connection);
+connection();
+
+async function serviceWorker() {
+  if (!navigator.serviceWorker || !isSecureContext) {
+    set('#install-state', 'برای نصب و استفادهٔ آفلاین، برنامه را از HTTPS یا localhost باز کنید.');
+    return;
+  }
+  let reload = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reload) location.reload(); });
+  const registration = await navigator.serviceWorker.register('./sw.js', {scope:'./', updateViaCache:'none'});
+  const waiting = () => show('#update', Boolean(registration.waiting && navigator.serviceWorker.controller));
+  registration.addEventListener('updatefound', () => registration.installing?.addEventListener('statechange', waiting));
+  waiting();
+  on('#apply-update','click', async () => {
+    if (state.pending || $('#editor').open) {
+      toast('ابتدا وارد کردن فایل یا ویرایش را تمام کنید.');
+      return;
+    }
+    await state.navigation.catch(() => {});
+    reload = true;
+    registration.waiting?.postMessage({type:'ACTIVATE'});
+  });
+  await navigator.serviceWorker.ready;
+  set('#install-state', 'فایل‌های برنامه برای استفادهٔ آفلاین آماده‌اند.');
+}
+
+show('#review', false);
+void serviceWorker().catch(() => set('#install-state', 'آماده‌سازی آفلاین کامل نشد. یک‌بار برنامه را آنلاین بازخوانی کنید.'));
+await handle(async () => {
+  const [active, dark, ocr, books] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books')]);
+  state.autoOcr = ocr?.value ?? true;
+  $('#auto-ocr').checked = state.autoOcr;
+  const theme = dark?.value ?? matchMedia('(prefers-color-scheme:dark)').matches;
+  document.documentElement.classList.toggle('dark', theme);
+  set('#theme', theme ? 'پوستهٔ روشن' : 'پوستهٔ تیره');
+  const book = books.find(row => row.key === active?.value) || books.sort((a,b) => b.updated-a.updated)[0];
+  if (book) await openBook(book.key);
+});

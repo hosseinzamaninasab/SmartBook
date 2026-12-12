@@ -1,0 +1,40 @@
+name: Deploy static reader to GitHub Pages
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Type PUBLISH to publish the public application
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: smartbook-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: inputs.publish == 'PUBLISH' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm run build
+      - run: npm test
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

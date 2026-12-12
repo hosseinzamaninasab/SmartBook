@@ -1,0 +1,119 @@
+import {get} from './storage.mjs';
+
+export const join = tokens => tokens.join(' ').replace(/(?<=\p{L})-\s+(?=[a-zäöüß])/gu, '');
+const abbreviation = /^(?:z|B|bzw|usw|ca|etw|jdn|jdm|Nr|\d+)\.$/i;
+const entry = (value, label, original) => ({
+  original, label, ...(typeof value === 'string' ? {meaning: value} : value)
+});
+
+export function segments(words) {
+  const groups = [];
+  let current = [];
+  words.forEach(([token], index) => {
+    current.push(index);
+    if (/[.!?][»“”"]?$/.test(token) && !abbreviation.test(token)) {
+      groups.push(current);
+      current = [];
+    }
+  });
+  if (current.length) groups.push(current);
+  return groups;
+}
+
+export function unitFor(groups, page, index) {
+  const group = groups[index];
+  const words = group.words.map(word => word[0]);
+  const ids = segments(group.words);
+  const content = group => group ? join(group.words.map(word => word[0])) : '';
+  return {ids, unit: {page, kind: group.kind, before: content(groups[index - 1]),
+    after: content(groups[index + 1]), sentences: ids.map(set => join(set.map(i => words[i]))), words}};
+}
+
+async function digest(value) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value)));
+  return Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2, '0')).join('');
+}
+
+export async function selection(groups, page, g, w, requestedMode) {
+  const {unit, ids} = unitFor(groups, page, g);
+  const si = ids.findIndex(indices => indices.includes(w));
+  const mode = ['cell', 'exercise'].includes(requestedMode) ? 'paragraph' : requestedMode;
+  const paragraph = join(unit.words);
+  const original = {word: unit.words[w], sentence: unit.sentences[si], paragraph}[mode];
+  const batch = await digest(unit);
+  const identity = mode === 'word' ? w : mode === 'sentence' ? si : 0;
+  return {unit, si, w, g, mode, requestedMode, original, paragraph, batch,
+    id: batch + ':' + mode + ':' + identity,
+    indices: mode === 'word' ? [w] : mode === 'sentence' ? ids[si] : unit.words.map((_, i) => i)};
+}
+
+function prepared(book, selected) {
+  const {unit, mode, si, g, w, original, paragraph, requestedMode} = selected;
+  if (requestedMode === 'cell' && unit.kind !== 'cell') return;
+  const hint = Object.hasOwn(book.instructions, paragraph) && book.instructions[paragraph];
+  if (requestedMode === 'exercise' && !hint) return;
+  const starter = unit.page === 8 && book.starter[g];
+  if (starter?.text === paragraph) {
+    let value;
+    if (mode === 'word') {
+      const term = original.replace(/^[.,:;!?„“]+|[.,:;!?„“]+$/g, '').toLowerCase();
+      value = starter.occurrences?.[w] || (starter.words && Object.hasOwn(starter.words, term) && starter.words[term]);
+    }
+    if (mode === 'sentence') value = starter.sentences?.[si];
+    if (mode === 'paragraph') value = starter.sentences?.join(' ');
+    if (value) return entry(value, 'ترجمهٔ آماده', original);
+  }
+  if (hint && mode !== 'word') {
+    const value = mode === 'paragraph' ? hint.paragraph : hint.sentences?.[si];
+    if (value) return entry(value, 'دستور تمرین', original);
+  }
+  const cell = Object.hasOwn(book.cells, paragraph) && book.cells[paragraph];
+  if (cell?.meaning && (mode === 'paragraph' || mode === 'sentence' && unit.sentences.length === 1 ||
+      mode === 'word' && cell.phrase)) {
+    return entry(cell, mode === 'word' ? 'عبارت در بافت' : 'ترجمهٔ آماده', mode === 'word' ? paragraph : original);
+  }
+}
+
+export function referenceKey(text) {
+  return text.normalize('NFC').replace(/[„“»«]/g, '"').replace(/\s+/g, ' ').trim();
+}
+
+function reference(book, {paragraph, mode, unit, original}) {
+  const key = referenceKey(paragraph);
+  const value = Object.hasOwn(book.references, key) && book.references[key];
+  if (!value?.meaning || !value.verified || unit.page !== value.page) return;
+  if (mode === 'paragraph' || mode === 'sentence' && unit.sentences.length === 1 || mode === 'word' && value.phrase) {
+    return entry(value, 'مرجع فارسی تطبیق‌یافته', mode === 'word' ? paragraph : original);
+  }
+}
+
+export async function lookup(book, selected, stored) {
+  const {id, mode, original, batch, w, si, requestedMode, unit, paragraph} = selected;
+  if (requestedMode === 'cell' && unit.kind !== 'cell') return {original, label: 'سلول جدول', missing: true,
+    message: 'در این حالت روی متن یک سلول جدول بزنید.'};
+  if (requestedMode === 'exercise' && !Object.hasOwn(book.instructions, paragraph)) return {
+    original, label: 'دستور تمرین', missing: true, message: 'برای این بخش دستور تمرینِ تأییدشده‌ای در دسترس نیست.'
+  };
+  const correction = stored ? stored.corrections.get(id) : await get('corrections', [book.key, id]);
+  if (correction) return entry(correction, 'اصلاح شخصی', original);
+  const ready = prepared(book, selected);
+  if (ready) return ready;
+  const cached = stored ? stored.batches.get(batch) : await get('batches', [book.key, batch]);
+  const value = {word: cached?.result?.words?.[w], sentence: cached?.result?.sentences?.[si],
+    paragraph: cached?.result?.paragraph}[mode];
+  if (value) return entry(value, 'ترجمهٔ ذخیره‌شده', original);
+  return reference(book, selected) || {original, label: 'ترجمه در دسترس نیست', missing: true,
+    message: 'برای این انتخاب ترجمه‌ای ذخیره نشده است. می‌توانید ترجمهٔ شخصی وارد کنید.'};
+}
+
+export async function pageTranslations(book, data) {
+  if (!data) return [];
+  const {all} = await import('./storage.mjs');
+  const [corrections, batches] = await Promise.all(['corrections','batches'].map(name => all(name, book.key)));
+  const stored = {corrections: new Map(corrections.map(x => [x.id, x])), batches: new Map(batches.map(x => [x.id, x]))};
+  return Promise.all(data.groups.map(async (group, g) => {
+    const picked = await selection(data.groups, data.page, g, 0, 'paragraph');
+    const result = await lookup(book, picked, stored);
+    return {...result, kind: group.kind, y: group.words[0][2], x: group.words[0][1]};
+  }));
+}
