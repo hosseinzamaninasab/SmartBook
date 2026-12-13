@@ -1,38 +1,71 @@
 # SmartBook AI
 
-کتاب‌خوان آلمانی–فارسی با PDF اصلی، ترجمهٔ محلی و یادداشت‌های آفلاین. این مخزن شامل برنامه و آزمون‌های آن است. بستهٔ شخصی کتاب جداگانه وارد می‌شود.
+<p dir="ltr"><a href="#فارسی" lang="fa" dir="rtl">فارسی</a> · <a href="#english">English</a></p>
 
-## شروع مطالعه
+<div lang="fa" dir="rtl">
 
-- **نسخهٔ وب** را از یک نشانی HTTPS باز کنید. «وارد کردن کتاب» را بزنید و بستهٔ خصوصی `.smartbook` یا یک PDF را انتخاب کنید.
-- **نسخهٔ رایانه** را کامل استخراج کنید. در پوشهٔ `Local` راه‌انداز متناسب با سیستم را باز کنید و پنجره‌اش را باز بگذارید. نشانی ثابت برنامه `http://127.0.0.1:18765/SmartBook/` است. در Linux در صورت نیاز دسترسی اجرا بدهید. راه‌اندازهای Windows و macOS بدون امضای انتشار هستند.
-- برای نصب خانگی در iOS/iPadOS از Safari و Share → Add to Home Screen استفاده کنید. در Android از منوی Chrome نصب یا افزودن به صفحهٔ اصلی را انتخاب کنید. جزئیات در [راهنمای فارسی](app/setup-fa.html) آمده است.
-- برای جابه‌جایی، از «کتابخانه ← پشتیبان کامل» استفاده کنید. «فقط داده‌ها» را روی دستگاهی وارد کنید که همان PDF را دارد. پوشهٔ راه‌انداز را می‌توانید جای دیگری استخراج کنید، ولی برای بازیابی داده‌ها در همان مرورگر و همان نشانی بمانید.
+## فارسی
 
-## ساخت و آزمون
+کتاب‌خوان آلمانی–فارسی SmartBook برای مطالعه با PDF اصلی طراحی شده است. روی واژه یا جمله بزنید تا ترجمهٔ موجود در همان صفحه نمایش داده شود. کتاب واردشده، ترجمه‌های آماده، واژه‌های ذخیره‌شده و یادداشت‌ها آفلاین هم در دسترس‌اند.
 
-Node.js 22+ برای توسعهٔ پروژه لازم است. ساخت ورودی‌های محلی و قفل‌شده را به `dist/` کپی می‌کند و فهرست کش نسخه‌دار را تولید می‌کند. کتاب‌خوان در مرورگر به Node.js یا Python وابسته نیست.
+[باز کردن نسخهٔ وب](https://hosseinzamaninasab.github.io/SmartBook/) · [دانلود نسخه‌ها](https://github.com/hosseinzamaninasab/SmartBook/releases)
+
+### شروع مطالعه
+
+1. نسخهٔ وب را با مرورگر باز کنید و «وارد کردن کتاب» را بزنید.
+2. فایل PDF یا بستهٔ خصوصی SmartBook را انتخاب کنید. اگر فایل ZIP فقط یک بستهٔ SmartBook داشته باشد، می‌توانید همان ZIP را انتخاب کنید.
+3. بعد از ورود کتاب، برنامه آن را در همان مرورگر نگه می‌دارد. برای نصب روی آیفون و آیپد، از منوی اشتراک‌گذاری Safari گزینهٔ «افزودن به صفحهٔ اصلی» را بزنید. در Android از منوی Chrome گزینهٔ نصب یا افزودن به صفحهٔ اصلی را انتخاب کنید. [راهنمای فارسی نسخهٔ وب](https://hosseinzamaninasab.github.io/SmartBook/setup-fa.html)
+
+در گوشی می‌توانید متن PDF را بزرگ کنید و روی واژه بزنید. پنل ترجمه بخشی از ارتفاع صفحه را می‌گیرد و کتاب جابه‌جا می‌شود تا واژهٔ انتخاب‌شده در بخش قابل‌دیدن بماند.
+
+### حریم خصوصی و پشتیبان‌گیری
+
+کتاب‌ها و داده‌های مطالعه در مرورگر خودتان ذخیره می‌شوند. کد عمومی شامل PDF کتاب و بسته‌های خصوصی نیست. برای انتقال کتاب و پیشرفت مطالعه، از «کتابخانه ← پشتیبان کامل» استفاده کنید. خروجی «فقط داده‌ها» برای دستگاهی است که همان PDF را دارد. قبل از پاک کردن داده‌های مرورگر یا عوض کردن نشانی برنامه، پشتیبان بگیرید.
+
+[راهنمای قالب بسته و مهاجرت](PACKAGE.md) · [تغییرات نسخه‌ها](CHANGELOG.md) · [نقشهٔ راه](ROADMAP.md)
+
+</div>
+
+---
+
+<div lang="en" dir="ltr">
+
+## English
+
+SmartBook is a German–Persian textbook reader that keeps the original PDF on screen. Select a word or sentence to see its available translation. Imported books, prepared translations, saved vocabulary, and notes are available offline.
+
+[Open the web app](https://hosseinzamaninasab.github.io/SmartBook/) · [Download releases](https://github.com/hosseinzamaninasab/SmartBook/releases)
+
+### Get started
+
+1. Open the web app in your browser and choose **Import book** (<span lang="fa" dir="rtl">وارد کردن کتاب</span>).
+2. Select a PDF or a private SmartBook package. You can also select a ZIP containing a single SmartBook package.
+3. The app keeps the imported book in that browser. On iPhone and iPad, use Safari’s **Share → Add to Home Screen**. On Android, use **Install** or **Add to Home screen** from Chrome’s menu.
+
+On a phone, zoom in to read small text and tap a word. The translation panel uses part of the screen and the reader scrolls the PDF to keep the selected word in view.
+
+### Privacy and backups
+
+Books and study data stay in your browser. The public download contains the reader. Use **Library → Full backup** (<span lang="fa" dir="rtl">کتابخانه ← پشتیبان کامل</span>) to move a book and its study data. Use a data-only backup if the destination browser already has the same PDF. Make a backup before clearing site data or changing the app’s address.
+
+### Build and test
+
+Development requires Node.js 22 or newer. The deployed reader runs in a browser.
 
 ```sh
 npm ci
 npm run build
 npm test
 npm start
-npx playwright install --with-deps
-npm run test:browser
 ```
 
-`npm start` در `http://127.0.0.1:8765/SmartBook/` پیش‌نمایش توسعه می‌دهد. برای آزمون کامل محلی، متغیر `SMARTBOOK_FIXTURE` را به فایل خصوصی `.smartbook` تنظیم کنید. `SMARTBOOK_BROWSERS=chromium,firefox,webkit` انتخاب مرورگر را کنترل می‌کند. گزارش آزمون‌ها در [TESTING.md](TESTING.md) آمده است.
+Open <http://127.0.0.1:8765/SmartBook/> to preview the app. For browser tests, install Playwright’s browsers with `npx playwright install --with-deps` and run `npm run test:browser`. Set `SMARTBOOK_FIXTURE` to a private fixture path for book-specific checks. Use `SMARTBOOK_BROWSERS=chromium,firefox,webkit` to choose the browser engines.
 
-## انتشار
+For GitHub Pages, select **GitHub Actions** as the Pages source. Run **Deploy static reader to GitHub Pages** from `main` and enter `PUBLISH`. The same `dist/` build can be served on another HTTPS host.
 
-در مخزن مستقل SmartBook، منبع Pages را روی **GitHub Actions** قرار دهید. گردش‌کار **Deploy static reader to GitHub Pages** تنها با اجرای دستی از شاخهٔ `main` و ورود `PUBLISH` منتشر می‌کند. پوشهٔ `dist/` را روی میزبان HTTPS دیگر هم می‌توان سرو کرد. مسیرها نسبی‌اند. دسترسی GitHub Pages از مخزن خصوصی به طرح حساب بستگی دارد. [راهنمای رسمی GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+### Migrate legacy study data
 
-## داده‌های محلی و مهاجرت
-
-- PDF بدون تغییر در IndexedDB و با شناسهٔ SHA-256 ذخیره می‌شود. صفحه‌ها با PDF.js جداگانه خوانده می‌شوند. Tesseract.js آلمانی و فونت وزیرمتن همراه برنامه‌اند.
-- برنامه بستهٔ `.smartbook`، PDF، JSON صفحهٔ OCR دارای شناسهٔ کتاب و JSON نسخهٔ ۱ بدون PDF را می‌پذیرد. برای داده‌های قدیمی از ابزار زیر با Python 3.11+ استفاده کنید. SQLite و داده‌های اضافه را فقط در رایانهٔ خودتان به ابزار بدهید.
-- رمزگذاری فایل پشتیبان بر عهدهٔ محل نگهداری است. پاک‌کردن داده‌های سایت یا تغییر نشانی برنامه می‌تواند کتابخانهٔ مرورگر را از دسترس خارج کند. پشتیبان قابل‌انتقال بگیرید.
+Use Python 3.11 or newer for the migration utility. Run the migration locally with the legacy ZIP or directory. Add `--sqlite` for a study database and `--data-only` for a package that excludes the PDF.
 
 ```sh
 python3 scripts/migrate.py legacy-directory-or-zip Book-PRIVATE.smartbook
@@ -40,8 +73,8 @@ python3 scripts/migrate.py legacy-directory Book-Data-PRIVATE.smartbook \
   --sqlite study.sqlite3 --last-page 8 --data-only
 ```
 
-در صورت پیکربندی مدل قدیمی متفاوت، `--cache-provider MODEL BASE_URL` را تنظیم کنید. ابزار شمار اصلاحات و دسته‌های ترجمهٔ تطبیق‌یافته را گزارش می‌کند. در صورت دادهٔ تطبیق‌نیافته، خروجی ناقص را فقط با `--allow-partial-sqlite` می‌سازد. برای فرمت فایل و ورود OCR، [PACKAGE.md](PACKAGE.md) را ببینید.
+If the old cache used a different provider, pass `--cache-provider MODEL BASE_URL`. Use `--allow-partial-sqlite` if you choose to export despite unmatched rows.
 
-## نگهداری
+[Package format](PACKAGE.md) · [Test coverage](TESTING.md) · [Architecture](ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
-[نقشهٔ راه](ROADMAP.md) · [تغییرات](CHANGELOG.md) · [معماری و مستندات](ARCHITECTURE.md)
+</div>
