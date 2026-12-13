@@ -11,6 +11,8 @@ const on = (query, event, handler) => $(query).addEventListener(event, handler);
 const number = new Intl.NumberFormat('fa-IR');
 const scroll = $('#scroll'), sheet = $('#sheet'), layer = $('#layer'), layout = $('#layout');
 const compact = matchMedia('(max-width:920px)');
+const viewport = window.visualViewport;
+const panel = $('#panel');
 const state = {
   book: null, pdf: null, page: 1, data: null, row: null, annotations: [], selected: null,
   answer: null, mode: 'word', view: 'pdf', zoom: 1, fitPage: false, pageTicket: 0, paintTicket: 0, pickTicket: 0,
@@ -57,15 +59,44 @@ function resetSelection() {
   show('#word-actions', false);
 }
 
+function syncTranslationViewport() {
+  const scaled = compact.matches && layout.classList.contains('sheet-open') && viewport?.scale > 1.03;
+  layout.classList.toggle('pinch-panel', Boolean(scaled));
+  if (!scaled) return;
+  const {offsetLeft, offsetTop, width, height, scale} = viewport;
+  panel.style.setProperty('--viewport-left', offsetLeft + 'px');
+  panel.style.setProperty('--viewport-bottom', offsetTop + height + 'px');
+  panel.style.setProperty('--viewport-width', width * scale + 'px');
+  panel.style.setProperty('--viewport-height', height * scale + 'px');
+  panel.style.setProperty('--inverse-zoom', 1 / scale);
+}
+
+function keepWordVisible(g, w) {
+  if (!compact.matches || !layout.classList.contains('sheet-open')) return;
+  const button = layer.querySelector('[data-g="' + g + '"][data-i="' + w + '"]');
+  if (!button) return;
+  const word = button.getBoundingClientRect();
+  const reading = scroll.getBoundingClientRect();
+  const top = Math.max(reading.top, viewport?.offsetTop ?? 0);
+  const viewportBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+  const bottom = Math.min(reading.bottom, panel.getBoundingClientRect().top, viewportBottom);
+  if (bottom <= top) return;
+  const gap = 8 / (viewport?.scale || 1);
+  if (word.bottom > bottom - gap) scroll.scrollBy(0, word.bottom - bottom + gap);
+  else if (word.top < top + gap) scroll.scrollBy(0, word.top - top - gap);
+}
+
 function openPanel(focus = false) {
   layout.classList.remove('panel-closed');
   if (compact.matches) layout.classList.add('sheet-open');
-  if (focus) $('#panel').focus({preventScroll: true});
+  syncTranslationViewport();
+  if (focus) panel.focus({preventScroll:true});
 }
 
 function closePanel() {
   if (compact.matches) layout.classList.remove('sheet-open');
   else layout.classList.add('panel-closed');
+  syncTranslationViewport();
 }
 
 function clearDrawing() {
@@ -368,10 +399,8 @@ async function pick(g, w, reveal = true) {
   show('#speak', Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance));
   personalButtons();
   if (reveal && compact.matches) {
-    const button = layer.querySelector('[data-g="' + g + '"][data-i="' + w + '"]');
-    if (!button) return;
-    const word = button.getBoundingClientRect(), panel = $('#panel').getBoundingClientRect();
-    if (word.bottom > panel.top && word.top < panel.bottom) scroll.scrollBy(0, word.bottom - panel.top + 10);
+    panel.scrollTop = 0;
+    keepWordVisible(g, w);
   }
 }
 
@@ -666,7 +695,7 @@ on('#next','click', () => handle(() => go(state.page + 1)));
 on('#page','change', e => handle(() => go(Number(e.target.value))));
 on('#page','keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 on('#contents','click', contents);
-on('#dismiss','click', () => { closePanel(); $('#open-panel').focus(); });
+on('#dismiss','click', () => { closePanel(); $('#open-panel').focus({preventScroll:true}); });
 on('#open-panel','click', () => {
   const open = compact.matches ? layout.classList.contains('sheet-open') : !layout.classList.contains('panel-closed');
   if (open) closePanel();
@@ -689,7 +718,10 @@ on('#full','click', () => handle(async () => {
   }
   document.documentElement.classList.toggle('reader-only');
 }));
-on('#panel-size','input', e => document.documentElement.style.setProperty('--sheet-max', Number(e.target.value) + 'dvh'));
+on('#panel-size','input', e => {
+  document.documentElement.style.setProperty('--sheet-max', Number(e.target.value) + 'dvh');
+  if (state.selected) keepWordVisible(state.selected.g, state.selected.w);
+});
 on('#process','click', () => {
   if (state.ocr?.n === state.page) {
     stopOcr();
@@ -854,7 +886,10 @@ on('#scroll','dblclick', e => {
 let resize;
 function repaint() {
   clearTimeout(resize);
-  resize = setTimeout(() => handle(paint), 110);
+  resize = setTimeout(() => handle(async () => {
+    await paint();
+    if (state.selected) keepWordVisible(state.selected.g, state.selected.w);
+  }), 110);
 }
 if (window.ResizeObserver) new ResizeObserver(repaint).observe(scroll);
 else window.addEventListener('resize', repaint);
@@ -866,6 +901,9 @@ function connection() {
 window.addEventListener('online',connection);
 window.addEventListener('offline',connection);
 connection();
+compact.addEventListener('change',syncTranslationViewport);
+viewport?.addEventListener('resize',syncTranslationViewport);
+viewport?.addEventListener('scroll',syncTranslationViewport);
 
 async function serviceWorker() {
   if (!navigator.serviceWorker || !isSecureContext) {

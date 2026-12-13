@@ -267,6 +267,11 @@ try {
           if (width===390 || width===768) {
             await checkWord(page,true);
             assert.ok(await page.locator('#layout').evaluate(el=>el.classList.contains('sheet-open')));
+            assert.ok(await page.evaluate(() => {
+              const pdf = document.querySelector('#scroll').getBoundingClientRect();
+              const panel = document.querySelector('#panel').getBoundingClientRect();
+              return pdf.bottom <= panel.top + 1 && panel.width <= innerWidth + 1;
+            }));
             if (process.env.SMARTBOOK_SCREENSHOTS) await page.screenshot({path:join(process.env.SMARTBOOK_SCREENSHOTS,'smartbook-'+width+'.png')});
             await page.setViewportSize({width:width===390 ? 844 : 1024,height:width});
             await page.waitForTimeout(350);
@@ -274,7 +279,16 @@ try {
             if (width===390) {
               const devtools = await ctx.newCDPSession(page);
               await devtools.send('Emulation.setPageScaleFactor',{pageScaleFactor:1.55});
-              await page.waitForFunction(() => visualViewport.scale > 1.4);
+              await page.waitForFunction(() => visualViewport.scale > 1.4 &&
+                document.querySelector('#layout').classList.contains('pinch-panel'));
+              assert.ok(await page.evaluate(() => {
+                const panel = document.querySelector('#panel').getBoundingClientRect();
+                const viewport = visualViewport;
+                return panel.left >= viewport.offsetLeft - 1 &&
+                  panel.right <= viewport.offsetLeft + viewport.width + 1 &&
+                  panel.top >= viewport.offsetTop - 1 &&
+                  panel.bottom <= viewport.offsetTop + viewport.height + 1;
+              }));
               await alignment(page);
               await devtools.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});
             }
