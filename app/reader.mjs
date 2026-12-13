@@ -29,6 +29,10 @@ function errorText(error) {
   if (error?.name === 'PasswordException') return 'این PDF رمز دارد. یک نسخهٔ بدون رمز وارد کنید.';
   if (error?.name === 'InvalidPDFException') return 'مرورگر نتوانست این PDF را باز کند. سالم‌بودن فایل را بررسی کنید.';
   if (error?.message === 'Secure context required') return 'برنامه را از نشانی HTTPS یا localhost باز کنید.';
+  if (error?.message === 'ZIP needs one SmartBook package') return 'ZIP باید یک فایل .smartbook داشته باشد.';
+  if (error?.message === 'Invalid ZIP' || error?.message === 'ZIP decompression unavailable') {
+    return 'ZIP باز نشد. در برنامهٔ Files آن را استخراج کنید و فایل .smartbook داخلش را انتخاب کنید.';
+  }
   return 'عملیات کامل نشد. فایل را بررسی کنید یا دوباره تلاش کنید.';
 }
 

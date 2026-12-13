@@ -1,4 +1,5 @@
 import {all, get, mergeBook, storedPdf} from './storage.mjs';
+import {smartbookFromZip} from './zip.mjs';
 
 export const magic = 'SBPKG001';
 export const textbookHash = 'c2425f3be07a9f6967e7ca8996261b3c31ed18bfbc15517bc64eddb2a717ea7f';
@@ -143,6 +144,7 @@ export async function importData(file, current, openPdf) {
   const lower = file.name.toLowerCase();
   if (lower.endsWith('.pdf')) return importPdf(file, openPdf);
   if (lower.endsWith('.smartbook')) return importPackage(file, openPdf);
+  if (lower.endsWith('.zip')) return importPackage(await smartbookFromZip(file), openPdf);
   if (!lower.endsWith('.json') || file.size > MAX_JSON) throw new Error('Unsupported file');
   const data = JSON.parse(await file.text());
   if (data.format === 'smartbook') {
