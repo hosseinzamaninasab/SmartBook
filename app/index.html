@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#184a3f">
   <meta name="color-scheme" content="light dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self' blob: data:; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https://api.mymemory.translated.net; font-src 'self' blob: data:; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -66,6 +66,7 @@
             <p id="meaning">برای دیدن معنی در بافت، روی واژه‌ای در صفحه بزنید.</p>
             <dl id="details"></dl>
           </article>
+          <button id="translate-online" hidden>ترجمهٔ آنلاین</button>
           <div id="word-actions" hidden>
             <div class="toolbar-group">
               <button id="speak">تلفظ</button>
@@ -109,6 +110,19 @@
     </section>
   </main>
   <input id="import-file" type="file" hidden>
+  <dialog id="import-language">
+    <div class="dialog-head"><h2>زبان متن کتاب</h2><button data-close aria-label="بستن">×</button></div>
+    <form>
+      <label for="source-language">زبان PDF</label>
+      <select id="source-language">
+        <option value="de">آلمانی</option>
+        <option value="en">انگلیسی</option>
+        <option value="ja">ژاپنی</option>
+        <option value="ru">روسی</option>
+      </select>
+      <button class="primary">وارد کردن PDF</button>
+    </form>
+  </dialog>
   <dialog id="library">
     <div class="dialog-head"><h2>کتابخانه</h2><button data-close aria-label="بستن">×</button></div>
     <div class="toolbar-group"><button id="import" class="primary">وارد کردن فایل</button><button id="export" hidden>پشتیبان کامل</button><button id="export-data" hidden>فقط داده‌ها</button></div>
@@ -130,7 +144,7 @@
   <dialog id="editor">
     <div class="dialog-head"><h2 id="editor-title"></h2><button data-close aria-label="بستن">×</button></div>
     <form>
-      <label id="source-label">متن آلمانی<textarea id="source" lang="de" dir="ltr" maxlength="16000"></textarea></label>
+      <label id="source-label">متن اصلی<textarea id="source" dir="ltr" maxlength="16000"></textarea></label>
       <label><span id="edit-label">ترجمهٔ فارسی</span><textarea id="edit-value" dir="auto" maxlength="24000"></textarea></label>
       <button class="primary">ذخیره</button>
     </form>

@@ -1,12 +1,12 @@
 # SmartBook AI
 
-<p dir="ltr"><a href="#فارسی" lang="fa" dir="rtl">فارسی</a> · <a href="#english">English</a></p>
+<p dir="ltr"><a href="#فارسی" lang="fa" dir="rtl">فارسی</a> · <a href="#english" lang="en">English</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#русский" lang="ru">Русский</a></p>
 
 <div lang="fa" dir="rtl">
 
 ## فارسی
 
-کتاب‌خوان آلمانی–فارسی SmartBook برای مطالعه با PDF اصلی طراحی شده است. روی واژه یا جمله بزنید تا ترجمهٔ موجود در همان صفحه نمایش داده شود. کتاب واردشده، ترجمه‌های آماده، واژه‌های ذخیره‌شده و یادداشت‌ها آفلاین هم در دسترس‌اند.
+کتاب‌خوان چندزبانهٔ SmartBook برای مطالعه با PDF اصلی طراحی شده است. روی واژه یا جمله بزنید تا ترجمهٔ موجود در همان صفحه نمایش داده شود. کتاب واردشده، ترجمه‌های آماده، واژه‌های ذخیره‌شده و یادداشت‌ها آفلاین هم در دسترس‌اند.
 
 [باز کردن نسخهٔ وب](https://hosseinzamaninasab.github.io/SmartBook/) · [دانلود نسخه‌ها](https://github.com/hosseinzamaninasab/SmartBook/releases)
 
@@ -18,9 +18,13 @@
 
 در گوشی می‌توانید متن PDF را بزرگ کنید و روی واژه بزنید. پنل ترجمه بخشی از ارتفاع صفحه را می‌گیرد و کتاب جابه‌جا می‌شود تا واژهٔ انتخاب‌شده در بخش قابل‌دیدن بماند.
 
+### زبان کتاب و ترجمهٔ آنلاین
+
+هنگام وارد کردن PDF، زبان متن را از بین آلمانی، انگلیسی، ژاپنی و روسی انتخاب کنید. OCR روی دستگاه اجرا می‌شود. در حالت «واژه» یا «جمله»، اگر ترجمهٔ محلی موجود نبود، دکمهٔ «ترجمهٔ آنلاین» ظاهر می‌شود. پس از تأیید شما، فقط متن انتخاب‌شده به MyMemory فرستاده می‌شود و پاسخ برای استفادهٔ آفلاین ذخیره می‌شود. سرویس محدودیت مصرف و طول متن دارد. تشخیص متن ژاپنی برای متن افقی در نظر گرفته شده است.
+
 ### حریم خصوصی و پشتیبان‌گیری
 
-کتاب‌ها و داده‌های مطالعه در مرورگر خودتان ذخیره می‌شوند. کد عمومی شامل PDF کتاب و بسته‌های خصوصی نیست. برای انتقال کتاب و پیشرفت مطالعه، از «کتابخانه ← پشتیبان کامل» استفاده کنید. خروجی «فقط داده‌ها» برای دستگاهی است که همان PDF را دارد. قبل از پاک کردن داده‌های مرورگر یا عوض کردن نشانی برنامه، پشتیبان بگیرید.
+فایل کتاب و داده‌های مطالعه در مرورگر خودتان ذخیره می‌شوند. کد عمومی شامل PDF کتاب و بسته‌های خصوصی نیست. برای انتقال کتاب و پیشرفت مطالعه، از «کتابخانه ← پشتیبان کامل» استفاده کنید. خروجی «فقط داده‌ها» برای دستگاهی است که همان PDF را دارد. قبل از پاک کردن داده‌های مرورگر یا عوض کردن نشانی برنامه، پشتیبان بگیرید.
 
 [راهنمای قالب بسته و مهاجرت](PACKAGE.md) · [تغییرات نسخه‌ها](CHANGELOG.md) · [نقشهٔ راه](ROADMAP.md)
 
@@ -32,7 +36,7 @@
 
 ## English
 
-SmartBook is a German–Persian textbook reader that keeps the original PDF on screen. Select a word or sentence to see its available translation. Imported books, prepared translations, saved vocabulary, and notes are available offline.
+SmartBook is a multilingual textbook reader with Persian translations that keeps the original PDF on screen. Select a word or sentence to see its available translation. Imported books, prepared translations, saved vocabulary, and notes are available offline.
 
 [Open the web app](https://hosseinzamaninasab.github.io/SmartBook/) · [Download releases](https://github.com/hosseinzamaninasab/SmartBook/releases)
 
@@ -44,9 +48,13 @@ SmartBook is a German–Persian textbook reader that keeps the original PDF on s
 
 On a phone, zoom in to read small text and tap a word. The translation panel uses part of the screen and the reader scrolls the PDF to keep the selected word in view.
 
+### Book language and online translation
+
+When importing a PDF, choose German, English, Japanese, or Russian. OCR runs on your device. If a word or sentence has no local translation, choose **Online translation**. With your confirmation, the app sends the selected text to MyMemory and caches the result for offline use. The service has length and usage limits. Japanese OCR targets horizontal text.
+
 ### Privacy and backups
 
-Books and study data stay in your browser. The public download contains the reader. Use **Library → Full backup** (<span lang="fa" dir="rtl">کتابخانه ← پشتیبان کامل</span>) to move a book and its study data. Use a data-only backup if the destination browser already has the same PDF. Make a backup before clearing site data or changing the app’s address.
+Book files and study data are stored in your browser. The public download contains the reader. Use **Library → Full backup** (<span lang="fa" dir="rtl">کتابخانه ← پشتیبان کامل</span>) to move a book and its study data. Use a data-only backup if the destination browser already has the same PDF. Make a backup before clearing site data or changing the app’s address.
 
 ### Build and test
 
@@ -76,5 +84,59 @@ python3 scripts/migrate.py legacy-directory Book-Data-PRIVATE.smartbook \
 If the old cache used a different provider, pass `--cache-provider MODEL BASE_URL`. Use `--allow-partial-sqlite` if you choose to export despite unmatched rows.
 
 [Package format](PACKAGE.md) · [Test coverage](TESTING.md) · [Architecture](ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+
+</div>
+
+---
+
+<div lang="de" dir="ltr">
+
+## Deutsch
+
+SmartBook zeigt das Original-PDF an und übersetzt ausgewählte Wörter und Sätze ins Persische. Unterstützte Buchsprachen sind Deutsch, Englisch, Japanisch und Russisch.
+
+[Web-App öffnen](https://hosseinzamaninasab.github.io/SmartBook/) · [Versionen herunterladen](https://github.com/hosseinzamaninasab/SmartBook/releases)
+
+1. Öffne die Web-App und wähle **Buch importieren**. Wähle beim PDF-Import die Sprache des Buches. Private SmartBook-Pakete lassen sich ebenfalls importieren.
+2. Tippe auf ein Wort und wähle den Wort- oder Satzmodus. Wenn lokal keine Übersetzung vorliegt, wähle **Online-Übersetzung**. Nach deiner Bestätigung wird der ausgewählte Text an MyMemory gesendet. Die Antwort wird für die Offline-Nutzung gespeichert.
+3. Auf dem iPhone kannst du die App in Safari über **Teilen → Zum Home-Bildschirm** installieren.
+
+Die Texterkennung läuft auf deinem Gerät. Die japanische OCR ist für horizontalen Text ausgelegt. Bücher und Lernfortschritt werden im Browser gespeichert. Erstelle vor dem Löschen der Browserdaten eine vollständige Sicherung aus der Bibliothek.
+
+</div>
+
+---
+
+<div lang="ja" dir="ltr">
+
+## 日本語
+
+SmartBook は元の PDF を表示し、選択した単語や文をペルシア語に翻訳します。書籍の対応言語はドイツ語、英語、日本語、ロシア語です。
+
+[ウェブアプリを開く](https://hosseinzamaninasab.github.io/SmartBook/) · [リリースをダウンロード](https://github.com/hosseinzamaninasab/SmartBook/releases)
+
+1. ウェブアプリで書籍のインポートを選び、PDF の言語を指定します。非公開の SmartBook パッケージも読み込めます。
+2. 単語をタップして、単語または文のモードを選びます。保存済みの訳がない場合はオンライン翻訳を選べます。確認後、選択したテキストだけが MyMemory に送信され、訳文はオフラインで使えるように保存されます。
+3. iPhone では Safari の共有メニューから「ホーム画面に追加」を選ぶとインストールできます。
+
+文字認識は端末上で行われます。日本語の OCR は横書きを対象としています。書籍と学習データはブラウザーに保存されます。ブラウザーデータを消去する前に、ライブラリーから完全バックアップを作成してください。
+
+</div>
+
+---
+
+<div lang="ru" dir="ltr">
+
+## Русский
+
+SmartBook показывает исходный PDF и переводит выбранные слова и предложения на персидский язык. Поддерживаются книги на немецком, английском, японском и русском языках.
+
+[Открыть веб-приложение](https://hosseinzamaninasab.github.io/SmartBook/) · [Скачать выпуски](https://github.com/hosseinzamaninasab/SmartBook/releases)
+
+1. Откройте веб-приложение и выберите импорт книги. При импорте PDF укажите язык текста. Можно также импортировать личный пакет SmartBook.
+2. Нажмите на слово и выберите режим слова или предложения. Если сохранённого перевода нет, выберите онлайн-перевод. После подтверждения выбранный текст отправляется в MyMemory, а ответ сохраняется для использования без интернета.
+3. На iPhone откройте меню «Поделиться» в Safari и выберите «На экран „Домой“».
+
+Распознавание текста выполняется на устройстве. Японский OCR рассчитан на горизонтальный текст. Книги и учебные данные сохраняются в браузере. Перед очисткой данных браузера создайте полную резервную копию в библиотеке.
 
 </div>

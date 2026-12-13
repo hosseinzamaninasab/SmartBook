@@ -1,3 +1,4 @@
+import {bookLanguage, joinTokens} from './languages.mjs';
 import {get} from './storage.mjs';
 import {glossary} from './glossary.mjs';
 
@@ -7,12 +8,25 @@ const entry = (value, label, original) => ({
   original, label, ...(typeof value === 'string' ? {meaning: value} : value)
 });
 
-export function segments(words) {
+export function segments(words, language = 'de') {
+  if (language !== 'de' && typeof Intl.Segmenter === 'function') {
+    const tokens = words.map(word => word[0]);
+    const text = joinTokens(tokens, language);
+    let cursor = 0, offset = 0;
+    return Array.from(new Intl.Segmenter(language, {granularity: 'sentence'}).segment(text), part => {
+      const indices = [];
+      while (cursor < tokens.length && offset < part.index + part.segment.length) {
+        indices.push(cursor);
+        offset += tokens[cursor++].length + (language === 'ja' ? 0 : 1);
+      }
+      return indices;
+    }).filter(indices => indices.length);
+  }
   const groups = [];
   let current = [];
   words.forEach(([token], index) => {
     current.push(index);
-    if (/[.!?][»“”"]?$/.test(token) && !abbreviation.test(token)) {
+    if (/[.!?。！？][」』»“”"]?$/.test(token) && !abbreviation.test(token)) {
       groups.push(current);
       current = [];
     }
@@ -21,13 +35,15 @@ export function segments(words) {
   return groups;
 }
 
-export function unitFor(groups, page, index) {
+export function unitFor(groups, page, index, language = 'de') {
   const group = groups[index];
   const words = group.words.map(word => word[0]);
-  const ids = segments(group.words);
-  const content = group => group ? join(group.words.map(word => word[0])) : '';
+  const ids = segments(group.words, language);
+  const connect = tokens => language === 'de' ? join(tokens) : joinTokens(tokens, language);
+  const content = group => group ? connect(group.words.map(word => word[0])) : '';
   return {ids, unit: {page, kind: group.kind, before: content(groups[index - 1]),
-    after: content(groups[index + 1]), sentences: ids.map(set => join(set.map(i => words[i]))), words}};
+    after: content(groups[index + 1]), sentences: ids.map(set => connect(set.map(i => words[i]))), words,
+    ...(language !== 'de' && {language})}};
 }
 
 async function digest(value) {
@@ -35,11 +51,11 @@ async function digest(value) {
   return Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2, '0')).join('');
 }
 
-export async function selection(groups, page, g, w, requestedMode) {
-  const {unit, ids} = unitFor(groups, page, g);
+export async function selection(groups, page, g, w, requestedMode, language = 'de') {
+  const {unit, ids} = unitFor(groups, page, g, language);
   const si = ids.findIndex(indices => indices.includes(w));
   const mode = ['cell', 'exercise'].includes(requestedMode) ? 'paragraph' : requestedMode;
-  const paragraph = join(unit.words);
+  const paragraph = language === 'de' ? join(unit.words) : joinTokens(unit.words, language);
   const original = {word: unit.words[w], sentence: unit.sentences[si], paragraph}[mode];
   const batch = await digest(unit);
   const identity = mode === 'word' ? w : mode === 'sentence' ? si : 0;
@@ -134,7 +150,7 @@ export async function lookup(book, selected, stored) {
     const contextual = referencedWord(book,selected);
     if (contextual) return contextual;
     const context = sentenceContext(book,selected,cached);
-    const general = glossary(original);
+    const general = bookLanguage(book.language) === 'de' && glossary(original);
     if (general) return {...entry(general,'واژه‌نامهٔ آفلاین',original),context};
     if (context) return {original,context,label:'معنیِ جمله یا عبارت',missing:true,
       message:'برای خود این واژه مدخل جداگانه‌ای ذخیره نشده است.'};
@@ -149,7 +165,7 @@ export async function pageTranslations(book, data) {
   const [corrections, batches] = await Promise.all(['corrections','batches'].map(name => all(name, book.key)));
   const stored = {corrections: new Map(corrections.map(x => [x.id, x])), batches: new Map(batches.map(x => [x.id, x]))};
   return Promise.all(data.groups.map(async (group, g) => {
-    const picked = await selection(data.groups, data.page, g, 0, 'paragraph');
+    const picked = await selection(data.groups, data.page, g, 0, 'paragraph', bookLanguage(book.language));
     const result = await lookup(book, picked, stored);
     return {...result, kind: group.kind, y: group.words[0][2], x: group.words[0][1]};
   }));

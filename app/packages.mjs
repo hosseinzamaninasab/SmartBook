@@ -1,3 +1,4 @@
+import {bookLanguage} from './languages.mjs';
 import {all, get, mergeBook, storedPdf} from './storage.mjs';
 import {smartbookFromZip} from './zip.mjs';
 
@@ -66,6 +67,7 @@ export function validateManifest(data) {
     typeof b.title === 'string' && b.title.length <= 240 && b.title.length > 0 &&
     Number.isInteger(b.pages) && b.pages > 0 && Number.isSafeInteger(pdfBytes) && pdfBytes >= 0);
   const book = {key: b.id, title: b.title, pages: b.pages, size: pdfBytes,
+    ...(b.language !== undefined && {language: bookLanguage(b.language)}),
     start: Number.isInteger(b.start) && b.start <= b.pages && b.start >= 1 ? b.start : undefined,
     toc: Array.isArray(b.toc) ? b.toc.filter(x => Array.isArray(x) && Number.isInteger(x[0]) &&
       x[0] >= 1 && x[0] <= b.pages && typeof x[1] === 'string').slice(0, 1000) : [],
@@ -112,7 +114,7 @@ export async function importPackage(file, openPdf) {
   return book.key;
 }
 
-export async function importPdf(pdf, openPdf) {
+export async function importPdf(pdf, openPdf, language = 'de') {
   assert(pdf.size > 5 && utf8.decode(await pdf.slice(0, 5).arrayBuffer()) === '%PDF-');
   const key = await sha256(pdf);
   if (await get('files', key)) return key;
@@ -135,14 +137,14 @@ export async function importPdf(pdf, openPdf) {
     }
     await readOutline(await doc.getOutline());
     await mergeBook({key, title: pdf.name.replace(/\.pdf$/i, '').slice(0, 240) || 'PDF', pages: doc.numPages,
-      size: pdf.size, toc, start: key === textbookHash ? 8 : 1}, pdf, {});
+      size: pdf.size, toc, language: key === textbookHash ? 'de' : bookLanguage(language), start: key === textbookHash ? 8 : 1}, pdf, {});
   } finally { await doc.destroy(); }
   return key;
 }
 
-export async function importData(file, current, openPdf) {
+export async function importData(file, current, openPdf, language) {
   const lower = file.name.toLowerCase();
-  if (lower.endsWith('.pdf')) return importPdf(file, openPdf);
+  if (lower.endsWith('.pdf')) return importPdf(file, openPdf, language);
   if (lower.endsWith('.smartbook')) return importPackage(file, openPdf);
   if (lower.endsWith('.zip')) return importPackage(await smartbookFromZip(file), openPdf);
   if (!lower.endsWith('.json') || file.size > MAX_JSON) throw new Error('Unsupported file');

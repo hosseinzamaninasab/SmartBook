@@ -1,3 +1,5 @@
+import {bookLanguage} from './languages.mjs';
+import {translateAndCache} from './online.mjs';
 import {all, change, deleteBook, get, put, storedPdf} from './storage.mjs';
 import {checkPage, exportBook, importData} from './packages.mjs';
 import {nativeText, ocrJob, openPdf} from './pdf.mjs';
@@ -57,6 +59,7 @@ function resetSelection() {
   set('#meaning', 'برای دیدن معنی در بافت، روی واژه‌ای در صفحه بزنید.');
   $('#details').replaceChildren();
   show('#word-actions', false);
+  show('#translate-online', false);
 }
 
 function syncTranslationViewport() {
@@ -228,7 +231,7 @@ async function go(n) {
       if (ticket !== state.pageTicket) return;
       if (!row) {
         const pg = await pdf.getPage(n);
-        const data = await nativeText(pg).catch(() => null);
+        const data = await nativeText(pg, bookLanguage(book.language)).catch(() => null);
         if (ticket !== state.pageTicket) return;
         if (data) row = await change('pages', [book.key, n], current => current ||
           {key: [book.key, n], id: n, book: book.key, active: 'ocr', ocr: data});
@@ -272,19 +275,19 @@ async function recognize(n, background = false, force = false) {
   const job = state.ocr = {n};
   const active = () => state.ocr === job && state.book?.key === book.key;
   if (!background) {
-    set('#ocr-status', 'تشخیص متن آلمانی در حال اجراست…');
+    set('#ocr-status', 'تشخیص متن در حال اجراست…');
     set('#process', 'لغو تشخیص متن');
   }
   try {
     const pg = await pdf.getPage(n);
     if (!active()) return;
-    const text = force ? null : await nativeText(pg).catch(() => null);
+    const text = force ? null : await nativeText(pg, bookLanguage(book.language)).catch(() => null);
     if (!active()) return;
     let data = text;
     if (!data) {
       job.job = ocrJob(pg, value => {
         if (active() && !background) set('#ocr-status', 'تشخیص متن · ' + number.format(Math.round(value * 100)) + '٪');
-      });
+      }, bookLanguage(book.language));
       data = await job.job.promise;
     }
     if (!active()) return;
@@ -361,8 +364,11 @@ function fit(value, point) {
 
 function renderAnswer(result) {
   set('#term', result.source || result.original);
+  $('#term').lang = bookLanguage(state.book.language);
   set('#origin', result.label + (state.data.groups[state.selected.g].words[state.selected.w][5] < 75 ? ' · OCR نیاز به بررسی دارد' : ''));
   set('#meaning', result.meaning || result.message);
+  const mode = state.selected.requestedMode;
+  show('#translate-online', !result.meaning && /[\p{L}\p{N}]/u.test(result.original) && (mode === 'word' || mode === 'sentence'));
   const details = $('#details');
   details.replaceChildren();
   for (const [field, label] of Object.entries(readNames)) {
@@ -387,7 +393,8 @@ async function pick(g, w, reveal = true) {
   if (!state.data?.groups[g]?.words[w]) return;
   const ticket = ++state.pickTicket, {book, data, page, mode} = state;
   if (reveal) openPanel();
-  const selected = await selection(data.groups, page, g, w, mode);
+  show('#translate-online', false);
+  const selected = await selection(data.groups, page, g, w, mode, bookLanguage(book.language));
   if (ticket !== state.pickTicket) return;
   state.selected = selected;
   decorateBoxes();
@@ -663,18 +670,56 @@ function handle(action) {
 on('#start-import','click', () => $('#import-file').click());
 on('#import','click', () => $('#import-file').click());
 on('#shelf','click', () => handle(async () => { await library(); dialog('#library'); }));
-on('#import-file','change', e => {
-  const file = e.currentTarget.files[0];
-  e.currentTarget.value = '';
+let pendingPdf;
+function importFile(file, language) {
   if (!file || state.pending) return;
   const task = state.pending = (async () => {
     toast('در حال بررسی و وارد کردن فایل در همین دستگاه…', 0);
-    const id = await importData(file, state.book, openPdf);
+    const id = await importData(file, state.book, openPdf, language);
     closeDialog($('#library'));
     await openBook(id);
     toast('فایل وارد شد.');
   })();
   void task.catch(error => toast(errorText(error))).finally(() => { state.pending = null; });
+}
+on('#import-file','change', e => {
+  const file = e.currentTarget.files[0];
+  e.currentTarget.value = '';
+  if (!file || state.pending) return;
+  if (!/\.pdf$/i.test(file.name)) {
+    importFile(file);
+    return;
+  }
+  pendingPdf = file;
+  $('#source-language').value = 'de';
+  dialog('#import-language');
+});
+on('#import-language','close', () => { pendingPdf = undefined; });
+on('#import-language form','submit', e => {
+  e.preventDefault();
+  const file = pendingPdf;
+  pendingPdf = undefined;
+  closeDialog($('#import-language'));
+  importFile(file, $('#source-language').value);
+});
+on('#translate-online','click', async () => {
+  const {book, selected, pickTicket} = state;
+  if (!book || !selected || !['word', 'sentence'].includes(selected.requestedMode)) return;
+  if (!window.confirm('متن انتخاب‌شده برای ترجمه به سرویس MyMemory فرستاده می‌شود. ادامه می‌دهید؟')) return;
+  const button = $('#translate-online');
+  button.disabled = true;
+  set('#translate-online', 'در حال ترجمه…');
+  try {
+    const answer = await translateAndCache(book, selected);
+    if (pickTicket !== state.pickTicket) return;
+    state.answer = answer;
+    renderAnswer(answer);
+  } catch (error) {
+    if (pickTicket === state.pickTicket) set('#meaning', error.message);
+  } finally {
+    button.disabled = false;
+    set('#translate-online', 'ترجمهٔ آنلاین');
+  }
 });
 for (const [selector, include] of [['#export', true], ['#export-data', false]]) {
   on(selector,'click', () => handle(async () => {
@@ -758,16 +803,16 @@ on('#mobile-switch','click', e => {
 });
 on('#speak','click', () => {
   if (!state.answer || !speechSynthesis) return;
-  const voice = speechSynthesis.getVoices().find(item => item.lang.toLowerCase().startsWith('de') && item.localService);
+  const voice = speechSynthesis.getVoices().find(item => item.lang.toLowerCase().split('-')[0] === bookLanguage(state.book.language) && item.localService);
   if (!voice) {
-    toast('صدای آلمانی آفلاین پیدا نشد. در تنظیمات گفتار سیستم، صدای آلمانی را نصب یا فعال کنید.');
+    toast('صدای زبان کتاب آفلاین پیدا نشد. در تنظیمات گفتار سیستم، صدای مناسب را نصب یا فعال کنید.');
     return;
   }
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(state.answer.source || state.answer.original);
-  utterance.lang = 'de-DE';
+  utterance.lang = voice.lang;
   utterance.voice = voice;
-  utterance.onerror = () => toast('پخش تلفظ انجام نشد. صدای آلمانی سیستم را بررسی کنید.');
+  utterance.onerror = () => toast('پخش تلفظ انجام نشد. صدای زبان کتاب سیستم را بررسی کنید.');
   speechSynthesis.speak(utterance);
 });
 on('#save-word','click', () => {

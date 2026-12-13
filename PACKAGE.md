@@ -9,6 +9,8 @@ A package is a single binary file with extension `.smartbook`.
 
 `book.id` is the lower-case SHA-256 of the entire PDF. Imports verify the hash when PDF bytes are present and verify page count through PDF.js for a new book. Data-only imports require an existing identical PDF. A plaintext JSON import can use the same schema with `pdfBytes: 0` for the currently open book.
 
+The optional `book.language` field uses `de`, `en`, `ja`, or `ru`. Existing packages without a language default to German when imported into an empty library.
+
 Example manifest fields:
 
 ```json

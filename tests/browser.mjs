@@ -219,6 +219,7 @@ try {
           await restoredPage.locator('#auto-ocr').uncheck();
           await restoredPage.locator('#preferences [data-close]').click();
           await restoredPage.locator('#import-file').setInputFiles(pdfFile);
+          await restoredPage.locator('#import-language .primary').click();
           await restoredPage.locator('#notice').filter({hasText:'فایل وارد شد.'}).waitFor();
           await seen(restoredPage);
           await restoredPage.locator('#import-file').setInputFiles(packageFile);

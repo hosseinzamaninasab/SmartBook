@@ -2,7 +2,8 @@
   "origins": {
     "PDF.js": "5.6.205 (original SmartBook distribution)",
     "Tesseract.js": "original SmartBook distribution, pinned via SHA-256",
-    "Vazirmatn": "Ubuntu fonts-vazirmatn package, SIL OFL"
+    "Vazirmatn": "Ubuntu fonts-vazirmatn package, SIL OFL",
+    "English, Japanese and Russian OCR models": "https://tessdata.projectnaptha.com/4.0.0_fast/ (Apache-2.0)"
   },
   "files": {
     "vendor/LICENSE-pdfjs": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
@@ -16,6 +17,9 @@
     "vendor/worker.min.js": "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc",
     "assets/LICENSE-Vazirmatn": "147d4608704813aff22e8ecdb07910f699711811320d16d8e04a8c33528ab047",
     "assets/Vazirmatn-Bold.ttf": "f635fdbea28f265de395ba83b4b1570dcf2f58d13c65469e61903b1c2d2ae723",
-    "assets/Vazirmatn-Regular.ttf": "b69fd4c680b8f3f225feabcc655a2c585d97627b8f5f5c0f9985e894069f3a56"
+    "assets/Vazirmatn-Regular.ttf": "b69fd4c680b8f3f225feabcc655a2c585d97627b8f5f5c0f9985e894069f3a56",
+    "vendor/eng.traineddata.gz": "18c1ac52b75e35d44735fb6c2a60acfaf23033524653200738e98f0243edb75b",
+    "vendor/jpn.traineddata.gz": "cac936a50547d9546d48bd6d46372fd89f1ba49209b678cf23ed938092688a28",
+    "vendor/rus.traineddata.gz": "56703dfb466e5d3bac7a5758ab479c5c8a173eb419a146fd934d11406b4bccf3"
   }
 }

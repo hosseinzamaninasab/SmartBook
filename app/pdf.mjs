@@ -1,3 +1,4 @@
+import {japaneseWords, languages} from './languages.mjs';
 import {getDocument, GlobalWorkerOptions, PDFDataRangeTransport, Util} from './vendor/pdf.min.mjs';
 
 const vendor = new URL('./vendor/', import.meta.url);
@@ -43,12 +44,16 @@ export async function openPdf(blob) {
   }
 }
 
-export async function nativeText(pg) {
+export async function nativeText(pg, language = 'de') {
   const vp = pg.getViewport({scale: 1});
   const content = await pg.getTextContent();
   const groups = [];
   let words = [];
-  let currentY;
+  let currentY, previousHeight;
+  const flush = () => {
+    if (words.length) groups.push({kind: 'paragraph', words});
+    words = [];
+  };
   for (const item of content.items) {
     if (!item.str?.trim() || item.dir === 'ttb') continue;
     const transform = Util.transform(vp.transform, item.transform);
@@ -57,28 +62,27 @@ export async function nativeText(pg) {
     if (!size || !width || Math.abs(transform[1]) > Math.abs(transform[0]) * .15) continue;
     const [, , , , left, baseline] = transform;
     const y = Math.max(0, (baseline - size * .85) / vp.height);
-    if (currentY !== undefined && Math.abs(y - currentY) > size * .7 / vp.height && words.length) {
-      groups.push({kind: 'paragraph', words});
-      words = [];
+    if (currentY !== undefined && Math.abs(y - currentY) > size * .7 / vp.height) {
+      if (language === 'de' || y < currentY || y - currentY > previousHeight * 1.8) flush();
     }
     currentY = y;
+    previousHeight = size / vp.height;
+    const tokens = [];
     for (const match of item.str.matchAll(/\S+/gu)) {
       const x = Math.max(0, (left + width * match.index / item.str.length) / vp.width);
       const w = Math.min(1 - x, width * match[0].length / item.str.length / vp.width);
       const h = Math.min(1 - y, size / vp.height);
-      if (w > 0 && h > 0) words.push([match[0], x, y, w, h, 85]);
+      if (w > 0 && h > 0) tokens.push([match[0], x, y, w, h, 85]);
     }
-    if (item.hasEOL && words.length) {
-      groups.push({kind: 'paragraph', words});
-      words = [];
-    }
+    words.push(...(language === 'ja' ? japaneseWords(tokens) : tokens));
+    if (language === 'de' && item.hasEOL) flush();
   }
-  if (words.length) groups.push({kind: 'paragraph', words});
+  flush();
   return groups.length ? {page: pg.pageNumber, method: 'pdf-text', groups} : null;
 }
 
 let engineScript;
-export function ocrJob(pg, onProgress) {
+export function ocrJob(pg, onProgress, language = 'de') {
   let worker, render, rejectCancel, cancelled = false;
   const cancellation = new Promise((_, reject) => { rejectCancel = reject; });
   const canvas = document.createElement('canvas');
@@ -105,7 +109,7 @@ export function ocrJob(pg, onProgress) {
     render = pg.render({canvasContext: canvas.getContext('2d'), viewport: vp});
     await render.promise;
     requireActive();
-    worker = await globalThis.Tesseract.createWorker('deu', 1, {
+    worker = await globalThis.Tesseract.createWorker(languages[language], 1, {
       workerPath: new URL('worker.min.js', vendor).href,
       corePath: new URL('tesseract-core-lstm.wasm.js', vendor).href,
       langPath: vendor.href.replace(/\/$/, ''),
@@ -121,14 +125,17 @@ export function ocrJob(pg, onProgress) {
     const paragraphs = data.paragraphs || data.blocks?.flatMap(block => block.paragraphs) || [];
     const groups = paragraphs.map(paragraph => ({
       kind: 'paragraph',
-      words: paragraph.lines.flatMap(line => line.words).flatMap(word => {
-        const {x0,y0,x1,y1} = word.bbox;
-        const text = word.text.trim();
-        return text && x1 > x0 && y1 > y0 ? [[text, x0 / canvas.width, y0 / canvas.height,
-          (x1 - x0) / canvas.width, (y1 - y0) / canvas.height, Math.max(0, Math.round(word.confidence))]] : [];
+      words: paragraph.lines.flatMap(line => {
+        const boxes = line.words.flatMap(word => {
+          const {x0,y0,x1,y1} = word.bbox;
+          const text = word.text.trim();
+          return text && x1 > x0 && y1 > y0 ? [[text, x0 / canvas.width, y0 / canvas.height,
+            (x1 - x0) / canvas.width, (y1 - y0) / canvas.height, Math.max(0, Math.round(word.confidence))]] : [];
+        });
+        return language === 'ja' ? japaneseWords(boxes) : boxes;
       })
     })).filter(group => group.words.length);
-    return {page: pg.pageNumber, method: 'deu-ocr', groups};
+    return {page: pg.pageNumber, method: languages[language] + '-ocr', groups};
   })().finally(() => {
     canvas.width = canvas.height = 0;
     if (worker) void worker.terminate();
