@@ -1,4 +1,4 @@
-import {bookLanguage} from './languages.mjs';
+import {bookLanguage, bookOcr, targetLanguage, targetNames, translationId} from './languages.mjs';
 import {translateAndCache} from './online.mjs';
 import {all, change, deleteBook, get, put, storedPdf} from './storage.mjs';
 import {checkPage, exportBook, importData} from './packages.mjs';
@@ -17,7 +17,7 @@ const viewport = window.visualViewport;
 const panel = $('#panel');
 const state = {
   book: null, pdf: null, page: 1, data: null, row: null, annotations: [], selected: null,
-  answer: null, mode: 'word', view: 'pdf', zoom: 1, fitPage: false, pageTicket: 0, paintTicket: 0, pickTicket: 0,
+  answer: null, target: 'fa', mode: 'word', view: 'pdf', zoom: 1, fitPage: false, pageTicket: 0, paintTicket: 0, pickTicket: 0,
   openTicket: 0, flash: false, pending: null, drawing: null, installPrompt: null,
   ocr: null, prefetch: null, editing: null, toast: null, autoOcr: true, navigation: Promise.resolve()
 };
@@ -57,6 +57,7 @@ function resetSelection() {
   set('#term', '');
   set('#origin', '');
   set('#meaning', 'برای دیدن معنی در بافت، روی واژه‌ای در صفحه بزنید.');
+  $('#meaning').lang = 'fa';
   $('#details').replaceChildren();
   show('#word-actions', false);
   show('#translate-online', false);
@@ -231,7 +232,7 @@ async function go(n) {
       if (ticket !== state.pageTicket) return;
       if (!row) {
         const pg = await pdf.getPage(n);
-        const data = await nativeText(pg, bookLanguage(book.language)).catch(() => null);
+        const data = await nativeText(pg, bookOcr(book.language)).catch(() => null);
         if (ticket !== state.pageTicket) return;
         if (data) row = await change('pages', [book.key, n], current => current ||
           {key: [book.key, n], id: n, book: book.key, active: 'ocr', ocr: data});
@@ -281,13 +282,13 @@ async function recognize(n, background = false, force = false) {
   try {
     const pg = await pdf.getPage(n);
     if (!active()) return;
-    const text = force ? null : await nativeText(pg, bookLanguage(book.language)).catch(() => null);
+    const text = force ? null : await nativeText(pg, bookOcr(book.language)).catch(() => null);
     if (!active()) return;
     let data = text;
     if (!data) {
       job.job = ocrJob(pg, value => {
         if (active() && !background) set('#ocr-status', 'تشخیص متن · ' + number.format(Math.round(value * 100)) + '٪');
-      }, bookLanguage(book.language));
+      }, bookOcr(book.language));
       data = await job.job.promise;
     }
     if (!active()) return;
@@ -362,13 +363,18 @@ function fit(value, point) {
   }).catch(error => toast(errorText(error)));
 }
 
+function supportsOnline(mode, book) {
+  return mode === 'word' || mode === 'sentence' || mode === 'paragraph' && bookLanguage(book.language) === 'ja';
+}
+
 function renderAnswer(result) {
   set('#term', result.source || result.original);
   $('#term').lang = bookLanguage(state.book.language);
   set('#origin', result.label + (state.data.groups[state.selected.g].words[state.selected.w][5] < 75 ? ' · OCR نیاز به بررسی دارد' : ''));
   set('#meaning', result.meaning || result.message);
+  $('#meaning').lang = result.meaning ? state.target : 'fa';
   const mode = state.selected.requestedMode;
-  show('#translate-online', !result.meaning && /[\p{L}\p{N}]/u.test(result.original) && (mode === 'word' || mode === 'sentence'));
+  show('#translate-online', !result.meaning && state.target !== bookLanguage(state.book.language) && /[\p{L}\p{N}]/u.test(result.original) && supportsOnline(mode, state.book));
   const details = $('#details');
   details.replaceChildren();
   for (const [field, label] of Object.entries(readNames)) {
@@ -391,14 +397,14 @@ function renderAnswer(result) {
 
 async function pick(g, w, reveal = true) {
   if (!state.data?.groups[g]?.words[w]) return;
-  const ticket = ++state.pickTicket, {book, data, page, mode} = state;
+  const ticket = ++state.pickTicket, {book, data, page, mode, target} = state;
   if (reveal) openPanel();
   show('#translate-online', false);
   const selected = await selection(data.groups, page, g, w, mode, bookLanguage(book.language));
   if (ticket !== state.pickTicket) return;
   state.selected = selected;
   decorateBoxes();
-  const answer = await lookup(book, selected);
+  const answer = await lookup(book, selected, undefined, target);
   if (ticket !== state.pickTicket) return;
   state.answer = answer;
   renderAnswer(answer);
@@ -651,10 +657,10 @@ function csvExport() {
 
 function edit(note) {
   if (!state.selected || !state.answer) return;
-  const {selected, answer, book} = state;
-  state.editing = {selected, answer, book, note};
+  const {selected, answer, book, target} = state;
+  state.editing = {selected, answer, book, note, target};
   set('#editor-title', note ? 'یادداشت شخصی' : 'اصلاح ترجمه');
-  set('#edit-label', note ? 'یادداشت' : 'ترجمهٔ فارسی');
+  set('#edit-label', note ? 'یادداشت' : 'ترجمه · ' + targetNames[target]);
   show('#source-label', !note);
   $('#source').value = answer.source || answer.original;
   const item = state.annotations.find(x => x.id === selected.id && !x.deleted);
@@ -702,15 +708,22 @@ on('#import-language form','submit', e => {
   closeDialog($('#import-language'));
   importFile(file, $('#source-language').value);
 });
+on('#target-language','change', e => {
+  const target = state.target = targetLanguage(e.currentTarget.value);
+  const selected = state.selected;
+  resetSelection();
+  if (selected) void handle(() => pick(selected.g, selected.w, false));
+  void handle(() => put('prefs', {key:'translationTarget', value:target}));
+});
 on('#translate-online','click', async () => {
-  const {book, selected, pickTicket} = state;
-  if (!book || !selected || !['word', 'sentence'].includes(selected.requestedMode)) return;
+  const {book, selected, pickTicket, target} = state;
+  if (!book || !selected || target === bookLanguage(book.language) || !supportsOnline(selected.requestedMode, book)) return;
   if (!window.confirm('متن انتخاب‌شده برای ترجمه به سرویس MyMemory فرستاده می‌شود. ادامه می‌دهید؟')) return;
   const button = $('#translate-online');
   button.disabled = true;
   set('#translate-online', 'در حال ترجمه…');
   try {
-    const answer = await translateAndCache(book, selected);
+    const answer = await translateAndCache(book, selected, target);
     if (pickTicket !== state.pickTicket) return;
     state.answer = answer;
     renderAnswer(answer);
@@ -831,12 +844,14 @@ on('#correct','click', () => edit(false));
 on('#editor form','submit', e => {
   e.preventDefault();
   handle(async () => {
-    const {book, selected, answer, note} = state.editing;
+    const {book, selected, answer, note, target} = state.editing;
     const value = $('#edit-value').value.trim(), source = $('#source').value.trim() || answer.original;
     if (!note && !value) return;
     if (note) await annotate(() => ({note: value}), selected, answer, book);
-    else await put('corrections', {id: selected.id, key: [book.key,selected.id], book: book.key,
-      meaning: value, source, updated: Date.now()});
+    else {
+      const id = translationId(selected.id, target);
+      await put('corrections', {id, key: [book.key,id], book: book.key, meaning: value, source, updated: Date.now()});
+    }
     closeDialog($('#editor'));
     if (!note && state.book?.key === book.key && state.selected?.id === selected.id) {
       await pick(selected.g, selected.w, false);
@@ -977,7 +992,8 @@ async function serviceWorker() {
 show('#review', false);
 void serviceWorker().catch(() => set('#install-state', 'آماده‌سازی آفلاین کامل نشد. یک‌بار برنامه را آنلاین بازخوانی کنید.'));
 await handle(async () => {
-  const [active, dark, ocr, books] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books')]);
+  const [active, dark, ocr, books, target] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books'), get('prefs','translationTarget')]);
+  $('#target-language').value = state.target = targetLanguage(target?.value);
   state.autoOcr = ocr?.value ?? true;
   $('#auto-ocr').checked = state.autoOcr;
   const theme = dark?.value ?? matchMedia('(prefers-color-scheme:dark)').matches;

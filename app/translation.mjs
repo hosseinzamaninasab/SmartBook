@@ -1,4 +1,4 @@
-import {bookLanguage, joinTokens} from './languages.mjs';
+import {bookLanguage, joinTokens, translationId} from './languages.mjs';
 import {get} from './storage.mjs';
 import {glossary} from './glossary.mjs';
 
@@ -129,24 +129,28 @@ function sentenceContext(book, selected, batch) {
   if (block?.meaning) return {label:'ترجمهٔ بند یا سلول',meaning:block.meaning};
 }
 
-export async function lookup(book, selected, stored) {
+export async function lookup(book, selected, stored, target = 'fa') {
   const {id, mode, original, batch, w, si, requestedMode, unit, paragraph} = selected;
   if (requestedMode === 'cell' && unit.kind !== 'cell') return {original, label: 'سلول جدول', missing: true,
     message: 'در این حالت روی متن یک سلول جدول بزنید.'};
   if (requestedMode === 'exercise' && !Object.hasOwn(book.instructions, paragraph)) return {
     original, label: 'دستور تمرین', missing: true, message: 'برای این بخش دستور تمرینِ تأییدشده‌ای در دسترس نیست.'
   };
-  const correction = stored ? stored.corrections.get(id) : await get('corrections', [book.key, id]);
+  const correctionId = translationId(id, target);
+  const batchId = translationId(batch, target);
+  const correction = stored ? stored.corrections.get(correctionId) : await get('corrections', [book.key, correctionId]);
   if (correction) return entry(correction, 'اصلاح شخصی', original);
-  const ready = prepared(book, selected);
+  const ready = target === 'fa' && prepared(book, selected);
   if (ready) return ready;
-  const cached = stored ? stored.batches.get(batch) : await get('batches', [book.key, batch]);
+  const cached = stored ? stored.batches.get(batchId) : await get('batches', [book.key, batchId]);
   const value = {word: cached?.result?.words?.[w], sentence: cached?.result?.sentences?.[si],
     paragraph: cached?.result?.paragraph}[mode];
   if (value) return entry(value, 'ترجمهٔ ذخیره‌شده', original);
-  const verified = reference(book, selected);
+  if (target === bookLanguage(book.language)) return {original, label:'متن اصلی', missing:true,
+    message:'زبان مبدأ و مقصد یکسان‌اند. برای ترجمه زبان دیگری انتخاب کنید.'};
+  const verified = target === 'fa' && reference(book, selected);
   if (verified) return verified;
-  if (mode === 'word') {
+  if (mode === 'word' && target === 'fa') {
     const contextual = referencedWord(book,selected);
     if (contextual) return contextual;
     const context = sentenceContext(book,selected,cached);

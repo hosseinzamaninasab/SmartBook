@@ -1,4 +1,4 @@
-import {japaneseWords, languages} from './languages.mjs';
+import {bookLanguage, japaneseWords, languages} from './languages.mjs';
 import {getDocument, GlobalWorkerOptions, PDFDataRangeTransport, Util} from './vendor/pdf.min.mjs';
 
 const vendor = new URL('./vendor/', import.meta.url);
@@ -45,6 +45,7 @@ export async function openPdf(blob) {
 }
 
 export async function nativeText(pg, language = 'de') {
+  if (language === 'ja-vertical') return null;
   const vp = pg.getViewport({scale: 1});
   const content = await pg.getTextContent();
   const groups = [];
@@ -120,6 +121,8 @@ export function ocrJob(pg, onProgress, language = 'de') {
     });
     requireActive();
     // Tesseract.js 5 returns the structured blocks by default.
+    if (language === 'ja-vertical') await worker.setParameters({tessedit_pageseg_mode: '5'});
+    requireActive();
     const {data} = await worker.recognize(canvas, {}, {blocks: true});
     requireActive();
     const paragraphs = data.paragraphs || data.blocks?.flatMap(block => block.paragraphs) || [];
@@ -132,7 +135,7 @@ export function ocrJob(pg, onProgress, language = 'de') {
           return text && x1 > x0 && y1 > y0 ? [[text, x0 / canvas.width, y0 / canvas.height,
             (x1 - x0) / canvas.width, (y1 - y0) / canvas.height, Math.max(0, Math.round(word.confidence))]] : [];
         });
-        return language === 'ja' ? japaneseWords(boxes) : boxes;
+        return bookLanguage(language) === 'ja' ? japaneseWords(boxes, language === 'ja-vertical') : boxes;
       })
     })).filter(group => group.words.length);
     return {page: pg.pageNumber, method: languages[language] + '-ocr', groups};

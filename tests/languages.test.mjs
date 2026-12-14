@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {bookLanguage, japaneseWords} from '../app/languages.mjs';
-import {selection} from '../app/translation.mjs';
+import {lookup, selection} from '../app/translation.mjs';
 import {fetchTranslation} from '../app/online.mjs';
 
 const box = (text, x = 0, width = .8) => [text, x, .1, width, .1, 100];
@@ -28,14 +28,43 @@ test('English and Russian sentence selection stays within sentence boundaries', 
 });
 
 test('online translation sends only selected text and rejects invalid responses', async () => {
-  const meaning = await fetchTranslation('Доброе утро!', 'ru', async (url, options) => {
+  const meaning = await fetchTranslation('Доброе утро!', 'ru', 'fa', async (url, options) => {
     assert.equal(url.searchParams.get('langpair'), 'ru|fa');
     assert.equal(url.searchParams.get('q'), 'Доброе утро!');
     assert.equal(options.credentials, 'omit');
     return Response.json({responseStatus: 200, responseData: {translatedText: 'صبح بخیر!'}});
   });
   assert.equal(meaning, 'صبح بخیر!');
-  await assert.rejects(() => fetchTranslation('Book', 'en', async () =>
-    Response.json({responseStatus: 200, responseData: {translatedText: 'Book'}})), /پاسخ فارسی/);
+  assert.equal(await fetchTranslation('Guten Morgen!', 'de', 'en', async url => {
+    assert.equal(url.searchParams.get('langpair'), 'de|en');
+    return Response.json({responseStatus: 200, responseData: {translatedText: 'Good morning!'}});
+  }), 'Good morning!');
+  await assert.rejects(() => fetchTranslation('Buch', 'de', 'en', async () =>
+    Response.json({responseStatus: 400})), /ترجمه‌ای برنگرداند/);
+  await assert.rejects(() => fetchTranslation('Buch', 'de', 'de'), /یکسان/);
   await assert.rejects(() => fetchTranslation('本'.repeat(200), 'ja'), /طولانی/);
+});
+
+test('Persian legacy translations and corrections do not leak across targets', async () => {
+  const picked = await selection([{kind: 'paragraph', words: [box('Haus')]}], 1, 0, 0, 'word');
+  const book = {language: 'de', instructions: {}, starter: {}, cells: {}, references: {}};
+  const stored = {corrections: new Map([[picked.id, {meaning: 'خانه'}]]),
+    batches: new Map([['en:' + picked.batch, {result: {words: ['house']}}]])};
+  assert.equal((await lookup(book, picked, stored)).meaning, 'خانه');
+  assert.equal((await lookup(book, picked, stored, 'en')).meaning, 'house');
+  assert.equal((await lookup(book, picked, stored, 'ja')).missing, true);
+  stored.corrections.set('en:' + picked.id, {meaning: 'home'});
+  assert.equal((await lookup(book, picked, stored, 'en')).meaning, 'home');
+});
+
+test('vertical Japanese words are aligned top to bottom and use the Japanese API code', async () => {
+  const words = japaneseWords([box('今日は晴れです。')], true);
+  assert.equal(words[0][0], '今日');
+  assert.equal(words[0][1], words[1][1]);
+  assert.ok(words[0][2] < words[1][2]);
+  assert.equal(bookLanguage('ja-vertical'), 'ja');
+  await assert.rejects(() => fetchTranslation('今日は晴れです。', 'ja-vertical', 'en', async url => {
+    assert.equal(url.searchParams.get('langpair'), 'ja|en');
+    return Response.json({responseStatus:200, responseData:{translatedText:'今日は晴れです。'}});
+  }), /ترجمه‌ای برنگرداند/);
 });

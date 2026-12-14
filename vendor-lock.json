@@ -20,6 +20,7 @@
     "assets/Vazirmatn-Regular.ttf": "b69fd4c680b8f3f225feabcc655a2c585d97627b8f5f5c0f9985e894069f3a56",
     "vendor/eng.traineddata.gz": "18c1ac52b75e35d44735fb6c2a60acfaf23033524653200738e98f0243edb75b",
     "vendor/jpn.traineddata.gz": "cac936a50547d9546d48bd6d46372fd89f1ba49209b678cf23ed938092688a28",
-    "vendor/rus.traineddata.gz": "56703dfb466e5d3bac7a5758ab479c5c8a173eb419a146fd934d11406b4bccf3"
+    "vendor/rus.traineddata.gz": "56703dfb466e5d3bac7a5758ab479c5c8a173eb419a146fd934d11406b4bccf3",
+    "vendor/jpn_vert.traineddata.gz": "09736ec08e53765eceac1488c841d7477f94bdadb14cc22ffb5218956f5bccb3"
   }
 }

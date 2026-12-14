@@ -1,4 +1,4 @@
-import {bookLanguage} from './languages.mjs';
+import {bookOcr} from './languages.mjs';
 import {all, get, mergeBook, storedPdf} from './storage.mjs';
 import {smartbookFromZip} from './zip.mjs';
 
@@ -67,7 +67,7 @@ export function validateManifest(data) {
     typeof b.title === 'string' && b.title.length <= 240 && b.title.length > 0 &&
     Number.isInteger(b.pages) && b.pages > 0 && Number.isSafeInteger(pdfBytes) && pdfBytes >= 0);
   const book = {key: b.id, title: b.title, pages: b.pages, size: pdfBytes,
-    ...(b.language !== undefined && {language: bookLanguage(b.language)}),
+    ...(b.language !== undefined && {language: bookOcr(b.language)}),
     start: Number.isInteger(b.start) && b.start <= b.pages && b.start >= 1 ? b.start : undefined,
     toc: Array.isArray(b.toc) ? b.toc.filter(x => Array.isArray(x) && Number.isInteger(x[0]) &&
       x[0] >= 1 && x[0] <= b.pages && typeof x[1] === 'string').slice(0, 1000) : [],
@@ -137,7 +137,7 @@ export async function importPdf(pdf, openPdf, language = 'de') {
     }
     await readOutline(await doc.getOutline());
     await mergeBook({key, title: pdf.name.replace(/\.pdf$/i, '').slice(0, 240) || 'PDF', pages: doc.numPages,
-      size: pdf.size, toc, language: key === textbookHash ? 'de' : bookLanguage(language), start: key === textbookHash ? 8 : 1}, pdf, {});
+      size: pdf.size, toc, language: key === textbookHash ? 'de' : bookOcr(language), start: key === textbookHash ? 8 : 1}, pdf, {});
   } finally { await doc.destroy(); }
   return key;
 }

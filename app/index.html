@@ -60,10 +60,18 @@
             <button data-mode="cell" aria-pressed="false">سلول</button>
             <button data-mode="exercise" aria-pressed="false">دستور تمرین</button>
           </fieldset>
+          <label for="target-language">زبان مقصد <span lang="en" dir="ltr">· Translate to</span></label>
+          <select id="target-language">
+            <option value="en" lang="en">English</option>
+            <option value="de" lang="de">Deutsch</option>
+            <option value="ja" lang="ja">日本語</option>
+            <option value="ru" lang="ru">Русский</option>
+            <option value="fa" lang="fa" selected>فارسی</option>
+          </select>
           <article id="translation-card" aria-live="polite">
             <p id="origin" class="origin"></p>
             <h3 id="term" lang="de" dir="ltr"></h3>
-            <p id="meaning">برای دیدن معنی در بافت، روی واژه‌ای در صفحه بزنید.</p>
+            <p id="meaning" dir="auto">برای دیدن معنی در بافت، روی واژه‌ای در صفحه بزنید.</p>
             <dl id="details"></dl>
           </article>
           <button id="translate-online" hidden>ترجمهٔ آنلاین</button>
@@ -117,7 +125,8 @@
       <select id="source-language">
         <option value="de">آلمانی</option>
         <option value="en">انگلیسی</option>
-        <option value="ja">ژاپنی</option>
+        <option value="ja">ژاپنی افقی · Japanese</option>
+        <option value="ja-vertical">ژاپنی عمودی · Manga</option>
         <option value="ru">روسی</option>
       </select>
       <button class="primary">وارد کردن PDF</button>

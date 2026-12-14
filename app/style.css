@@ -156,3 +156,6 @@ dialog textarea{display:block;width:100%;min-height:90px;margin:5px 0 12px}
 #contents{display:inline-flex;align-items:center;gap:6px}
 .ocr-preference{display:flex;align-items:center;gap:7px;margin-top:8px}
 @media (pointer:coarse){#scroll:not(.can-pan),#scroll:not(.can-pan) .hit{touch-action:pan-y pinch-zoom}}
+
+#target-language{margin-block:0 10px;margin-inline-start:6px;max-width:100%}
+#meaning[dir=auto]{text-align:start}
