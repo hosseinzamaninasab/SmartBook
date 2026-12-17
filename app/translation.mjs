@@ -1,3 +1,4 @@
+import {usableTranslation} from './translation-quality.mjs';
 import {bookLanguage, joinTokens, translationId} from './languages.mjs';
 import {get} from './storage.mjs';
 import {glossary} from './glossary.mjs';
@@ -121,10 +122,10 @@ function sentenceContext(book, selected, batch) {
   const sentence = {...selected, mode:'sentence', requestedMode:'sentence',
     original:selected.unit.sentences[selected.si]};
   const cached = batch?.result?.sentences?.[selected.si];
-  const exact = prepared(book,sentence) || (cached && {meaning:cached}) || reference(book,sentence);
+  const exact = prepared(book,sentence) || (usableTranslation(cached, sentence.original, 'fa') && entry(cached,'')) || reference(book,sentence);
   if (exact?.meaning) return {label:'ترجمهٔ جملهٔ انتخاب‌شده',meaning:exact.meaning};
   const paragraph = {...selected, mode:'paragraph', requestedMode:'paragraph',original:selected.paragraph};
-  const block = prepared(book,paragraph) || (batch?.result?.paragraph && {meaning:batch.result.paragraph}) ||
+  const block = prepared(book,paragraph) || (usableTranslation(batch?.result?.paragraph, paragraph.original, 'fa') && entry(batch.result.paragraph,'')) ||
     reference(book,paragraph);
   if (block?.meaning) return {label:'ترجمهٔ بند یا سلول',meaning:block.meaning};
 }
@@ -145,7 +146,7 @@ export async function lookup(book, selected, stored, target = 'fa') {
   const cached = stored ? stored.batches.get(batchId) : await get('batches', [book.key, batchId]);
   const value = {word: cached?.result?.words?.[w], sentence: cached?.result?.sentences?.[si],
     paragraph: cached?.result?.paragraph}[mode];
-  if (value) return entry(value, 'ترجمهٔ ذخیره‌شده', original);
+  if (usableTranslation(value, original, target)) return entry(value, 'ترجمهٔ ذخیره‌شده', original);
   if (target === bookLanguage(book.language)) return {original, label:'متن اصلی', missing:true,
     message:'زبان مبدأ و مقصد یکسان‌اند. برای ترجمه زبان دیگری انتخاب کنید.'};
   const verified = target === 'fa' && reference(book, selected);

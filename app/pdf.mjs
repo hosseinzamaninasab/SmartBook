@@ -1,3 +1,4 @@
+import {boostComicContrast, comicTextScore, comicWords, joinComicParagraphs} from './comic-ocr.mjs';
 import {japaneseWords, languages, verticalJapaneseGroups} from './languages.mjs';
 import {getDocument, GlobalWorkerOptions, PDFDataRangeTransport, Util} from './vendor/pdf.min.mjs';
 
@@ -106,18 +107,27 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
     requireActive();
     const {x, y, w, h} = region || {x: 0, y: 0, w: 1, h: 1};
     const base = pg.getViewport({scale: 1});
-    const comic = language === 'en-comic';
-    const maxPixels = comic ? 2800 : 1950;
+    const comic = language === 'en-comic' || Boolean(region && language === 'en');
+    const maxPixels = comic ? (region ? 1450 : 2800) : 1950;
     const scale = Math.min(region ? 9 : comic ? 4 : 2.5,
       maxPixels / Math.max(base.width * w, base.height * h));
     const vp = pg.getViewport({scale});
     const pad = region ? 12 : 0;
     canvas.width = Math.ceil(vp.width * w) + 2 * pad;
     canvas.height = Math.ceil(vp.height * h) + 2 * pad;
-    render = pg.render({canvasContext: canvas.getContext('2d'), viewport: vp,
+    const context = canvas.getContext('2d', comic ? {willReadFrequently:true} : undefined);
+    render = pg.render({canvasContext: context, viewport: vp,
       transform: [1, 0, 0, 1, pad - vp.width * x, pad - vp.height * y]});
     await render.promise;
     requireActive();
+    if (pad) {
+      // PDF.js can paint past the selection. Keep the OCR border clear.
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, pad);
+      context.fillRect(0, canvas.height-pad, canvas.width, pad);
+      context.fillRect(0, 0, pad, canvas.height);
+      context.fillRect(canvas.width-pad, 0, pad, canvas.height);
+    }
     worker = await globalThis.Tesseract.createWorker(languages[language], 1, {
       workerPath: new URL('worker.min.js', vendor).href,
       corePath: new URL('tesseract-core-lstm.wasm.js', vendor).href,
@@ -129,10 +139,8 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
     });
     requireActive();
     // Tesseract.js 5 returns the structured blocks by default.
-    const psm = language === 'ja-vertical' ? (region ? '5' : '3') : region ? '6' : comic ? '11' : null;
+    const psm = language === 'ja-vertical' ? (region ? '5' : '3') : region ? '6' : comic ? '3' : null;
     if (psm) await worker.setParameters({tessedit_pageseg_mode: psm});
-    requireActive();
-    const {data} = await worker.recognize(canvas, {}, {blocks: true});
     requireActive();
     function boxFor(text, {x0,y0,x1,y1}, confidence) {
       const left = Math.max(x, x + (x0 - pad) / vp.width);
@@ -143,22 +151,36 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
         right - left, bottom - top, Math.max(0, Math.round(confidence))]] : [];
     }
     const vertical = language === 'ja-vertical';
-    const lineBoxes = line => line.words.flatMap(word => {
-      const text = word.text.trim();
-      if (vertical && word.symbols?.length && word.symbols.map(symbol => symbol.text).join('') === text) {
-        const symbols = word.symbols.flatMap(symbol => boxFor(symbol.text, symbol.bbox, word.confidence));
-        if (symbols.length === word.symbols.length) return symbols;
-      }
-      return boxFor(text, word.bbox, word.confidence);
-    });
-    const blocks = data.blocks || [{paragraphs: data.paragraphs || []}];
-    const groups = blocks.flatMap(block => vertical
-      ? verticalJapaneseGroups(block.paragraphs.flatMap(paragraph => paragraph.lines.map(lineBoxes)))
-      : block.paragraphs.map(paragraph => ({kind:'paragraph', words: paragraph.lines.flatMap(line => {
-        const boxes = lineBoxes(line);
-        return language === 'ja' ? japaneseWords(boxes) : boxes;
-      })}))).filter(group => group.words.length);
-    return {page: pg.pageNumber, method: languages[language] + '-ocr', groups};
+    const lineBoxes = line => {
+      const words = comic ? comicWords(line.words, canvas.width, canvas.height, Boolean(region)) : line.words;
+      return words.flatMap(word => {
+        const text = word.text.trim();
+        if (vertical && word.symbols?.length && word.symbols.map(symbol => symbol.text).join('') === text) {
+          const symbols = word.symbols.flatMap(symbol => boxFor(symbol.text, symbol.bbox, word.confidence));
+          if (symbols.length === word.symbols.length) return symbols;
+        }
+        return boxFor(text, word.bbox, word.confidence);
+      });
+    };
+    async function readGroups() {
+      const {data} = await worker.recognize(canvas, {}, {blocks: true});
+      requireActive();
+      const blocks = data.blocks || [{paragraphs: data.paragraphs || []}];
+      return blocks.flatMap(block => vertical
+        ? verticalJapaneseGroups(block.paragraphs.flatMap(paragraph => paragraph.lines.map(lineBoxes)))
+        : block.paragraphs.map(paragraph => ({kind:'paragraph', words: paragraph.lines.flatMap(line => {
+          const boxes = lineBoxes(line);
+          return language === 'ja' ? japaneseWords(boxes) : boxes;
+        })}))).filter(group => group.words.length);
+    }
+    let groups = await readGroups();
+    if (comic && (region || !groups.length)) {
+      boostComicContrast(context, canvas.width, canvas.height);
+      const contrast = await readGroups();
+      if (comicTextScore(contrast) > comicTextScore(groups)) groups = contrast;
+    }
+    const method = comic ? 'eng-comic-ocr-v2' : languages[language] + '-ocr';
+    return {page: pg.pageNumber, method, groups: comic ? joinComicParagraphs(groups) : groups};
   })().finally(() => {
     canvas.width = canvas.height = 0;
     if (worker) void worker.terminate();

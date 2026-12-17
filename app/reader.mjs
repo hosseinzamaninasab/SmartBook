@@ -163,10 +163,15 @@ function decorateBoxes() {
   }
 }
 
+function legacyComicOcr(book, data) {
+  return book.language === 'en-comic' && data?.method === 'eng-ocr';
+}
+
 function boxes() {
   const fragment = document.createDocumentFragment();
   state.data?.groups.forEach((group, g) => group.words.forEach(([text,x,y,w,h,confidence, parts = []], i) => {
     if (!/[\p{L}\p{N}]/u.test(text)) return;
+    if (state.book.language === 'en' && state.data.method === 'eng-ocr' && (confidence < 75 || (text.length <= 3 && w > .24))) return;
     [[x,y,w,h], ...parts].forEach(([left,top,width,height], part) => {
       const button = document.createElement('button');
       button.className = 'hit';
@@ -186,9 +191,12 @@ function boxes() {
 
 function setData(row) {
   state.row = row;
-  state.data = row?.active === 'ocr' ? row.ocr || row.prepared : row?.prepared || row?.ocr;
+  const data = row?.active === 'ocr' ? row.ocr || row.prepared : row?.prepared || row?.ocr;
+  const stale = state.book && legacyComicOcr(state.book, data);
+  state.data = stale ? null : data;
   const words = state.data?.groups.reduce((sum, group) => sum + group.words.length, 0) || 0;
-  set('#ocr-status', words ? number.format(words) + ' واژهٔ قابل انتخاب' : 'متن این صفحه هنوز آماده نشده است.');
+  set('#ocr-status', stale ? 'برای استفاده از تشخیص جدید کمیک، صفحه را دوباره اسکن کنید.'
+    : words ? number.format(words) + ' واژهٔ قابل انتخاب' : 'متن این صفحه هنوز آماده نشده است.');
   set('#process', words ? 'تشخیص دوبارهٔ متن' : 'تشخیص متن');
   show('#comic-ocr', state.book?.language === 'en');
   show('#restore', row?.active === 'ocr' && Boolean(row?.prepared));
@@ -246,7 +254,8 @@ async function go(n) {
       }
       if (ticket !== state.pageTicket) return;
       setData(row);
-      if (!row && state.autoOcr) void recognize(n, false, false);
+      const needsUpdate = row?.active === 'ocr' && legacyComicOcr(book, row.ocr);
+      if ((!row || needsUpdate) && state.autoOcr) void recognize(n, false, needsUpdate);
       else scheduleNext();
     }),
     (state.navigation = state.navigation.catch(() => {}).then(async () => {
@@ -300,7 +309,7 @@ async function recognize(n, background = false, force = false, region, ocrOverri
     }
     if (!active()) return;
     if (!data.groups.length) {
-      if (!background) set('#ocr-status', 'متنی تشخیص داده نشد.');
+      if (!background) set('#ocr-status', 'متن قابل‌اعتماد پیدا نشد. برای اسکن دقیق‌تر دور نوشته کادر بکشید.');
       if (region) toast('در این ناحیه متنی تشخیص داده نشد.');
       return;
     }

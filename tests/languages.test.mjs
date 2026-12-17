@@ -105,3 +105,36 @@ test('vertical OCR separates distant panels even when returned as one column', (
   assert.deepEqual(groups.map(g => g.words.map(word => word[0]).join('')),
     ['そのために世を忍ぶ', '深夜酒類提供飲食店営業']);
 });
+
+test('comic OCR rejects illustration-sized boxes and isolated short noise', async () => {
+  const {comicWords} = await import('../app/comic-ocr.mjs');
+  const word = (text,x0,y0,x1,y1,confidence) => ({text,bbox:{x0,y0,x1,y1},confidence});
+  const real = [word('OF',50,210,75,231,96),word('COURSE...!',80,209,170,231,93)];
+  assert.deepEqual(comicWords(real,590,700), real);
+  assert.deepEqual(comicWords([word('Tg',30,318,580,511,84)],590,700), []);
+  assert.deepEqual(comicWords([word('yy',6,507,241,630,72)],590,700), []);
+  assert.deepEqual(comicWords([word('yy',6,507,20,525,90)],590,700), []);
+});
+
+test('wrong-script translation is rejected at fetch and when reading old cached records', async () => {
+  await assert.rejects(() => fetchTranslation('yy','en','fa', async () =>
+    Response.json({responseStatus:200,responseData:{translatedText:'yy'}})), /ترجمه‌ای برنگرداند/);
+  const picked = await selection([{kind:'paragraph',words:[box('yy')]}],1,0,0,'word','en');
+  const book = {language:'en-comic',instructions:{},starter:{},cells:{},references:{}};
+  const stored = {corrections:new Map(),batches:new Map([[picked.batch,{result:{words:['yy'],sentences:['yy']}}]])};
+  const answer = await lookup(book,picked,stored,'fa');
+  assert.equal(answer.missing,true);
+  assert.equal(answer.context,undefined);
+});
+
+test('comic line grouping joins close text blocks and stops at a panel gap', async () => {
+  const {joinComicParagraphs} = await import('../app/comic-ocr.mjs');
+  const group = (text,x,y,w,h) => ({kind:'paragraph',words:[[text,x,y,w,h,94]]});
+  const first = group('A BIT TIRED SINCE I',.5,.20,.3,.03);
+  const second = group('GOT INTO IT',.53,.237,.25,.03);
+  const other = group('NEXT PANEL',.52,.62,.28,.03);
+  const result = joinComicParagraphs([first,second,other]);
+  assert.deepEqual(result.map(g=>g.words.map(word=>word[0])),
+    [['A BIT TIRED SINCE I','GOT INTO IT'],['NEXT PANEL']]);
+  assert.equal(first.words.length,1);
+});

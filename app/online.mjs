@@ -1,3 +1,4 @@
+import {usableTranslation} from './translation-quality.mjs';
 import {change} from './storage.mjs';
 import {bookLanguage, targetLanguage, translationId} from './languages.mjs';
 
@@ -23,9 +24,7 @@ export async function fetchTranslation(text, language, target = 'fa', fetcher = 
     throw new Error('سهمیهٔ سرویس ترجمه تمام شده است. بعداً دوباره امتحان کنید.');
   }
   const result = typeof payload.responseData?.translatedText === 'string' && payload.responseData.translatedText.trim();
-  const echoedJapanese = source === 'ja' && /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) &&
-    result === text.trim();
-  if (Number(payload.responseStatus) !== 200 || !result || echoedJapanese) {
+  if (Number(payload.responseStatus) !== 200 || !usableTranslation(result, text, destination)) {
     throw new Error('سرویس ترجمه برای این انتخاب ترجمه‌ای برنگرداند. متن تشخیص‌داده‌شده را بررسی کنید.');
   }
   return result;
