@@ -4,26 +4,71 @@ export const bookLanguage = code => code === 'ja-vertical' ? 'ja' : code === 'en
 export const joinTokens = (tokens, language) => tokens.join(language === 'ja' ? '' : ' ');
 
 export function japaneseWords(boxes, vertical = false) {
-  if (typeof Intl.Segmenter !== 'function') return boxes;
-  const text = boxes.map(box => box[0]).join('');
+  return segmentJapanese([boxes], vertical);
+}
+
+function segmentJapanese(lines, vertical) {
+  const boxes = lines.flatMap((line, column) => line.map(box => [box, column]));
+  if (typeof Intl.Segmenter !== 'function') return boxes.map(([box]) => box);
+  const text = boxes.map(([box]) => box[0]).join('');
   let cursor = 0, offset = 0;
   return Array.from(new Intl.Segmenter('ja', {granularity: 'word'}).segment(text), ({segment, index}) => {
-    const end = index + segment.length, parts = [];
+    const end = index + segment.length, byColumn = new Map();
+    let confidence = 100;
     while (cursor < boxes.length && offset < end) {
-      const [word, x, y, w, h, confidence] = boxes[cursor];
+      const [[word, x, y, w, h, score], column] = boxes[cursor];
       const next = offset + word.length;
-      const left = Math.max(0, index - offset) / word.length;
-      const right = Math.min(1, (end - offset) / word.length);
-      parts.push(vertical ? [x, y + h * left, x + w, y + h * right, confidence]
-        : [x + w * left, y, x + w * right, y + h, confidence]);
+      const start = Math.max(0, index - offset) / word.length;
+      const finish = Math.min(1, (end - offset) / word.length);
+      const part = vertical ? [x, y + h * start, x + w, y + h * finish]
+        : [x + w * start, y, x + w * finish, y + h];
+      const bounds = byColumn.get(column);
+      byColumn.set(column, bounds ? union([bounds, part]) : part);
+      confidence = Math.min(confidence, score);
       if (next > end) break;
       offset = next;
       cursor++;
     }
-    const x = Math.min(...parts.map(p => p[0])), y = Math.min(...parts.map(p => p[1]));
-    return [segment, x, y, Math.max(...parts.map(p => p[2])) - x,
-      Math.max(...parts.map(p => p[3])) - y, Math.min(...parts.map(p => p[4]))];
+    const parts = [...byColumn.values()];
+    // The primary box is the first fragment; the others share the same logical word.
+    return [segment, ...rectangle(parts[0]), confidence,
+      ...(parts.length > 1 ? [parts.slice(1).map(rectangle)] : [])];
   });
+}
+
+function union(boxes) {
+  return [Math.min(...boxes.map(b => b[0])), Math.min(...boxes.map(b => b[1])),
+    Math.max(...boxes.map(b => b[2])), Math.max(...boxes.map(b => b[3]))];
+}
+
+function rectangle([left, top, right, bottom]) {
+  return [left, top, right - left, bottom - top];
+}
+
+export function verticalJapaneseGroups(lines) {
+  const columns = lines.filter(line => line.length).map(line => ({
+    words: [...line].sort((a,b) => a[2] - b[2]),
+    rect: union(line.map(([, x,y,w,h]) => [x,y,x+w,y+h]))
+  }));
+  const groups = [];
+  let previous;
+  for (const column of columns) {
+    const [left, top, right, bottom] = column.rect;
+    const [oldLeft, oldTop, oldRight, oldBottom] = previous?.rect || column.rect;
+    const width = Math.max(right-left, oldRight-oldLeft);
+    const overlap = Math.min(bottom, oldBottom) - Math.max(top, oldTop);
+    const adjacent = previous && Math.abs((left+right) - (oldLeft+oldRight)) > width &&
+      Math.max(left-oldRight, oldLeft-right) <= width * 1.5 &&
+      overlap >= Math.min(bottom-top, oldBottom-oldTop) * .5;
+    if (adjacent) groups.at(-1).push(column);
+    else groups.push([column]);
+    previous = column;
+  }
+  return groups.map(group => ({
+    kind:'paragraph',
+    verticalJoined: typeof Intl.Segmenter === 'function',
+    words: segmentJapanese(group.sort((a,b) => b.rect[2] - a.rect[2]).map(column => column.words), true)
+  }));
 }
 
 export const targetNames = Object.freeze({en: 'English', de: 'Deutsch', ja: '日本語', ru: 'Русский', fa: 'فارسی'});

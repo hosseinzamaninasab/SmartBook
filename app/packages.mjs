@@ -17,6 +17,11 @@ function assert(ok) {
   if (!ok) throw new Error('Invalid SmartBook data');
 }
 
+function validWordBox([x,y,w,h]) {
+  return [x,y,w,h].every(Number.isFinite) && x >= 0 && y >= 0 && w > 0 && h > 0 &&
+    x + w <= 1.002 && y + h <= 1.002;
+}
+
 export function checkPage(page, count) {
   assert(page && Number.isInteger(page.page) && page.page >= 1 && page.page <= count);
   assert(Array.isArray(page.groups) && page.groups.length <= 2500);
@@ -24,10 +29,11 @@ export function checkPage(page, count) {
     assert(group && ['paragraph', 'cell', 'caption', 'heading'].includes(group.kind));
     assert(Array.isArray(group.words) && group.words.length > 0 && group.words.length <= 8000);
     for (const word of group.words) {
-      assert(Array.isArray(word) && word.length === 6 && typeof word[0] === 'string' && word[0].length <= 1000);
-      const [, x, y, w, h, confidence] = word;
-      assert([x,y,w,h,confidence].every(Number.isFinite) && x >= 0 && y >= 0 && w > 0 && h > 0 &&
-        x + w <= 1.002 && y + h <= 1.002 && confidence >= -1 && confidence <= 100);
+      assert(Array.isArray(word) && [6,7].includes(word.length) && typeof word[0] === 'string' && word[0].length <= 1000);
+      const [, x, y, w, h, confidence, fragments] = word;
+      assert(validWordBox([x,y,w,h]) && Number.isFinite(confidence) && confidence >= -1 && confidence <= 100);
+      if (word.length === 7) assert(Array.isArray(fragments) && fragments.length > 0 && fragments.length <= 32 &&
+        fragments.every(box => Array.isArray(box) && box.length === 4 && validWordBox(box)));
     }
   }
   return page;

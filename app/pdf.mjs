@@ -1,4 +1,4 @@
-import {bookLanguage, japaneseWords, languages} from './languages.mjs';
+import {japaneseWords, languages, verticalJapaneseGroups} from './languages.mjs';
 import {getDocument, GlobalWorkerOptions, PDFDataRangeTransport, Util} from './vendor/pdf.min.mjs';
 
 const vendor = new URL('./vendor/', import.meta.url);
@@ -134,23 +134,30 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
     requireActive();
     const {data} = await worker.recognize(canvas, {}, {blocks: true});
     requireActive();
-    const paragraphs = data.paragraphs || data.blocks?.flatMap(block => block.paragraphs) || [];
-    const groups = paragraphs.map(paragraph => ({
-      kind: 'paragraph',
-      words: paragraph.lines.flatMap(line => {
-        const boxes = line.words.flatMap(word => {
-          const {x0,y0,x1,y1} = word.bbox;
-          const text = word.text.trim();
-          const left = Math.max(x, x + (x0 - pad) / vp.width);
-          const top = Math.max(y, y + (y0 - pad) / vp.height);
-          const right = Math.min(x + w, x + (x1 - pad) / vp.width);
-          const bottom = Math.min(y + h, y + (y1 - pad) / vp.height);
-          return text && right > left && bottom > top ? [[text, left, top,
-            right - left, bottom - top, Math.max(0, Math.round(word.confidence))]] : [];
-        });
-        return bookLanguage(language) === 'ja' ? japaneseWords(boxes, language === 'ja-vertical') : boxes;
-      })
-    })).filter(group => group.words.length);
+    function boxFor(text, {x0,y0,x1,y1}, confidence) {
+      const left = Math.max(x, x + (x0 - pad) / vp.width);
+      const top = Math.max(y, y + (y0 - pad) / vp.height);
+      const right = Math.min(x + w, x + (x1 - pad) / vp.width);
+      const bottom = Math.min(y + h, y + (y1 - pad) / vp.height);
+      return text && right > left && bottom > top ? [[text, left, top,
+        right - left, bottom - top, Math.max(0, Math.round(confidence))]] : [];
+    }
+    const vertical = language === 'ja-vertical';
+    const lineBoxes = line => line.words.flatMap(word => {
+      const text = word.text.trim();
+      if (vertical && word.symbols?.length && word.symbols.map(symbol => symbol.text).join('') === text) {
+        const symbols = word.symbols.flatMap(symbol => boxFor(symbol.text, symbol.bbox, word.confidence));
+        if (symbols.length === word.symbols.length) return symbols;
+      }
+      return boxFor(text, word.bbox, word.confidence);
+    });
+    const blocks = data.blocks || [{paragraphs: data.paragraphs || []}];
+    const groups = blocks.flatMap(block => vertical
+      ? verticalJapaneseGroups(block.paragraphs.flatMap(paragraph => paragraph.lines.map(lineBoxes)))
+      : block.paragraphs.map(paragraph => ({kind:'paragraph', words: paragraph.lines.flatMap(line => {
+        const boxes = lineBoxes(line);
+        return language === 'ja' ? japaneseWords(boxes) : boxes;
+      })}))).filter(group => group.words.length);
     return {page: pg.pageNumber, method: languages[language] + '-ocr', groups};
   })().finally(() => {
     canvas.width = canvas.height = 0;

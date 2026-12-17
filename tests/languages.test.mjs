@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bookLanguage, japaneseWords} from '../app/languages.mjs';
+import {bookLanguage, japaneseWords, verticalJapaneseGroups} from '../app/languages.mjs';
 import {lookup, selection} from '../app/translation.mjs';
 import {fetchTranslation} from '../app/online.mjs';
 
@@ -77,4 +77,22 @@ test('area OCR replaces only text inside the selected bubble', async () => {
   const result = mergeRegion(previous, detected, {x: .45, y: .05, w: .4, h: .2});
   assert.deepEqual(result.groups.map(g => g.words.map(word => word[0])), [['KEEP'], ['HELLO']]);
   assert.equal(bookLanguage('en-comic'), 'en');
+});
+
+test('vertical OCR rejoins a word across columns with separate hit boxes', async () => {
+  const column = (text, x, y) => Array.from(text, (ch, i) => [ch,x,y+.035*i,.035,.034,95]);
+  const groups = verticalJapaneseGroups([
+    column('私の学', .75, .12),
+    column('校は東京にあります。明日も行きます。', .69, .12),
+    column('別の話。', .22, .55)
+  ]);
+  assert.equal(groups.length, 2);
+  const w = groups[0].words.findIndex(word => word[0] === '学校');
+  assert.ok(w >= 0);
+  assert.equal(groups[0].words[w][1], .75);
+  assert.equal(groups[0].words[w][6][0][0], .69);
+  assert.equal((await selection(groups, 1, 0, w, 'word', 'ja')).original, '学校');
+  assert.equal((await selection(groups, 1, 0, w, 'sentence', 'ja')).original, '私の学校は東京にあります。');
+  const {checkPage} = await import('../app/packages.mjs');
+  assert.equal(checkPage({page:1,groups},1).groups.length, 2);
 });

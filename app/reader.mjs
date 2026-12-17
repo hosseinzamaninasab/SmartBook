@@ -78,8 +78,9 @@ function syncTranslationViewport() {
 
 function keepWordVisible(g, w) {
   if (!compact.matches || !layout.classList.contains('sheet-open')) return;
-  const button = layer.querySelector('[data-g="' + g + '"][data-i="' + w + '"]');
-  if (!button) return;
+  const buttons = [...layer.querySelectorAll('[data-g="' + g + '"][data-i="' + w + '"]')];
+  if (!buttons.length) return;
+  const button = buttons.find(item => item === document.activeElement) || buttons[0];
   const word = button.getBoundingClientRect();
   const reading = scroll.getBoundingClientRect();
   const top = Math.max(reading.top, viewport?.offsetTop ?? 0);
@@ -164,16 +165,19 @@ function decorateBoxes() {
 
 function boxes() {
   const fragment = document.createDocumentFragment();
-  state.data?.groups.forEach((group, g) => group.words.forEach(([text,x,y,w,h,confidence], i) => {
+  state.data?.groups.forEach((group, g) => group.words.forEach(([text,x,y,w,h,confidence, parts = []], i) => {
     if (!/[\p{L}\p{N}]/u.test(text)) return;
-    const button = document.createElement('button');
-    button.className = 'hit';
-    button.setAttribute('aria-label', text);
-    button.lang = bookLanguage(state.book.language);
-    button.title = text + (confidence < 75 ? ' · OCR' : '');
-    Object.assign(button.style, {left: x*100+'%', top: y*100+'%', width: w*100+'%', height: h*100+'%'});
-    Object.assign(button.dataset, {g, i});
-    fragment.append(button);
+    [[x,y,w,h], ...parts].forEach(([left,top,width,height], part) => {
+      const button = document.createElement('button');
+      button.className = 'hit';
+      button.setAttribute('aria-label', text);
+      if (part > 0) button.tabIndex = -1;
+      button.lang = bookLanguage(state.book.language);
+      button.title = text + (confidence < 75 ? ' · OCR' : '');
+      Object.assign(button.style, {left: left*100+'%', top: top*100+'%', width: width*100+'%', height: height*100+'%'});
+      Object.assign(button.dataset, {g, i});
+      fragment.append(button);
+    });
   }));
   layer.replaceChildren(fragment);
   layer.dataset.page = String(state.data?.page || '');
@@ -375,14 +379,25 @@ function supportsOnline(mode, book) {
   return mode === 'word' || mode === 'sentence' || mode === 'paragraph' && bookLanguage(book.language) === 'ja';
 }
 
+function verticalOcrIssue(selected, book) {
+  if (book.language !== 'ja-vertical') return '';
+  const group = state.data?.groups[selected.g];
+  if (!group?.verticalJoined) return 'برای اتصال واژه‌ها و جمله‌های بین ستون‌ها، متن صفحه یا حباب را دوباره تشخیص دهید.';
+  if (selected.mode === 'word' && group.words[selected.w][5] < 55) {
+    return 'خوانش این واژه نامطمئن است. کل حباب را دوباره اسکن کنید یا جمله را انتخاب کنید.';
+  }
+  return '';
+}
+
 function renderAnswer(result) {
   set('#term', result.source || result.original);
   $('#term').lang = bookLanguage(state.book.language);
   set('#origin', result.label + (state.data.groups[state.selected.g].words[state.selected.w][5] < 75 ? ' · OCR نیاز به بررسی دارد' : ''));
-  set('#meaning', result.meaning || result.message);
+  const issue = verticalOcrIssue(state.selected, state.book);
+  set('#meaning', result.meaning || issue || result.message);
   $('#meaning').lang = result.meaning ? state.target : 'fa';
   const mode = state.selected.requestedMode;
-  show('#translate-online', !result.meaning && state.target !== bookLanguage(state.book.language) && /[\p{L}\p{N}]/u.test(result.original) && supportsOnline(mode, state.book));
+  show('#translate-online', !result.meaning && !issue && state.target !== bookLanguage(state.book.language) && /[\p{L}\p{N}]/u.test(result.original) && supportsOnline(mode, state.book));
   const details = $('#details');
   details.replaceChildren();
   for (const [field, label] of Object.entries(readNames)) {
@@ -725,7 +740,7 @@ on('#target-language','change', e => {
 });
 on('#translate-online','click', async () => {
   const {book, selected, pickTicket, target} = state;
-  if (!book || !selected || target === bookLanguage(book.language) || !supportsOnline(selected.requestedMode, book)) return;
+  if (!book || !selected || verticalOcrIssue(selected, book) || target === bookLanguage(book.language) || !supportsOnline(selected.requestedMode, book)) return;
   if (!state.allowOnline) {
     if (!window.confirm('هنگام زدن «ترجمهٔ آنلاین»، متن انتخابی به MyMemory فرستاده می‌شود. اجازه را در این مرورگر ذخیره کنیم؟')) return;
     state.allowOnline = true;
