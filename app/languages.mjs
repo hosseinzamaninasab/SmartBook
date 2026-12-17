@@ -46,28 +46,38 @@ function rectangle([left, top, right, bottom]) {
 }
 
 export function verticalJapaneseGroups(lines) {
-  const columns = lines.filter(line => line.length).map(line => ({
-    words: [...line].sort((a,b) => a[2] - b[2]),
-    rect: union(line.map(([, x,y,w,h]) => [x,y,x+w,y+h]))
-  }));
+  const columns = lines.flatMap(line => {
+    if (!line.length) return [];
+    const words = [...line].sort((a,b) => a[2] - b[2]);
+    const heights = words.map(word => word[4] / [...word[0]].length).sort((a,b) => a-b);
+    const maxGap = heights[Math.floor(heights.length / 2)] * 2.5;
+    const sections = [];
+    let previous;
+    for (const word of words) {
+      if (!previous || word[2] - (previous[2] + previous[4]) > maxGap) sections.push([]);
+      sections.at(-1).push(word);
+      previous = word;
+    }
+    return sections.map(words => ({words, rect: union(words.map(([, x,y,w,h]) => [x,y,x+w,y+h]))}));
+  }).sort((a,b) => b.rect[2] - a.rect[2]);
   const groups = [];
-  let previous;
   for (const column of columns) {
     const [left, top, right, bottom] = column.rect;
-    const [oldLeft, oldTop, oldRight, oldBottom] = previous?.rect || column.rect;
-    const width = Math.max(right-left, oldRight-oldLeft);
-    const overlap = Math.min(bottom, oldBottom) - Math.max(top, oldTop);
-    const adjacent = previous && Math.abs((left+right) - (oldLeft+oldRight)) > width &&
-      Math.max(left-oldRight, oldLeft-right) <= width * 1.5 &&
-      overlap >= Math.min(bottom-top, oldBottom-oldTop) * .5;
-    if (adjacent) groups.at(-1).push(column);
+    const group = groups.find(group => {
+      const [oldLeft, oldTop, oldRight, oldBottom] = group.at(-1).rect;
+      const width = Math.max(right-left, oldRight-oldLeft);
+      const overlap = Math.min(bottom, oldBottom) - Math.max(top, oldTop);
+      return (oldLeft+oldRight) - (left+right) > width &&
+        oldLeft-right <= width * 1.5 &&
+        overlap >= Math.min(bottom-top, oldBottom-oldTop) * .5;
+    });
+    if (group) group.push(column);
     else groups.push([column]);
-    previous = column;
   }
   return groups.map(group => ({
     kind:'paragraph',
     verticalJoined: typeof Intl.Segmenter === 'function',
-    words: segmentJapanese(group.sort((a,b) => b.rect[2] - a.rect[2]).map(column => column.words), true)
+    words: segmentJapanese(group.map(column => column.words), true)
   }));
 }
 

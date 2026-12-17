@@ -129,7 +129,7 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
     });
     requireActive();
     // Tesseract.js 5 returns the structured blocks by default.
-    const psm = language === 'ja-vertical' ? '5' : region ? '6' : comic ? '11' : null;
+    const psm = language === 'ja-vertical' ? (region ? '5' : '3') : region ? '6' : comic ? '11' : null;
     if (psm) await worker.setParameters({tessedit_pageseg_mode: psm});
     requireActive();
     const {data} = await worker.recognize(canvas, {}, {blocks: true});

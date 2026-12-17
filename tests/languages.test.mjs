@@ -96,3 +96,12 @@ test('vertical OCR rejoins a word across columns with separate hit boxes', async
   const {checkPage} = await import('../app/packages.mjs');
   assert.equal(checkPage({page:1,groups},1).groups.length, 2);
 });
+
+test('vertical OCR separates distant panels even when returned as one column', () => {
+  const groups = verticalJapaneseGroups([
+    [['そのために', .7,.12,.04,.16,95], ['深夜酒類提供', .7,.66,.04,.18,95]],
+    [['世を忍ぶ', .64,.12,.04,.13,95], ['飲食店営業', .64,.66,.04,.17,95]]
+  ]);
+  assert.deepEqual(groups.map(g => g.words.map(word => word[0]).join('')),
+    ['そのために世を忍ぶ', '深夜酒類提供飲食店営業']);
+});
