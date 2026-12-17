@@ -45,7 +45,7 @@ export async function openPdf(blob) {
 }
 
 export async function nativeText(pg, language = 'de') {
-  if (language === 'ja-vertical') return null;
+  if (language === 'ja-vertical' || language === 'en-comic') return null;
   const vp = pg.getViewport({scale: 1});
   const content = await pg.getTextContent();
   const groups = [];
@@ -83,7 +83,7 @@ export async function nativeText(pg, language = 'de') {
 }
 
 let engineScript;
-export function ocrJob(pg, onProgress, language = 'de') {
+export function ocrJob(pg, onProgress, language = 'de', region) {
   let worker, render, rejectCancel, cancelled = false;
   const cancellation = new Promise((_, reject) => { rejectCancel = reject; });
   const canvas = document.createElement('canvas');
@@ -104,10 +104,18 @@ export function ocrJob(pg, onProgress, language = 'de') {
     });
     await engineScript;
     requireActive();
-    const vp = pg.getViewport({scale: Math.min(2.5, 1950 / Math.max(pg.view[2] - pg.view[0], pg.view[3] - pg.view[1]))});
-    canvas.width = Math.ceil(vp.width);
-    canvas.height = Math.ceil(vp.height);
-    render = pg.render({canvasContext: canvas.getContext('2d'), viewport: vp});
+    const {x, y, w, h} = region || {x: 0, y: 0, w: 1, h: 1};
+    const base = pg.getViewport({scale: 1});
+    const comic = language === 'en-comic';
+    const maxPixels = comic ? 2800 : 1950;
+    const scale = Math.min(region ? 9 : comic ? 4 : 2.5,
+      maxPixels / Math.max(base.width * w, base.height * h));
+    const vp = pg.getViewport({scale});
+    const pad = region ? 12 : 0;
+    canvas.width = Math.ceil(vp.width * w) + 2 * pad;
+    canvas.height = Math.ceil(vp.height * h) + 2 * pad;
+    render = pg.render({canvasContext: canvas.getContext('2d'), viewport: vp,
+      transform: [1, 0, 0, 1, pad - vp.width * x, pad - vp.height * y]});
     await render.promise;
     requireActive();
     worker = await globalThis.Tesseract.createWorker(languages[language], 1, {
@@ -121,7 +129,8 @@ export function ocrJob(pg, onProgress, language = 'de') {
     });
     requireActive();
     // Tesseract.js 5 returns the structured blocks by default.
-    if (language === 'ja-vertical') await worker.setParameters({tessedit_pageseg_mode: '5'});
+    const psm = language === 'ja-vertical' ? '5' : region ? '6' : comic ? '11' : null;
+    if (psm) await worker.setParameters({tessedit_pageseg_mode: psm});
     requireActive();
     const {data} = await worker.recognize(canvas, {}, {blocks: true});
     requireActive();
@@ -132,8 +141,12 @@ export function ocrJob(pg, onProgress, language = 'de') {
         const boxes = line.words.flatMap(word => {
           const {x0,y0,x1,y1} = word.bbox;
           const text = word.text.trim();
-          return text && x1 > x0 && y1 > y0 ? [[text, x0 / canvas.width, y0 / canvas.height,
-            (x1 - x0) / canvas.width, (y1 - y0) / canvas.height, Math.max(0, Math.round(word.confidence))]] : [];
+          const left = Math.max(x, x + (x0 - pad) / vp.width);
+          const top = Math.max(y, y + (y0 - pad) / vp.height);
+          const right = Math.min(x + w, x + (x1 - pad) / vp.width);
+          const bottom = Math.min(y + h, y + (y1 - pad) / vp.height);
+          return text && right > left && bottom > top ? [[text, left, top,
+            right - left, bottom - top, Math.max(0, Math.round(word.confidence))]] : [];
         });
         return bookLanguage(language) === 'ja' ? japaneseWords(boxes, language === 'ja-vertical') : boxes;
       })

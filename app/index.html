@@ -38,16 +38,17 @@
       <div class="bookbar">
         <div class="book-name"><p id="book-title" dir="auto"></p><small id="book-progress"></small></div>
         <fieldset id="reading-mode" aria-label="شیوهٔ نمایش">
-          <button data-view="pdf" title="PDF اصلی" aria-pressed="true">آلمانی</button>
-          <button data-view="both" title="آلمانی و فارسی" aria-pressed="false">دوزبانه</button>
+          <button data-view="pdf" title="PDF اصلی" aria-pressed="true">صفحهٔ اصلی</button>
+          <button data-view="both" title="صفحهٔ اصلی و ترجمه" aria-pressed="false">دوزبانه</button>
           <button data-view="fa" title="ترجمهٔ صفحه" aria-pressed="false">فارسی</button>
         </fieldset>
+        <button id="focus-reader" title="نمای مطالعه" aria-label="نمای مطالعه" aria-pressed="false">◫</button>
         <button id="contents" title="فهرست" aria-label="فهرست"><span class="wide">فهرست</span><span aria-hidden="true">☰</span></button>
       </div>
       <div id="layout" class="layout" data-view="pdf">
         <div id="pages" class="page-region">
           <div id="scroll" tabindex="0" dir="ltr" aria-label="صفحهٔ PDF">
-            <div id="sheet"><canvas aria-label="تصویر اصلی صفحه"></canvas><div id="layer" aria-label="واژه‌های صفحه"></div></div>
+            <div id="sheet"><canvas aria-label="تصویر اصلی صفحه"></canvas><div id="layer" aria-label="واژه‌های صفحه"></div><div id="ocr-selection" hidden><div id="ocr-outline"></div></div></div>
           </div>
           <section id="page-fa" class="page-fa" aria-label="ترجمهٔ فارسی صفحه" hidden></section>
         </div>
@@ -94,6 +95,8 @@
           <div class="ocr">
             <p id="ocr-status" role="status"></p>
             <button id="process">تشخیص متن</button>
+            <button id="comic-ocr" hidden>اسکن صفحهٔ کمیک</button>
+            <button id="select-ocr">تشخیص یک حباب یا ناحیه</button>
             <button id="restore" hidden>بازگردانی متن آماده</button>
           </div>
         </aside>
@@ -125,6 +128,7 @@
       <select id="source-language">
         <option value="de">آلمانی</option>
         <option value="en">انگلیسی</option>
+        <option value="en-comic">انگلیسی · Comic / Manga</option>
         <option value="ja">ژاپنی افقی · Japanese</option>
         <option value="ja-vertical">ژاپنی عمودی · Manga</option>
         <option value="ru">روسی</option>
@@ -146,6 +150,8 @@
     <div class="dialog-head"><h2>تنظیمات</h2><button data-close aria-label="بستن">×</button></div>
     <div class="toolbar-group"><button id="theme">پوستهٔ تیره</button><button id="install">نصب و راهنما</button></div>
     <label class="ocr-preference"><input id="auto-ocr" type="checkbox" checked> تشخیص خودکار صفحهٔ فعلی و بعدی</label>
+    <label class="ocr-preference"><input id="online-permission" type="checkbox"> اجازهٔ ارسال متن انتخابی به MyMemory هنگام زدن «ترجمهٔ آنلاین»</label>
+    <label class="ocr-preference"><input id="rtl-pages" type="checkbox"> ورق‌زدن از راست به چپ</label>
     <p id="install-state" class="muted" role="status"></p>
     <p id="install-guide" hidden>اندروید: در منوی Chrome گزینهٔ Install app یا Add to Home screen را بزنید. آیفون و آیپد: در Safari منوی Share را باز کنید و Add to Home Screen را بزنید. اگر گزینهٔ Open as Web App را دیدید، آن را فعال کنید.</p>
     <a href="./setup-fa.html" target="_blank" rel="noopener">راهنمای انتقال کتاب به گوشی</a>

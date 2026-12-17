@@ -1,6 +1,6 @@
-export const languages = Object.freeze({de: 'deu', en: 'eng', ja: 'jpn', ru: 'rus', 'ja-vertical': 'jpn_vert'});
+export const languages = Object.freeze({de: 'deu', en: 'eng', 'en-comic': 'eng', ja: 'jpn', ru: 'rus', 'ja-vertical': 'jpn_vert'});
 export const bookOcr = code => Object.hasOwn(languages, code) ? code : 'de';
-export const bookLanguage = code => code === 'ja-vertical' ? 'ja' : bookOcr(code);
+export const bookLanguage = code => code === 'ja-vertical' ? 'ja' : code === 'en-comic' ? 'en' : bookOcr(code);
 export const joinTokens = (tokens, language) => tokens.join(language === 'ja' ? '' : ' ');
 
 export function japaneseWords(boxes, vertical = false) {

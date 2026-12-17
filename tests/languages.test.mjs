@@ -68,3 +68,13 @@ test('vertical Japanese words are aligned top to bottom and use the Japanese API
     return Response.json({responseStatus:200, responseData:{translatedText:'今日は晴れです。'}});
   }), /ترجمه‌ای برنگرداند/);
 });
+
+test('area OCR replaces only text inside the selected bubble', async () => {
+  const {mergeRegion} = await import('../app/ocr-region.mjs');
+  const group = (...words) => ({kind: 'paragraph', words});
+  const previous = {groups: [group(box('KEEP', .1, .1), box('MISREAD', .5, .2))]};
+  const detected = {page: 1, method: 'eng-ocr', groups: [group(box('HELLO', .5, .2))]};
+  const result = mergeRegion(previous, detected, {x: .45, y: .05, w: .4, h: .2});
+  assert.deepEqual(result.groups.map(g => g.words.map(word => word[0])), [['KEEP'], ['HELLO']]);
+  assert.equal(bookLanguage('en-comic'), 'en');
+});

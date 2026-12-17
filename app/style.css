@@ -159,3 +159,13 @@ dialog textarea{display:block;width:100%;min-height:90px;margin:5px 0 12px}
 
 #target-language{margin-block:0 10px;margin-inline-start:6px;max-width:100%}
 #meaning[dir=auto]{text-align:start}
+
+#ocr-selection{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+#ocr-outline{position:absolute;border:2px solid #ffbc50;background:#ffbc5040;pointer-events:none}
+#scroll.selecting-ocr{touch-action:none}
+.pager.manga-order #next{order:-2}
+.pager.manga-order #prev{order:2}
+.reader-only .page-region{background:#141719}
+.reader-only #scroll{padding-block:3px}
+.reader-only .controls{background:#1d2123;color:#f4f3ee;border-color:#353b3e}
+.reader-only .controls button,.reader-only .controls input{background:#292e30;color:#f4f3ee;border-color:#444a4d}

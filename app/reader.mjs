@@ -1,3 +1,4 @@
+import {mergeRegion} from './ocr-region.mjs';
 import {bookLanguage, bookOcr, targetLanguage, targetNames, translationId} from './languages.mjs';
 import {translateAndCache} from './online.mjs';
 import {all, change, deleteBook, get, put, storedPdf} from './storage.mjs';
@@ -19,7 +20,7 @@ const state = {
   book: null, pdf: null, page: 1, data: null, row: null, annotations: [], selected: null,
   answer: null, target: 'fa', mode: 'word', view: 'pdf', zoom: 1, fitPage: false, pageTicket: 0, paintTicket: 0, pickTicket: 0,
   openTicket: 0, flash: false, pending: null, drawing: null, installPrompt: null,
-  ocr: null, prefetch: null, editing: null, toast: null, autoOcr: true, navigation: Promise.resolve()
+  allowOnline: false, rtlPages: false, ocr: null, prefetch: null, editing: null, toast: null, autoOcr: true, navigation: Promise.resolve()
 };
 const readNames = {
   lemma: 'صورت پایه', article: 'حرف تعریف', plural: 'جمع', infinitive: 'مصدر',
@@ -168,8 +169,8 @@ function boxes() {
     const button = document.createElement('button');
     button.className = 'hit';
     button.setAttribute('aria-label', text);
-    button.lang = 'de';
-    button.title = text + (confidence < 75 ? ' · OCR prüfen' : '');
+    button.lang = bookLanguage(state.book.language);
+    button.title = text + (confidence < 75 ? ' · OCR' : '');
     Object.assign(button.style, {left: x*100+'%', top: y*100+'%', width: w*100+'%', height: h*100+'%'});
     Object.assign(button.dataset, {g, i});
     fragment.append(button);
@@ -185,6 +186,7 @@ function setData(row) {
   const words = state.data?.groups.reduce((sum, group) => sum + group.words.length, 0) || 0;
   set('#ocr-status', words ? number.format(words) + ' واژهٔ قابل انتخاب' : 'متن این صفحه هنوز آماده نشده است.');
   set('#process', words ? 'تشخیص دوبارهٔ متن' : 'تشخیص متن');
+  show('#comic-ocr', state.book?.language === 'en');
   show('#restore', row?.active === 'ocr' && Boolean(row?.prepared));
   boxes();
   void renderPersian().catch(error => toast(errorText(error)));
@@ -203,6 +205,7 @@ function progress(book) {
 }
 
 async function go(n) {
+  endRegionSelection();
   const {book, pdf} = state;
   if (!book || !pdf || !Number.isInteger(n) || n < 1 || n > book.pages) {
     $('#page').value = state.page;
@@ -269,10 +272,10 @@ function scheduleNext() {
   }, 3000);
 }
 
-async function recognize(n, background = false, force = false) {
+async function recognize(n, background = false, force = false, region, ocrOverride) {
   if (!state.book || !state.pdf || state.ocr?.n === n && !force) return;
   stopOcr();
-  const {book, pdf} = state;
+  const {book, pdf, data: previous} = state;
   const job = state.ocr = {n};
   const active = () => state.ocr === job && state.book?.key === book.key;
   if (!background) {
@@ -288,14 +291,17 @@ async function recognize(n, background = false, force = false) {
     if (!data) {
       job.job = ocrJob(pg, value => {
         if (active() && !background) set('#ocr-status', 'تشخیص متن · ' + number.format(Math.round(value * 100)) + '٪');
-      }, bookOcr(book.language));
+      }, ocrOverride || bookOcr(book.language), region);
       data = await job.job.promise;
     }
     if (!active()) return;
     if (!data.groups.length) {
-      if (!background) set('#ocr-status', 'متنی تشخیص داده نشد. PDF همچنان قابل خواندن است.');
+      if (!background) set('#ocr-status', 'متنی تشخیص داده نشد.');
+      if (region) toast('در این ناحیه متنی تشخیص داده نشد.');
       return;
     }
+    const detectedGroups = data.groups.length;
+    if (region) data = mergeRegion(previous, data, region);
     checkPage(data, book.pages);
     const row = await change('pages', [book.key, n], current => {
       if (!active()) return current;
@@ -305,11 +311,13 @@ async function recognize(n, background = false, force = false) {
     if (active() && n === state.page && row) {
       resetSelection();
       setData(row);
+      if (region) await pick(data.groups.length - detectedGroups, 0);
       scheduleNext();
     }
   } catch (error) {
     if (active() && !background && error?.name !== 'AbortError') {
       set('#ocr-status', 'تشخیص متن کامل نشد. دوباره تلاش کنید یا دادهٔ OCR آماده را وارد کنید.');
+      if (region) toast('تشخیص متن ناحیه کامل نشد. دوباره تلاش کنید.');
     }
   } finally {
     if (active()) {
@@ -718,7 +726,12 @@ on('#target-language','change', e => {
 on('#translate-online','click', async () => {
   const {book, selected, pickTicket, target} = state;
   if (!book || !selected || target === bookLanguage(book.language) || !supportsOnline(selected.requestedMode, book)) return;
-  if (!window.confirm('متن انتخاب‌شده برای ترجمه به سرویس MyMemory فرستاده می‌شود. ادامه می‌دهید؟')) return;
+  if (!state.allowOnline) {
+    if (!window.confirm('هنگام زدن «ترجمهٔ آنلاین»، متن انتخابی به MyMemory فرستاده می‌شود. اجازه را در این مرورگر ذخیره کنیم؟')) return;
+    state.allowOnline = true;
+    $('#online-permission').checked = true;
+    void handle(() => put('prefs', {key:'allowOnlineTranslation', value:true}));
+  }
   const button = $('#translate-online');
   button.disabled = true;
   set('#translate-online', 'در حال ترجمه…');
@@ -755,6 +768,11 @@ on('#page','keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 on('#contents','click', contents);
 on('#dismiss','click', () => { closePanel(); $('#open-panel').focus({preventScroll:true}); });
 on('#open-panel','click', () => {
+  if (!$('#ocr-selection').hidden) {
+    endRegionSelection();
+    openPanel();
+    return;
+  }
   const open = compact.matches ? layout.classList.contains('sheet-open') : !layout.classList.contains('panel-closed');
   if (open) closePanel();
   else openPanel(true);
@@ -769,12 +787,21 @@ on('#fit-page','click', () => {
   state.fitPage = !state.fitPage;
   fit(1);
 });
+function focusReader(enabled) {
+  document.documentElement.classList.toggle('reader-only', enabled);
+  $('#focus-reader').setAttribute('aria-pressed', String(enabled));
+  $('#full').setAttribute('aria-label', enabled ? 'خروج از نمای مطالعه' : 'تمام‌صفحه');
+  if (enabled) closePanel();
+  handle(paint);
+}
+on('#focus-reader','click', () => focusReader(true));
 on('#full','click', () => handle(async () => {
+  if (document.documentElement.classList.contains('reader-only')) return focusReader(false);
   if (document.fullscreenElement) return document.exitFullscreen();
   if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
     try { await document.documentElement.requestFullscreen(); return; } catch { /* Use the reader layout on iOS. */ }
   }
-  document.documentElement.classList.toggle('reader-only');
+  focusReader(true);
 }));
 on('#panel-size','input', e => {
   document.documentElement.style.setProperty('--sheet-max', Number(e.target.value) + 'dvh');
@@ -785,6 +812,68 @@ on('#process','click', () => {
     stopOcr();
     setData(state.row);
   } else void recognize(state.page, false, true);
+});
+const regionLayer = $('#ocr-selection');
+const regionOutline = $('#ocr-outline');
+let regionStart;
+function endRegionSelection() {
+  regionLayer.hidden = true;
+  regionOutline.hidden = true;
+  regionStart = null;
+  scroll.classList.remove('selecting-ocr');
+  set('#open-panel', '▧');
+  $('#open-panel').setAttribute('aria-label', 'پنل مطالعه');
+}
+function regionPoint(event) {
+  const rect = regionLayer.getBoundingClientRect();
+  const clamp = value => Math.max(0, Math.min(1, value));
+  return {x: clamp((event.clientX - rect.left) / rect.width),
+    y: clamp((event.clientY - rect.top) / rect.height)};
+}
+function dragRegion(event) {
+  const point = regionPoint(event);
+  return {x: Math.min(regionStart.x, point.x), y: Math.min(regionStart.y, point.y),
+    w: Math.abs(regionStart.x - point.x), h: Math.abs(regionStart.y - point.y)};
+}
+on('#comic-ocr','click', () => void recognize(state.page, false, true, undefined, 'en-comic'));
+on('#select-ocr','click', () => {
+  state.view = 'pdf';
+  renderView();
+  closePanel();
+  toast('روی صفحه بکشید تا یک حباب یا ناحیه را مشخص کنید.');
+  regionOutline.hidden = true;
+  regionLayer.hidden = false;
+  scroll.classList.add('selecting-ocr');
+  set('#open-panel', '×');
+  $('#open-panel').setAttribute('aria-label', 'لغو انتخاب ناحیه');
+});
+on('#ocr-selection','pointerdown', e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  e.stopPropagation();
+  regionStart = {...regionPoint(e), id:e.pointerId};
+  regionLayer.setPointerCapture(e.pointerId);
+});
+on('#ocr-selection','pointermove', e => {
+  if (regionStart?.id !== e.pointerId) return;
+  const {x,y,w,h} = dragRegion(e);
+  Object.assign(regionOutline.style, {left:x*100+'%', top:y*100+'%', width:w*100+'%', height:h*100+'%'});
+  regionOutline.hidden = false;
+});
+on('#ocr-selection','pointercancel', endRegionSelection);
+on('#ocr-selection','click', e => e.stopPropagation());
+on('#ocr-selection','pointerup', e => {
+  if (regionStart?.id !== e.pointerId) return;
+  e.stopPropagation();
+  const region = dragRegion(e);
+  if (region.w < .01 || region.h < .01) {
+    regionStart = null;
+    regionOutline.hidden = true;
+    return;
+  }
+  suppressClick = performance.now() + 450;
+  endRegionSelection();
+  toast('در حال تشخیص متن ناحیه…');
+  void recognize(state.page, false, true, region);
 });
 on('#restore','click', () => handle(async () => {
   const {book,page} = state;
@@ -876,6 +965,21 @@ on('#flash','click', e => {
 });
 on('#csv','click', csvExport);
 for (const btn of $$('[data-close]')) btn.addEventListener('click', () => closeDialog(btn.closest('dialog')));
+function readingDirection(rtl) {
+  state.rtlPages = rtl;
+  $('#rtl-pages').checked = rtl;
+  $('.pager').classList.toggle('manga-order', rtl);
+  set('#prev', rtl ? '›' : '‹');
+  set('#next', rtl ? '‹' : '›');
+}
+on('#rtl-pages','change', e => {
+  readingDirection(e.currentTarget.checked);
+  void handle(() => put('prefs', {key:'rtlPages', value:state.rtlPages}));
+});
+on('#online-permission','change', e => {
+  state.allowOnline = e.currentTarget.checked;
+  void handle(() => put('prefs', {key:'allowOnlineTranslation', value:state.allowOnline}));
+});
 on('#settings','click', () => dialog('#preferences'));
 on('#theme','click', () => handle(async () => {
   const dark = document.documentElement.classList.toggle('dark');
@@ -902,12 +1006,17 @@ on('#install','click', () => handle(async () => {
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.installPrompt = e; });
 window.addEventListener('appinstalled', () => set('#install-state', 'برنامه نصب شد.'));
 window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#ocr-selection').hidden) {
+    endRegionSelection();
+    return;
+  }
+  if (e.key === 'Escape' && document.documentElement.classList.contains('reader-only')) focusReader(false);
   if (e.key === 'Escape' && compact.matches && !document.querySelector('dialog[open]')) closePanel();
   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !state.book || document.querySelector('dialog[open]') ||
       e.target.matches('input, textarea, select, button')) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault();
-    handle(() => go(state.page + (e.key === 'ArrowRight' ? 1 : -1)));
+    handle(() => go(state.page + (e.key === 'ArrowRight' ? 1 : -1) * (state.rtlPages ? -1 : 1)));
   }
 });
 
@@ -927,7 +1036,7 @@ on('#scroll','pointerup', e => {
   if (Math.abs(dx) > 85 && Math.abs(dx) > 2.4 * Math.abs(dy) && state.zoom <= 1 &&
       scroll.scrollWidth <= scroll.clientWidth + 3 && (window.visualViewport?.scale || 1) <= 1.03) {
     suppressClick = performance.now() + 400;
-    handle(() => go(state.page + (dx < 0 ? 1 : -1)));
+    handle(() => go(state.page + (dx < 0 ? 1 : -1) * (state.rtlPages ? -1 : 1)));
     return;
   }
   if (Math.hypot(dx,dy) > 12) { suppressClick = performance.now() + 250; return; }
@@ -992,7 +1101,9 @@ async function serviceWorker() {
 show('#review', false);
 void serviceWorker().catch(() => set('#install-state', 'آماده‌سازی آفلاین کامل نشد. یک‌بار برنامه را آنلاین بازخوانی کنید.'));
 await handle(async () => {
-  const [active, dark, ocr, books, target] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books'), get('prefs','translationTarget')]);
+  const [active, dark, ocr, books, target, permission, direction] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books'), get('prefs','translationTarget'), get('prefs','allowOnlineTranslation'), get('prefs','rtlPages')]);
+  $('#online-permission').checked = state.allowOnline = permission?.value === true;
+  readingDirection(direction?.value === true);
   $('#target-language').value = state.target = targetLanguage(target?.value);
   state.autoOcr = ocr?.value ?? true;
   $('#auto-ocr').checked = state.autoOcr;

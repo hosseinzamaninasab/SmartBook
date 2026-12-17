@@ -20,7 +20,13 @@ On a phone, zoom in to read small text and tap a word. The translation panel use
 
 ### Book language and online translation
 
-Choose German, English, Japanese, or Russian as the PDF language. In the translation panel, choose English, German, Japanese, Russian, or Persian as the target. For example, choose German on import and English in the panel. OCR runs on your device. If a word or sentence has no local translation, choose **Online translation**. With your confirmation, the app sends the selected text to MyMemory and caches the result for offline use. The service has length and usage limits. The interface and built-in page translations are currently in Persian.
+Choose German, English, Japanese, or Russian as the PDF language. In the translation panel, choose English, German, Japanese, Russian, or Persian as the target. For example, choose German on import and English in the panel. OCR runs on your device. If a word or sentence has no local translation, choose **Online translation**. After you allow online translation in this browser, the app sends the selected text to MyMemory and caches the result for offline use. The service has length and usage limits. The interface and built-in page translations are currently in Persian.
+
+### Comics and manga
+
+Choose **English · Comic / Manga** when importing an English comic PDF. For an existing book or a missed bubble, open the study panel, choose the area OCR button, and drag around the text. The focus view hides the header and book bar. Settings can reverse page-turn gestures for manga.
+
+Approve MyMemory once per browser. The app sends the current text selection when you press the online translation button. You can revoke permission in Settings.
 
 ### Privacy and backups
 
@@ -131,7 +137,7 @@ SmartBook показывает исходный PDF и переводит выб
 
 ### زبان کتاب و ترجمهٔ آنلاین
 
-هنگام وارد کردن PDF، زبان متن را از بین آلمانی، انگلیسی، ژاپنی و روسی انتخاب کنید. زبان مقصد را در پنل ترجمه از بین انگلیسی، آلمانی، ژاپنی، روسی و فارسی انتخاب کنید. OCR روی دستگاه اجرا می‌شود. در حالت «واژه» یا «جمله»، اگر ترجمهٔ محلی موجود نبود، دکمهٔ «ترجمهٔ آنلاین» ظاهر می‌شود. پس از تأیید شما، فقط متن انتخاب‌شده به MyMemory فرستاده می‌شود و پاسخ برای استفادهٔ آفلاین ذخیره می‌شود. سرویس محدودیت مصرف و طول متن دارد. برای مانگا، هنگام ورود «ژاپنی عمودی» را انتخاب کنید. در حالت «بند» می‌توانید متن یک بلوکِ تشخیص‌داده‌شده را یکجا ترجمه کنید. نوشته‌های دست‌نویس و حباب‌های نزدیک ممکن است نیاز به بررسی داشته باشند.
+هنگام وارد کردن PDF، زبان متن را از بین آلمانی، انگلیسی، ژاپنی و روسی انتخاب کنید. زبان مقصد را در پنل ترجمه از بین انگلیسی، آلمانی، ژاپنی، روسی و فارسی انتخاب کنید. OCR روی دستگاه اجرا می‌شود. در حالت «واژه» یا «جمله»، اگر ترجمهٔ محلی موجود نبود، دکمهٔ «ترجمهٔ آنلاین» ظاهر می‌شود. پس از یک‌بار تأیید در همان مرورگر، فقط متن انتخاب‌شده به MyMemory فرستاده می‌شود و پاسخ برای استفادهٔ آفلاین ذخیره می‌شود. سرویس محدودیت مصرف و طول متن دارد. برای مانگا، هنگام ورود «ژاپنی عمودی» را انتخاب کنید. در حالت «بند» می‌توانید متن یک بلوکِ تشخیص‌داده‌شده را یکجا ترجمه کنید. نوشته‌های دست‌نویس و حباب‌های نزدیک ممکن است نیاز به بررسی داشته باشند.
 
 ### حریم خصوصی و پشتیبان‌گیری
 
