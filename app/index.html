@@ -35,16 +35,6 @@
       </div>
     </section>
     <section id="reader" hidden aria-label="کتاب‌خوان">
-      <div class="bookbar">
-        <div class="book-name"><p id="book-title" dir="auto"></p><small id="book-progress"></small></div>
-        <fieldset id="reading-mode" aria-label="شیوهٔ نمایش">
-          <button data-view="pdf" title="PDF اصلی" aria-pressed="true">صفحهٔ اصلی</button>
-          <button data-view="both" title="صفحهٔ اصلی و ترجمه" aria-pressed="false">دوزبانه</button>
-          <button data-view="fa" title="ترجمهٔ صفحه" aria-pressed="false">فارسی</button>
-        </fieldset>
-        <button id="focus-reader" title="نمای مطالعه" aria-label="نمای مطالعه" aria-pressed="false">◫</button>
-        <button id="contents" title="فهرست" aria-label="فهرست"><span class="wide">فهرست</span><span aria-hidden="true">☰</span></button>
-      </div>
       <div id="layout" class="layout" data-view="pdf">
         <div id="pages" class="page-region">
           <div id="scroll" tabindex="0" dir="ltr" aria-label="صفحهٔ PDF">
@@ -58,17 +48,7 @@
             <button data-mode="word" aria-pressed="true">واژه</button>
             <button data-mode="sentence" aria-pressed="false">جمله</button>
             <button data-mode="paragraph" aria-pressed="false">بند</button>
-            <button data-mode="cell" aria-pressed="false">سلول</button>
-            <button data-mode="exercise" aria-pressed="false">دستور تمرین</button>
           </fieldset>
-          <label for="target-language">زبان مقصد <span lang="en" dir="ltr">· Translate to</span></label>
-          <select id="target-language">
-            <option value="en" lang="en">English</option>
-            <option value="de" lang="de">Deutsch</option>
-            <option value="ja" lang="ja">日本語</option>
-            <option value="ru" lang="ru">Русский</option>
-            <option value="fa" lang="fa" selected>فارسی</option>
-          </select>
           <article id="translation-card" aria-live="polite">
             <p id="origin" class="origin"></p>
             <h3 id="term" lang="de" dir="ltr"></h3>
@@ -166,6 +146,16 @@
   </dialog>
   <dialog id="preferences">
     <div class="dialog-head"><h2>تنظیمات</h2><button data-close aria-label="بستن">×</button></div>
+      <div id="book-options" hidden>
+        <div class="book-name"><p id="book-title" dir="auto"></p><small id="book-progress"></small></div>
+        <fieldset id="reading-mode" aria-label="شیوهٔ نمایش">
+          <button data-view="pdf" title="PDF اصلی" aria-pressed="true">صفحهٔ اصلی</button>
+          <button data-view="both" title="صفحهٔ اصلی و ترجمه" aria-pressed="false">دوزبانه</button>
+          <button data-view="fa" title="ترجمهٔ صفحه" aria-pressed="false">فارسی</button>
+        </fieldset>
+        <button id="focus-reader" title="نمای مطالعه" aria-label="نمای مطالعه" aria-pressed="false">◫</button>
+        <button id="contents" title="فهرست" aria-label="فهرست"><span >فهرست</span><span aria-hidden="true">☰</span></button>
+      </div>
     <div class="toolbar-group"><button id="theme">پوستهٔ تیره</button><button id="install">نصب و راهنما</button></div>
     <label class="ocr-preference"><input id="auto-ocr" type="checkbox" checked> تشخیص خودکار صفحهٔ فعلی و بعدی</label>
     <label class="ocr-preference"><input id="online-permission" type="checkbox"> ترجمهٔ خودکار با لمس متن انتخابی از طریق MyMemory</label>

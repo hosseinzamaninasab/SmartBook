@@ -1,3 +1,4 @@
+import {addLine} from './comic-lines.mjs';
 import {nearestWord, scanAround, selectableWord} from './hit-test.mjs';
 import {mergeRegion} from './ocr-region.mjs';
 import {bookLanguage, bookOcr, targetLanguage, targetNames, translationId} from './languages.mjs';
@@ -258,7 +259,7 @@ async function go(n) {
       if (ticket !== state.pageTicket) return;
       setData(row);
       const needsUpdate = row?.active === 'ocr' && (legacyComicOcr(book, row.ocr) ||
-        (book.language === 'en-comic' && row.ocr?.method === 'eng-comic-ocr-v2'));
+        (book.language === 'en-comic' && /^eng-comic-ocr-v[23]$/.test(row.ocr?.method)));
       if ((!row || needsUpdate) && state.autoOcr) void recognize(n, false, needsUpdate);
       else scheduleNext();
     }),
@@ -317,9 +318,19 @@ async function recognize(n, background = false, force = false, region, ocrOverri
       if (region) toast('کنار این نقطه متن قابل‌خواندن پیدا نشد. دور نوشته کادر بکشید.');
       return;
     }
+    if (tapPoint && !nearestWord(data, tapPoint, book.language, 14)) {
+      toast('روی نوشته بزنید یا با ابزار تشخیص ناحیه دور آن کادر بکشید.');
+      setData(state.row);
+      return;
+    }
     const detectedGroups = data.groups.length;
+    if (tapPoint && previous && bookLanguage(book.language) === 'en') {
+      // A partial tap scan must not delete words previously read in this area.
+      const groups = previous.groups.map(group => ({...group, words:[...group.words]}));
+      for (const group of data.groups) addLine(groups,group);
+      data = {...data, groups};
+    } else if (region) data = mergeRegion(previous, data, region);
     const hit = tapPoint && nearestWord(data, tapPoint, book.language, 14);
-    if (region) data = mergeRegion(previous, data, region);
     checkPage(data, book.pages);
     const row = await change('pages', [book.key, n], current => {
       if (!active()) return current;
@@ -333,7 +344,7 @@ async function recognize(n, background = false, force = false, region, ocrOverri
       else if (region) {
         job.tapPoint = null;
         toast('');
-        await pick(data.groups.length - detectedGroups + (hit?.g || 0), hit?.w || 0);
+        await pick(hit?.g ?? (data.groups.length - detectedGroups), hit?.w ?? 0);
       }
       scheduleNext();
     }
@@ -763,7 +774,6 @@ on('#import-language form','submit', e => {
 function saveTranslationPreference(target, enabled) {
   state.target = targetLanguage(target);
   state.allowOnline = enabled;
-  $('#target-language').value = state.target;
   $('#online-permission').checked = enabled;
   return put('prefs', {key:'tapTranslation', value:{target:state.target, enabled}});
 }
@@ -792,14 +802,6 @@ on('#translation-setup','cancel', e => {
   e.preventDefault();
   finishTranslationSetup(false);
 });
-on('#target-language','change', e => {
-  const selected = state.selected;
-  resetSelection();
-  const saved = saveTranslationPreference(e.currentTarget.value, state.allowOnline);
-  void handle(() => saved);
-  if (selected) void handle(() => pick(selected.g, selected.w, false, true));
-});
-
 async function translateSelection() {
   const {book, selected, pickTicket, target} = state;
   if (!state.allowOnline || !book || !selected || state.answer?.meaning ||
@@ -847,7 +849,7 @@ on('#prev','click', () => handle(() => go(state.page - 1)));
 on('#next','click', () => handle(() => go(state.page + 1)));
 on('#page','change', e => handle(() => go(Number(e.target.value))));
 on('#page','keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-on('#contents','click', contents);
+on('#contents','click', () => { closeDialog($('#preferences')); contents(); });
 on('#dismiss','click', () => { closePanel(); $('#open-panel').focus({preventScroll:true}); });
 on('#open-panel','click', () => {
   if (!$('#ocr-selection').hidden) {
@@ -876,7 +878,7 @@ function focusReader(enabled) {
   if (enabled) closePanel();
   handle(paint);
 }
-on('#focus-reader','click', () => focusReader(true));
+on('#focus-reader','click', () => { closeDialog($('#preferences')); focusReader(true); });
 on('#full','click', () => handle(async () => {
   if (document.documentElement.classList.contains('reader-only')) return focusReader(false);
   if (document.fullscreenElement) return document.exitFullscreen();
@@ -999,6 +1001,7 @@ for (const btn of $$('button[data-mode]')) btn.addEventListener('click', () => {
   if (state.selected) handle(() => pick(state.selected.g,state.selected.w,false,true));
 });
 for (const btn of $$('button[data-view]')) btn.addEventListener('click', () => {
+  closeDialog($('#preferences'));
   state.view = btn.dataset.view;
   renderView();
 });
@@ -1094,7 +1097,10 @@ on('#setup-translation','click', () => {
   closeDialog($('#preferences'));
   showTranslationSetup();
 });
-on('#settings','click', () => dialog('#preferences'));
+on('#settings','click', () => {
+  $('#book-options').hidden = !state.book || $('#reader').hidden;
+  dialog('#preferences');
+});
 on('#theme','click', () => handle(async () => {
   const dark = document.documentElement.classList.toggle('dark');
   set('#theme', dark ? 'پوستهٔ روشن' : 'پوستهٔ تیره');
@@ -1218,7 +1224,7 @@ await handle(async () => {
   const [active, dark, ocr, books, target, tapTranslation, direction] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books'), get('prefs','translationTarget'), get('prefs','tapTranslation'), get('prefs','rtlPages')]);
   $('#online-permission').checked = state.allowOnline = tapTranslation?.value?.enabled === true;
   readingDirection(direction?.value === true);
-  $('#target-language').value = state.target = targetLanguage(tapTranslation?.value?.target ?? target?.value);
+  state.target = targetLanguage(tapTranslation?.value?.target ?? target?.value);
   state.autoOcr = ocr?.value ?? true;
   $('#auto-ocr').checked = state.autoOcr;
   const theme = dark?.value ?? matchMedia('(prefers-color-scheme:dark)').matches;

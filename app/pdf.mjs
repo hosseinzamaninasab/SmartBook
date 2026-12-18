@@ -1,3 +1,4 @@
+import {addLine, detectLines, missedLines} from './comic-lines.mjs';
 import {boostComicContrast, comicDetailRegion, comicPageRegions, comicTextScore, comicWords,
   joinComicParagraphs, mergeComicRegions, sameComicWord} from './comic-ocr.mjs';
 import {japaneseWords, languages, verticalJapaneseGroups} from './languages.mjs';
@@ -120,10 +121,10 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
     });
     requireActive();
 
-    async function scan(area, focused = false, contrastOnly = false) {
+    async function scan(area, focused = false, contrastOnly = false, singleLine = false, borders = []) {
       const {x, y, w, h} = area || {x: 0, y: 0, w: 1, h: 1};
       const maxPixels = comic ? (focused ? 1450 : 2800) : 1950;
-      const scale = Math.min(area ? 9 : comic ? 4 : 2.5,
+      const scale = Math.min(singleLine ? 56/(base.height*h) : area ? 9 : comic ? 4 : 2.5,
         maxPixels / Math.max(base.width * w, base.height * h));
       const vp = pg.getViewport({scale});
       const pad = area ? 12 : 0;
@@ -143,7 +144,15 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
         context.fillRect(canvas.width-pad, 0, pad, canvas.height);
       }
 
-      const psm = vertical ? (focused ? '5' : '3') : focused ? '6' : comic ? '3' : null;
+      const detection = comic && !singleLine && !contrastOnly
+        ? detectLines(canvas, {x,y,w,h}, pad) : {regions:[], borders};
+      for (const [left,top,right,bottom,edge] of detection.borders) {
+        context.strokeStyle='#fff';
+        context.lineWidth=2*edge*vp.width;
+        context.strokeRect(pad+(left-x)*vp.width,pad+(top-y)*vp.height,
+          (right-left)*vp.width,(bottom-top)*vp.height);
+      }
+      const psm = singleLine ? '7' : vertical ? (focused ? '5' : '3') : focused ? '6' : comic ? '3' : null;
       if (psm) await worker.setParameters({tessedit_pageseg_mode: psm});
       requireActive();
       function boxFor(text, {x0,y0,x1,y1}, confidence) {
@@ -155,7 +164,7 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
           right - left, bottom - top, Math.max(0, Math.round(confidence))]] : [];
       }
       const lineBoxes = line => {
-        const words = comic ? comicWords(line.words, canvas.width, canvas.height, focused) : line.words;
+        const words = comic ? comicWords(line.words, canvas.width, canvas.height, focused || canvas.width > canvas.height * 2.5) : line.words;
         return words.flatMap(word => {
           const text = word.text.trim();
           if (vertical && word.symbols?.length && word.symbols.map(symbol => symbol.text).join('') === text) {
@@ -177,19 +186,19 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
           })}))).filter(group => group.words.length);
       }
       let groups = contrastOnly ? [] : await readGroups();
-      const usedContrast = comic && (contrastOnly || focused || !groups.length);
+      const usedContrast = comic && (contrastOnly || (focused && !singleLine) || !groups.length);
       if (usedContrast) {
         boostComicContrast(context, canvas.width, canvas.height);
         const contrast = await readGroups();
         if (comicTextScore(contrast) > comicTextScore(groups)) groups = contrast;
       }
-      return {groups, usedContrast};
+      return {groups, usedContrast, retries:missedLines(detection.regions,groups), borders:detection.borders};
     }
 
     const areas = comic && !region ? comicPageRegions(base.width, base.height) : [region];
     let groups = [];
     for (const area of areas) {
-      let {groups: found, usedContrast} = await scan(area, Boolean(region));
+      let {groups: found, usedContrast, retries, borders} = await scan(area, Boolean(region));
       // A contrast fallback can recover only one line of a crowded bubble.
       // Zoom in around a reliable line and keep the result if it adds text there.
       const detail = comic && !region && usedContrast && comicDetailRegion(found);
@@ -199,9 +208,14 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
           found[0].words.every(word => group.words.some(candidate => sameComicWord(word, candidate))));
         if (matching.some(group => group.words.length > found[0].words.length)) found = matching;
       }
+      for (const crop of retries.slice(0, areas.length>1 ? 2 : 5)) {
+        const rescan = await scan(crop, true, false, true, borders);
+        for (const line of rescan.groups) addLine(found, line);
+      }
+      if (comic) found.sort((a,b)=>a.words[0][2]-b.words[0][2]);
       groups = mergeComicRegions(groups, found);
     }
-    const method = comic ? 'eng-comic-ocr-v3' : languages[language] + '-ocr';
+    const method = comic ? 'eng-comic-ocr-v4' : languages[language] + '-ocr';
     return {page: pg.pageNumber, method, groups: comic ? joinComicParagraphs(groups) : groups};
   })().finally(() => {
     canvas.width = canvas.height = 0;

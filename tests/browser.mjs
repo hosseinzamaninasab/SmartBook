@@ -166,11 +166,14 @@ try {
         await page.locator('#edit-value').fill('اصلاح آفلاین');
         await page.locator('#editor form button').click();
         await page.locator('#meaning').filter({hasText:'اصلاح آفلاین'}).waitFor();
-        await page.locator('[data-view=both]').click();
+        await page.locator('#settings').click();
+        await page.locator('button[data-view=both]').click();
         await page.locator('#page-fa').filter({hasText:expectedParagraph}).waitFor();
-        await page.locator('[data-view=fa]').click();
+        await page.locator('#settings').click();
+        await page.locator('button[data-view=fa]').click();
         await page.locator('#scroll').waitFor({state:'hidden'});
-        await page.locator('[data-view=pdf]').click();
+        await page.locator('#settings').click();
+        await page.locator('button[data-view=pdf]').click();
         await page.reload();
         await word(page).click();
         await page.locator('#meaning').filter({hasText:'اصلاح آفلاین'}).waitFor();
@@ -184,20 +187,12 @@ try {
         await page.locator('#page').press('Enter');
         await page.locator('#layer .hit').first().waitFor();
         await seen(page);
-        await page.locator('[data-mode=cell]').click();
-        const page9 = stats.backup.pages.find(p=>p.id===9).prepared;
-        let cellIndex = -1, cellMeaning;
-        for (const [g,group] of page9.groups.entries()) {
-          if (group.kind !== 'cell') continue;
-          cellMeaning = await expected(page9,g,0,'cell');
-          if (cellMeaning) { cellIndex=g; break; }
-        }
-        assert.ok(cellIndex >= 0);
-        await page.locator('#layer [data-g="'+cellIndex+'"]').first().click();
-        await page.locator('#meaning').filter({hasText:cellMeaning}).waitFor();
+        assert.deepEqual(await page.locator('#selection-mode button').evaluateAll(nodes => nodes.map(n=>n.dataset.mode)),
+          ['word','sentence','paragraph']);
+        assert.equal(await page.locator('#reader .bookbar').count(),0);
         await page.reload();
         await page.waitForFunction(() => document.querySelector('#page').value === '9');
-        console.log(name, 'actual lesson PDF, word/sentence/paragraph/cell, zoom, bidi, modes, offline import, reload, notes');
+        console.log(name, 'actual lesson PDF, word/sentence/paragraph, zoom, bidi, modes, offline import, reload, notes');
         if (name==='chromium') {
           await page.locator('#shelf').click();
           const downloadReady = page.waitForEvent('download');

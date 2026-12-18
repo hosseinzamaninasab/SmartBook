@@ -20,11 +20,11 @@ On a phone, zoom in to read small text and tap a word. The translation panel use
 
 ### Book language and online translation
 
-Choose German, English, Japanese, or Russian as the PDF language. In the translation panel, choose English, German, Japanese, Russian, or Persian as the target. For example, choose German on import and English in the panel. OCR runs on your device. Choose the translation language at setup and enable online translation, or keep offline mode. If an enabled selection has no local translation, tapping it sends the selected text to MyMemory and caches the result for offline use. The service has length and usage limits. The interface and built-in page translations are currently in Persian.
+Choose German, English, Japanese, or Russian as the PDF language. At setup or in Settings, choose English, German, Japanese, Russian, or Persian as the target. For example, choose German on import and English in Settings. OCR runs on your device. Choose the translation language at setup and enable online translation, or keep offline mode. If an enabled selection has no local translation, tapping it sends the selected text to MyMemory and caches the result for offline use. The service has length and usage limits. The interface and built-in page translations are currently in Persian.
 
 ### Comics and manga
 
-Choose **English · Comic / Manga** when importing an English comic PDF. For an existing book or a missed bubble, open the study panel, choose the area OCR button, and drag around the text. The focus view hides the header and book bar. Settings can reverse page-turn gestures for manga.
+Choose **English · Comic / Manga** when importing an English comic PDF. For an existing book or a missed bubble, open the study panel, choose the area OCR button, and drag around the text. Open Settings for the table of contents, reading modes and focus view. Settings can reverse page-turn gestures for manga.
 
 Tap a missed word to scan the area around it. If needed, use area OCR to outline a speech bubble. You can change the language or turn off automatic online translation in Settings.
 
@@ -133,7 +133,7 @@ SmartBook показывает исходный PDF и переводит выб
 2. فایل PDF یا بستهٔ خصوصی SmartBook را انتخاب کنید. اگر فایل ZIP فقط یک بستهٔ SmartBook داشته باشد، می‌توانید همان ZIP را انتخاب کنید.
 3. بعد از ورود کتاب، برنامه آن را در همان مرورگر نگه می‌دارد. برای نصب روی آیفون و آیپد، از منوی اشتراک‌گذاری Safari گزینهٔ «افزودن به صفحهٔ اصلی» را بزنید. در Android از منوی Chrome گزینهٔ نصب یا افزودن به صفحهٔ اصلی را انتخاب کنید. [راهنمای فارسی نسخهٔ وب](https://hosseinzamaninasab.github.io/SmartBook/setup-fa.html)
 
-در گوشی می‌توانید متن PDF را بزرگ کنید و روی واژه بزنید. پنل ترجمه بخشی از ارتفاع صفحه را می‌گیرد و کتاب جابه‌جا می‌شود تا واژهٔ انتخاب‌شده در بخش قابل‌دیدن بماند.
+فهرست و حالت‌های نمایش کتاب در تنظیمات قرار دارند. در گوشی می‌توانید متن PDF را بزرگ کنید و روی واژه بزنید. پنل ترجمه بخشی از ارتفاع صفحه را می‌گیرد و کتاب جابه‌جا می‌شود تا واژهٔ انتخاب‌شده در بخش قابل‌دیدن بماند.
 
 ### زبان کتاب و ترجمهٔ آنلاین
 

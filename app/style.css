@@ -16,7 +16,7 @@ input,textarea{border:1px solid var(--line);border-radius:8px;background:var(--p
 a{color:var(--accent);text-underline-offset:4px}
 h1,h2,h3,p{margin:0}
 fieldset{border:0;margin:0;padding:0;min-width:0}
-.topbar,.bookbar,.controls,.head-actions,.toolbar-group,.panel-head,.dialog-head{display:flex;align-items:center;gap:8px}
+.topbar,.controls,.head-actions,.toolbar-group,.panel-head,.dialog-head{display:flex;align-items:center;gap:8px}
 .topbar{min-height:60px;background:var(--paper);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));direction:ltr}
 .brand{display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:19px}
 .brand img{border-radius:9px}
@@ -37,7 +37,6 @@ main{flex:1;min-height:0;position:relative}
 .welcome-card p{color:var(--soft);margin-bottom:20px}
 .welcome-card a{display:block;margin-top:12px}
 #reader{display:flex;flex-direction:column;height:100%;min-height:0}
-.bookbar{padding:7px max(14px,env(safe-area-inset-right)) 7px max(14px,env(safe-area-inset-left));background:var(--paper);border-bottom:1px solid var(--line)}
 .book-name{min-width:0;flex:1}
 .book-name p{font:700 17px/1.33 system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 .book-name small,.muted,.origin,#ocr-status{color:var(--soft);font-size:13px}
@@ -135,7 +134,6 @@ dialog textarea{display:block;width:100%;min-height:90px;margin:5px 0 12px}
   .wide{display:none}
   .head-actions{gap:4px}
   .head-actions button{padding:6px 9px;min-width:39px}
-  .bookbar{gap:4px;padding-inline:7px}
   .book-name p{font-size:13px}
   #reading-mode button{padding-inline:6px;font-size:12px}
   #contents{padding-inline:8px}
@@ -150,14 +148,13 @@ dialog textarea{display:block;width:100%;min-height:90px;margin:5px 0 12px}
 }
 @media (min-width:651px){.page-region[data-mobile-fa=true] #scroll{display:block}}
 
-.reader-only .topbar,.reader-only .bookbar{display:none}
+.reader-only .topbar{display:none}
 #vocab-list p{white-space:pre-line}
 
 #contents{display:inline-flex;align-items:center;gap:6px}
 .ocr-preference{display:flex;align-items:center;gap:7px;margin-top:8px}
 @media (pointer:coarse){#scroll:not(.can-pan),#scroll:not(.can-pan) .hit{touch-action:pan-y pinch-zoom}}
 
-#target-language{margin-block:0 10px;margin-inline-start:6px;max-width:100%}
 #meaning[dir=auto]{text-align:start}
 
 #ocr-selection{position:absolute;inset:0;cursor:crosshair;touch-action:none}
@@ -169,3 +166,6 @@ dialog textarea{display:block;width:100%;min-height:90px;margin:5px 0 12px}
 .reader-only #scroll{padding-block:3px}
 .reader-only .controls{background:#1d2123;color:#f4f3ee;border-color:#353b3e}
 .reader-only .controls button,.reader-only .controls input{background:#292e30;color:#f4f3ee;border-color:#444a4d}
+
+#book-options{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+#book-options .book-name,#reading-mode{flex-basis:100%}
