@@ -10,11 +10,12 @@
   <link rel="icon" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
   <link rel="stylesheet" href="./style.css">
-  <title>SmartBook AI</title>
+  <meta name="apple-mobile-web-app-title" content="Book Worm">
+  <title>Book Worm</title>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand" dir="ltr"><img src="./assets/icon-192.png" alt="" width="34" height="34"><b>SmartBook <span>AI</span></b></div>
+    <div class="brand" dir="ltr"><img src="./assets/icon-192.png" alt="" width="34" height="34"><b>Book <span>Worm</span></b></div>
     <div id="connection" role="status" class="connection"><i></i><span>در حال بررسی</span></div>
     <nav class="head-actions" aria-label="برنامه">
       <button id="shelf" title="کتابخانه" aria-label="کتابخانه"><span aria-hidden="true">▤</span><span class="wide">کتابخانه</span></button>
@@ -28,9 +29,9 @@
     <section id="welcome" class="welcome" aria-labelledby="welcome-title">
       <div class="welcome-card">
         <img src="./assets/icon-192.png" width="72" height="72" alt="">
-        <h1 id="welcome-title">کتابخانهٔ SmartBook</h1>
+        <h1 id="welcome-title">کتابخانهٔ Book Worm</h1>
         <p>PDF، بستهٔ SmartBook یا ZIP آن را وارد کنید. کتاب‌ها و داده‌های مطالعه در همین مرورگر ذخیره می‌شوند.</p>
-        <button id="start-import" class="primary">وارد کردن کتاب</button>
+        <button id="start-import" class="primary">وارد کردن کتاب · Import book</button>
         <a href="./setup-fa.html" target="_blank" rel="noopener">راهنمای استفاده روی گوشی و رایانه</a>
       </div>
     </section>
@@ -58,7 +59,7 @@
           <button id="translate-online" hidden>تلاش دوباره</button>
           <div id="word-actions" hidden>
             <div class="toolbar-group">
-              <button id="speak">تلفظ</button>
+              <button id="speak">تلفظ · Listen</button><small id="speech-status" role="status"></small>
               <button id="save-word">ذخیرهٔ واژه</button>
               <button id="correct">اصلاح ترجمه</button>
               <button id="write-note">یادداشت</button>
@@ -102,10 +103,11 @@
   </main>
   <input id="import-file" type="file" hidden>
   <dialog id="translation-setup" aria-labelledby="translation-setup-title">
-    <div class="dialog-head"><h2 id="translation-setup-title">زبان ترجمهٔ آنلاین</h2></div>
+    <div class="dialog-head"><h2 id="translation-setup-title">ترجمهٔ آنلاین · Online translation</h2></div>
     <p>با لمس واژه یا جمله، اگر ترجمه‌ای روی دستگاه پیدا نشود، متن انتخاب‌شده برای ترجمه به MyMemory فرستاده می‌شود.</p>
+    <p lang="en" dir="ltr">When enabled, tapping text sends the selection to MyMemory if a local translation is unavailable.</p>
     <form>
-      <label for="setup-target">زبان مقصد</label>
+      <label for="setup-target">زبان مقصد · Translate to</label>
       <select id="setup-target">
         <option value="fa">فارسی</option>
         <option value="en">English</option>
@@ -114,29 +116,31 @@
         <option value="ru">Русский</option>
       </select>
       <div class="toolbar-group">
-        <button class="primary" type="submit">فعال‌کردن ترجمهٔ آنلاین</button>
-        <button id="setup-offline" type="button">ادامه با ترجمهٔ آفلاین</button>
+        <button class="primary" type="submit">فعال‌کردن · Enable</button>
+        <button id="setup-offline" type="button">آفلاین · Offline</button>
       </div>
     </form>
   </dialog>
   <dialog id="import-language">
-    <div class="dialog-head"><h2>زبان متن کتاب</h2><button data-close aria-label="بستن">×</button></div>
+    <div class="dialog-head"><h2>زبان‌ها · Languages</h2><button data-close aria-label="بستن">×</button></div>
     <form>
-      <label for="source-language">زبان PDF</label>
+      <label for="source-language">زبان کتاب · Book language</label>
       <select id="source-language">
-        <option value="de">آلمانی</option>
-        <option value="en">انگلیسی</option>
-        <option value="en-comic">انگلیسی · Comic / Manga</option>
-        <option value="ja">ژاپنی افقی · Japanese</option>
-        <option value="ja-vertical">ژاپنی عمودی · Manga</option>
-        <option value="ru">روسی</option>
+        <option value="de">Deutsch · آلمانی</option>
+        <option value="en">English · انگلیسی</option>
+        <option value="en-comic">English · Comic / Manga</option>
+        <option value="ja">日本語 · Horizontal</option>
+        <option value="ja-vertical">日本語 · Vertical manga</option>
+        <option value="ru">Русский · روسی</option>
       </select>
-      <button class="primary">وارد کردن PDF</button>
+      <label for="import-target">زبان ترجمه · Translate to</label>
+      <select id="import-target"></select>
+      <button class="primary">وارد کردن PDF · Import PDF</button>
     </form>
   </dialog>
   <dialog id="library">
     <div class="dialog-head"><h2>کتابخانه</h2><button data-close aria-label="بستن">×</button></div>
-    <div class="toolbar-group"><button id="import" class="primary">وارد کردن فایل</button><button id="export" hidden>پشتیبان کامل</button><button id="export-data" hidden>فقط داده‌ها</button></div>
+    <div class="toolbar-group"><button id="import" class="primary">وارد کردن فایل · Import</button><button id="export" hidden>پشتیبان کامل</button><button id="export-data" hidden>فقط داده‌ها</button></div>
     <ul id="books" class="plain-list"></ul>
     <p id="storage-info" class="muted"></p><button id="persist">درخواست ذخیره‌سازی پایدار</button>
   </dialog>
@@ -174,11 +178,13 @@
     </form>
   </dialog>
   <dialog id="vocabulary">
-    <div class="dialog-head"><h2>واژگان و یادداشت‌ها</h2><button data-close aria-label="بستن">×</button></div>
-    <div class="toolbar-group"><input id="search" type="search" placeholder="جست‌وجو" aria-label="جست‌وجو">
+    <div class="dialog-head"><div><h2>مرور واژگان</h2><small id="review-count" aria-live="polite"></small></div><button data-close aria-label="بستن">×</button></div>
+    <div class="review-tools"><input id="search" dir="auto" type="search" placeholder="جست‌وجوی واژه یا معنی" aria-label="جست‌وجو">
       <select id="filter" aria-label="فیلتر"><option value="">همه</option><option value="saved">واژگان</option><option value="difficult">دشوار</option><option value="note">یادداشت</option><option value="color">نشانه</option></select>
-      <button id="flash" aria-pressed="false">حالت مرور</button><button id="csv">CSV برای Anki</button>
     </div>
+    <div class="review-buttons"><button id="flash" aria-pressed="false">پنهان کردن معنی‌ها</button><button id="csv">خروجی Anki ↓</button>
+    </div>
+    <div id="review-speech" role="status"></div>
     <ul id="vocab-list" class="plain-list"></ul>
   </dialog>
   <script type="module" src="./reader.mjs"></script>

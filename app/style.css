@@ -169,3 +169,33 @@ dialog textarea{display:block;width:100%;min-height:90px;margin:5px 0 12px}
 
 #book-options{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
 #book-options .book-name,#reading-mode{flex-basis:100%}
+#import-language form,#translation-setup form{display:grid;gap:10px;margin-top:16px}
+#import-language select,#translation-setup select{width:100%;font-size:16px;min-height:48px;direction:ltr}
+#import-language .primary{margin-top:8px;min-height:48px}
+#translation-setup [lang=en]{color:var(--soft);margin-top:8px;font-size:14px}
+#vocabulary{width:min(610px,calc(100% - 18px));padding:0;background:var(--bg);border-radius:22px}
+#vocabulary[open]{display:flex;flex-direction:column;overflow:hidden}
+#vocabulary .dialog-head{padding:18px 18px 12px;margin:0;background:var(--paper)}
+#vocabulary .dialog-head>div{min-width:0;flex:1}
+#review-count{display:block;color:var(--soft);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#vocabulary .dialog-head button{border-radius:50%;width:40px}
+.review-tools,.review-buttons{display:flex;gap:8px;background:var(--paper);padding:0 16px 10px}
+.review-tools #search{max-width:none;flex:1;font-size:16px;border-radius:12px;min-height:44px;background:var(--bg)}
+.review-tools select{max-width:37%;border-radius:12px}
+.review-buttons{justify-content:space-between;border-bottom:1px solid var(--line)}
+.review-buttons button,#vocab-list button{font-size:13px;border:0;color:var(--accent);min-height:42px;border-radius:10px;padding:6px 10px}
+#flash,.term-line button,#vocab-list li>button:first-of-type{background:var(--wash);font-weight:bold}
+#flash[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+#vocab-list{overflow:auto;overscroll-behavior:contain;margin:0;padding:14px;min-height:0}
+#vocab-list li{padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:16px;margin-bottom:12px}
+#vocab-list li:last-child{margin:0}
+.term-line{display:flex;align-items:center;gap:8px;direction:ltr;margin-bottom:6px}
+.term-line strong{flex:1;min-width:0;font:700 20px/1.35 system-ui}
+.term-line small{color:#7b4907;background:#fbeac2;border-radius:6px;padding:1px 7px}
+.review-details{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.review-details .meaning{font-size:17px}
+.review-details .context{color:var(--soft);font-size:14px}
+.review-details .note{border-inline-start:3px solid var(--accent);padding-inline-start:10px;margin-top:10px}
+#vocab-list .empty-review{padding:28px 20px;color:var(--soft);text-align:center}
+#review-speech:not(:empty){padding:6px 16px;background:var(--wash)}
+@media(max-height:500px){#vocabulary[open]{display:block;overflow:auto;max-height:95dvh}}

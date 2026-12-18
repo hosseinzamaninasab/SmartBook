@@ -119,7 +119,7 @@ try {
       const ctx = await browser.newContext({viewport:{width:1366,height:900}, deviceScaleFactor:2});
       const page = await ctx.newPage();
       await open(page);
-      assert.equal(await page.title(),'SmartBook AI');
+      assert.equal(await page.title(),'Book Worm');
       const manifest = await page.evaluate(async () => (await fetch('./manifest.webmanifest')).json());
       assert.equal(new URL(manifest.start_url, url).pathname,base);
       assert.ok(manifest.icons.some(icon => icon.purpose==='maskable'));
@@ -181,7 +181,7 @@ try {
         await page.locator('#review').click();
         await page.locator('#vocab-list').filter({hasText:'یادداشتِ آزمون'}).waitFor();
         await page.locator('#flash').click();
-        assert.equal(await page.locator('#vocab-list p').isVisible(),false);
+        assert.equal(await page.locator('#vocab-list .review-details').first().isVisible(),false);
         await page.locator('#vocabulary [data-close]').click();
         await page.locator('#page').fill('9');
         await page.locator('#page').press('Enter');

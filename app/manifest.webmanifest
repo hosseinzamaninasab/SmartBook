@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "SmartBook AI",
-  "short_name": "SmartBook",
-  "description": "کتاب‌خوان آلمانی و فارسی برای مطالعهٔ آفلاین",
+  "name": "Book Worm",
+  "short_name": "Book Worm",
+  "description": "کتاب‌خوان چندزبانه برای کتاب‌های درسی، عمومی، کمیک و مانگا",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",

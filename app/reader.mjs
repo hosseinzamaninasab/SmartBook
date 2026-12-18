@@ -1,3 +1,4 @@
+import {createSpeaker} from './speech.mjs';
 import {addLine} from './comic-lines.mjs';
 import {nearestWord, scanAround, selectableWord} from './hit-test.mjs';
 import {mergeRegion} from './ocr-region.mjs';
@@ -55,6 +56,7 @@ function press(selector, attribute, value) {
 }
 
 function resetSelection() {
+  speaker.stop();
   state.translationRequest?.abort();
   state.pickTicket++;
   state.selected = state.answer = null;
@@ -373,7 +375,7 @@ async function openBook(id) {
   stopOcr();
   clearDrawing();
   const previous = state.pdf;
-  Object.assign(state, {book, pdf: next, annotations: notes});
+  Object.assign(state, {book, pdf: next, annotations: notes, target:targetLanguage(book.translationTarget ?? state.defaultTarget)});
   if (previous) void previous.destroy().catch(() => {});
   set('#book-title', book.title);
   set('#total', '/ '+book.pages);
@@ -456,6 +458,7 @@ async function pick(g, w, reveal = true, autoTranslate = reveal) {
     toast('');
   }
   state.translationRequest?.abort();
+  speaker.stop();
   const ticket = ++state.pickTicket, {book, data, page, mode, target} = state;
   state.answer = null;
   state.selected = null;
@@ -471,7 +474,7 @@ async function pick(g, w, reveal = true, autoTranslate = reveal) {
   state.answer = answer;
   renderAnswer(answer);
   show('#word-actions');
-  show('#speak', Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance));
+  show('#speak');
   personalButtons();
   if (reveal && compact.matches) {
     panel.scrollTop = 0;
@@ -654,20 +657,43 @@ function renderVocabulary() {
   const list = $('#vocab-list');
   list.replaceChildren();
   const items = vocabularyRows();
+  set('#review-count',number.format(items.length)+' مورد · '+state.book.title);
+  set('#flash',state.flash ? 'نمایش همهٔ معنی‌ها' : 'پنهان کردن معنی‌ها');
   if (!items.length) {
     const li = document.createElement('li');
-    li.textContent = 'موردی پیدا نشد.';
+    li.className = 'empty-review';
+    li.textContent = state.annotations.some(item=>!item.deleted) ? 'موردی پیدا نشد. جست‌وجو یا فیلتر را تغییر بدهید.' :
+      'روی واژه‌ای در کتاب بزنید و آن را ذخیره کنید تا اینجا مرورش کنید.';
     list.append(li);
   }
   for (const item of items) {
     const li = document.createElement('li'), term = document.createElement('strong');
+    const header = document.createElement('div'), details = document.createElement('div');
+    header.className = 'term-line';
     term.dir = 'auto';
     term.textContent = item.source || 'یادداشت';
-    const details = document.createElement('p');
-    details.textContent = [item.meaning,item.note,item.context].filter(Boolean).join('\n');
-    details.dir = 'auto';
+    header.append(term);
+    if (item.difficult) {
+      const badge = document.createElement('small');
+      badge.textContent = 'دشوار';
+      header.append(badge);
+    }
+    if (item.source) {
+      const listen = button('تلفظ', () => speaker.play(item.source,state.book.language,message=>set('#review-speech',message)));
+      listen.setAttribute('aria-label','تلفظ '+item.source);
+      header.append(listen);
+    }
+    details.className = 'review-details';
+    for (const [kind,value] of [['meaning',item.meaning],['context',item.context],['note',item.note]]) {
+      if (!value || kind==='context' && value===item.source) continue;
+      const text = document.createElement('p');
+      text.className = kind;
+      text.dir = 'auto';
+      text.textContent = value;
+      details.append(text);
+    }
     details.hidden = state.flash;
-    li.append(term, details);
+    li.append(header, details);
     if (state.flash) li.append(button('نمایش معنی', e => {
       details.hidden = !details.hidden;
       e.currentTarget.textContent = details.hidden ? 'نمایش معنی' : 'پنهان‌کردن معنی';
@@ -683,7 +709,7 @@ function renderVocabulary() {
         await pick(item.group, item.indices[0], true, false);
       }
     })));
-    if (item.saved) li.append(button('برداشتن از واژگان', () => handle(async () => {
+    if (item.saved) li.append(button('حذف از فهرست', () => handle(async () => {
       const row = await change('learning', [state.book.key, item.id], old => old ? {...old, saved: false,
         updated: Date.now(), deleted: !old.note && !old.color && !old.difficult} : null);
       state.annotations = state.annotations.filter(x => x.id !== item.id);
@@ -715,7 +741,7 @@ function csvExport() {
   const lines = vocabularyRows().filter(row => row.saved)
     .map(row => [row.source, row.meaning, row.context, row.page, row.note].map(quote).join(','));
   if (!lines.length) return toast('واژهٔ ذخیره‌شده‌ای برای صدور وجود ندارد.');
-  download(new Blob([lines.join('\r\n')+'\r\n'], {type: 'text/csv;charset=utf-8'}), 'SmartBook-Anki.csv');
+  download(new Blob([lines.join('\r\n')+'\r\n'], {type: 'text/csv;charset=utf-8'}), 'Book-Worm-Anki.csv');
 }
 
 function edit(note) {
@@ -740,17 +766,19 @@ on('#start-import','click', () => $('#import-file').click());
 on('#import','click', () => $('#import-file').click());
 on('#shelf','click', () => handle(async () => { await library(); dialog('#library'); }));
 let pendingPdf;
-function importFile(file, language) {
+function importFile(file, language, destination) {
   if (!file || state.pending) return;
   const task = state.pending = (async () => {
     toast('در حال بررسی و وارد کردن فایل در همین دستگاه…', 0);
     const id = await importData(file, state.book, openPdf, language);
+    if (destination) await change('books', id, book => ({...book, translationTarget:targetLanguage(destination)}));
     closeDialog($('#library'));
     await openBook(id);
     toast('فایل وارد شد.');
   })();
   void task.catch(error => toast(errorText(error))).finally(() => { state.pending = null; });
 }
+$('#import-target').replaceChildren(...Array.from($('#setup-target').options, option => option.cloneNode(true)));
 on('#import-file','change', e => {
   const file = e.currentTarget.files[0];
   e.currentTarget.value = '';
@@ -761,6 +789,7 @@ on('#import-file','change', e => {
   }
   pendingPdf = file;
   $('#source-language').value = 'de';
+  $('#import-target').value = state.defaultTarget;
   dialog('#import-language');
 });
 on('#import-language','close', () => { pendingPdf = undefined; });
@@ -769,21 +798,30 @@ on('#import-language form','submit', e => {
   const file = pendingPdf;
   pendingPdf = undefined;
   closeDialog($('#import-language'));
-  importFile(file, $('#source-language').value);
+  importFile(file, $('#source-language').value, $('#import-target').value);
 });
 function saveTranslationPreference(target, enabled) {
   state.target = targetLanguage(target);
   state.allowOnline = enabled;
   $('#online-permission').checked = enabled;
-  return put('prefs', {key:'tapTranslation', value:{target:state.target, enabled}});
+  const current = state.book;
+  if (!current) state.defaultTarget = state.target;
+  const destination = state.target;
+  return Promise.all([
+    put('prefs', {key:'tapTranslation', value:{target:state.defaultTarget, enabled}}),
+    current && change('books', current.key, row => row && {...row,translationTarget:destination})
+  ]);
 }
 
 function showTranslationSetup() {
   $('#setup-target').value = state.target;
+  $('#setup-target').hidden = !$('#translation-setup').dataset.configured && !state.book;
+  $('label[for="setup-target"]').hidden = $('#setup-target').hidden;
   dialog('#translation-setup');
 }
 
 function finishTranslationSetup(enabled) {
+  $('#translation-setup').dataset.configured = 'true';
   const target = $('#setup-target').value;
   const selected = state.selected;
   resetSelection();
@@ -1012,20 +1050,12 @@ on('#mobile-switch','click', e => {
   e.currentTarget.textContent = showPersian ? 'PDF' : 'ترجمه';
   if (!showPersian) void paint().catch(error => toast(errorText(error)));
 });
+const speaker = createSpeaker(window);
 on('#speak','click', () => {
-  if (!state.answer || !speechSynthesis) return;
-  const voice = speechSynthesis.getVoices().find(item => item.lang.toLowerCase().split('-')[0] === bookLanguage(state.book.language) && item.localService);
-  if (!voice) {
-    toast('صدای زبان کتاب آفلاین پیدا نشد. در تنظیمات گفتار سیستم، صدای مناسب را نصب یا فعال کنید.');
-    return;
-  }
-  speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(state.answer.source || state.answer.original);
-  utterance.lang = voice.lang;
-  utterance.voice = voice;
-  utterance.onerror = () => toast('پخش تلفظ انجام نشد. صدای زبان کتاب سیستم را بررسی کنید.');
-  speechSynthesis.speak(utterance);
+  if (state.answer) speaker.play(state.answer.source || state.answer.original, state.book.language,
+    message => set('#speech-status',message));
 });
+on('#vocabulary','close',speaker.stop);
 on('#save-word','click', () => {
   const {answer,selected,book} = state;
   if (!answer) return;
@@ -1224,13 +1254,16 @@ await handle(async () => {
   const [active, dark, ocr, books, target, tapTranslation, direction] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books'), get('prefs','translationTarget'), get('prefs','tapTranslation'), get('prefs','rtlPages')]);
   $('#online-permission').checked = state.allowOnline = tapTranslation?.value?.enabled === true;
   readingDirection(direction?.value === true);
-  state.target = targetLanguage(tapTranslation?.value?.target ?? target?.value);
+  const locale = navigator.language.split('-')[0];
+  state.defaultTarget = state.target = targetLanguage(tapTranslation?.value?.target ?? target?.value ??
+    (Object.hasOwn(targetNames,locale) ? locale : 'en'));
   state.autoOcr = ocr?.value ?? true;
   $('#auto-ocr').checked = state.autoOcr;
   const theme = dark?.value ?? matchMedia('(prefers-color-scheme:dark)').matches;
   document.documentElement.classList.toggle('dark', theme);
   set('#theme', theme ? 'پوستهٔ روشن' : 'پوستهٔ تیره');
   const book = books.find(row => row.key === active?.value) || books.sort((a,b) => b.updated-a.updated)[0];
-  if (!tapTranslation) showTranslationSetup();
   if (book) await openBook(book.key);
+  if (!tapTranslation) showTranslationSetup();
+  else $('#translation-setup').dataset.configured = 'true';
 });

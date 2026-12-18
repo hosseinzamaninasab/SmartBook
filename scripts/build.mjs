@@ -42,4 +42,4 @@ await cp(fileURLToPath(app), fileURLToPath(dist), {recursive: true});
 await writeFile(new URL('sw.js', dist), template.replace('__VERSION__', JSON.stringify(version))
   .replace('__FILES__', JSON.stringify(paths.map(path => './'+path))));
 await writeFile(new URL('.nojekyll', dist), '');
-console.log('SmartBook ' + version + ' · ' + paths.length + ' offline assets');
+console.log('Book Worm ' + version + ' · ' + paths.length + ' offline assets');

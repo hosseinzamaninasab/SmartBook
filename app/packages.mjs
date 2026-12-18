@@ -1,4 +1,4 @@
-import {bookOcr} from './languages.mjs';
+import {bookOcr, targetNames} from './languages.mjs';
 import {all, get, mergeBook, storedPdf} from './storage.mjs';
 import {smartbookFromZip} from './zip.mjs';
 
@@ -74,6 +74,7 @@ export function validateManifest(data) {
     Number.isInteger(b.pages) && b.pages > 0 && Number.isSafeInteger(pdfBytes) && pdfBytes >= 0);
   const book = {key: b.id, title: b.title, pages: b.pages, size: pdfBytes,
     ...(b.language !== undefined && {language: bookOcr(b.language)}),
+    ...(Object.hasOwn(targetNames,b.translationTarget) && {translationTarget:b.translationTarget}),
     start: Number.isInteger(b.start) && b.start <= b.pages && b.start >= 1 ? b.start : undefined,
     toc: Array.isArray(b.toc) ? b.toc.filter(x => Array.isArray(x) && Number.isInteger(x[0]) &&
       x[0] >= 1 && x[0] <= b.pages && typeof x[1] === 'string').slice(0, 1000) : [],
