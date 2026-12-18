@@ -138,3 +138,15 @@ test('comic line grouping joins close text blocks and stops at a panel gap', asy
     [['A BIT TIRED SINCE I','GOT INTO IT'],['NEXT PANEL']]);
   assert.equal(first.words.length,1);
 });
+
+test('tap hit-testing tolerates small gaps and never picks a distant word', async () => {
+  const {nearestWord, scanAround} = await import('../app/hit-test.mjs');
+  const data = {method:'eng-comic-ocr-v3', groups:[{words:[
+    ['Hello', .2,.2,.1,.04,90], ['world', .55,.2,.1,.04,90]
+  ]}]};
+  const point = {x:.312,y:.22,width:400,height:800};
+  assert.deepEqual(nearestWord(data,point,'en-comic',7), {g:0,w:0});
+  assert.equal(nearestWord(data,{...point,x:.43},'en-comic',7), undefined);
+  const region = scanAround({...point,x:.99,y:.99},false);
+  assert.ok(region.x + region.w <= 1 && region.y + region.h <= 1);
+});

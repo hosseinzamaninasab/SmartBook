@@ -2,7 +2,7 @@ import {usableTranslation} from './translation-quality.mjs';
 import {change} from './storage.mjs';
 import {bookLanguage, targetLanguage, translationId} from './languages.mjs';
 
-export async function fetchTranslation(text, language, target = 'fa', fetcher = fetch) {
+export async function fetchTranslation(text, language, target = 'fa', fetcher = fetch, signal) {
   if (!text.trim() || new TextEncoder().encode(text).length > 500) {
     throw new Error('متن برای ترجمهٔ آنلاین طولانی است. بخش کوتاه‌تری انتخاب کنید.');
   }
@@ -12,13 +12,21 @@ export async function fetchTranslation(text, language, target = 'fa', fetcher = 
   const url = new URL('https://api.mymemory.translated.net/get');
   url.search = new URLSearchParams({q: text, langpair: source + '|' + destination});
   let payload;
+  const request = new AbortController();
+  const cancel = () => request.abort();
+  if (signal?.aborted) cancel();
+  signal?.addEventListener('abort', cancel, {once:true});
+  const timeout = setTimeout(cancel, 12000);
   try {
     const response = await fetcher(url, {credentials: 'omit', cache: 'no-store',
-      referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(12000)});
+      referrerPolicy: 'no-referrer', signal: request.signal});
     payload = await response.json();
     if (!response.ok && response.status !== 429) throw new Error();
   } catch {
-    throw new Error('ارتباط با سرویس ترجمه برقرار نشد. اینترنت را بررسی کنید و دوباره بزنید.');
+    throw new Error('ارتباط با سرویس ترجمه برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.');
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener('abort', cancel);
   }
   if (Number(payload.responseStatus) === 429) {
     throw new Error('سهمیهٔ سرویس ترجمه تمام شده است. بعداً دوباره امتحان کنید.');
@@ -30,10 +38,11 @@ export async function fetchTranslation(text, language, target = 'fa', fetcher = 
   return result;
 }
 
-export async function translateAndCache(book, selected, target) {
+export async function translateAndCache(book, selected, target, signal) {
   const text = selected.mode === 'word'
     ? selected.original.replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '') : selected.original;
-  const meaning = await fetchTranslation(text, book.language, target);
+  const meaning = await fetchTranslation(text, book.language, target, fetch, signal);
+  if (signal?.aborted) throw new DOMException('Translation cancelled', 'AbortError');
   const id = translationId(selected.batch, target);
   const key = [book.key, id];
   await change('batches', key, old => {

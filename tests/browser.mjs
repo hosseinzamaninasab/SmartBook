@@ -41,6 +41,15 @@ const open = async page => {
   page.on('pageerror', e => { errors.push(e.message); console.error('Page error:', e.message); });
   await page.goto(url);
   await page.waitForFunction(() => navigator.serviceWorker.controller, undefined,{timeout:25000});
+  await page.waitForFunction(async () => {
+    const {get} = await import('./storage.mjs');
+    return Boolean(document.querySelector('#translation-setup').open || await get('prefs','tapTranslation'));
+  });
+  const setup = page.locator('#translation-setup');
+  if (await setup.isVisible()) {
+    await page.locator('#setup-offline').click();
+    await setup.waitFor({state:'hidden'});
+  }
 };
 const stats = fixture && await readPackage(new Blob([await readFile(fixture)]));
 const lesson = stats?.backup.pages.find(p => p.id===8).prepared;

@@ -54,3 +54,50 @@ export function joinComicParagraphs(groups) {
   }
   return joined;
 }
+
+export function comicPageRegions(width, height) {
+  const ratio = height / width;
+  if (ratio <= 2.2) return [undefined];
+  const count = Math.min(5, Math.ceil(ratio / 1.8));
+  const step = 1 / count, overlap = step * .12;
+  return Array.from({length:count}, (_, index) => {
+    const y = Math.max(0, index * step - overlap);
+    const bottom = Math.min(1, (index + 1) * step + overlap);
+    return {x:0, y, w:1, h:bottom-y};
+  });
+}
+
+export function comicDetailRegion(groups) {
+  if (groups.length !== 1) return null;
+  const {words} = groups[0];
+  if (words.length < 2 || words.length > 6 || words.some(word => word[5] < 80)) return null;
+  const left = Math.min(...words.map(word => word[1]));
+  const top = Math.min(...words.map(word => word[2]));
+  const right = Math.max(...words.map(word => word[1] + word[3]));
+  const bottom = Math.max(...words.map(word => word[2] + word[4]));
+  const lineHeight = bottom - top;
+  if (lineHeight <= 0 || lineHeight > .07) return null;
+  const x = Math.max(0, left - (right - left) * .1);
+  const y = Math.max(0, top - lineHeight * 2.25);
+  return {x, y, w:Math.min(1, right + (right-left)*.1)-x, h:Math.min(1, bottom+lineHeight*.65)-y};
+}
+
+function samePosition(a, b) {
+  const width = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]);
+  const height = Math.min(a[2] + a[4], b[2] + b[4]) - Math.max(a[2], b[2]);
+  return width >= .6 * Math.max(a[3], b[3]) && height >= .6 * Math.max(a[4], b[4]);
+}
+
+export function sameComicWord(a, b) {
+  const normalize = word => word[0].replace(/[^a-z0-9]/gi, '').toLowerCase();
+  return samePosition(a,b) && normalize(a) === normalize(b);
+}
+
+export function mergeComicRegions(previous, detected) {
+  if (!previous.length) return detected;
+  // Shared text appears in both scans when it crosses a tile boundary.
+  return previous.concat(detected.flatMap(group => {
+    const words = group.words.filter(word => !previous.some(old => old.words.some(prior => samePosition(prior,word))));
+    return words.length ? [{...group, words}] : [];
+  }));
+}

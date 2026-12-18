@@ -20,13 +20,13 @@ On a phone, zoom in to read small text and tap a word. The translation panel use
 
 ### Book language and online translation
 
-Choose German, English, Japanese, or Russian as the PDF language. In the translation panel, choose English, German, Japanese, Russian, or Persian as the target. For example, choose German on import and English in the panel. OCR runs on your device. If a word or sentence has no local translation, choose **Online translation**. After you allow online translation in this browser, the app sends the selected text to MyMemory and caches the result for offline use. The service has length and usage limits. The interface and built-in page translations are currently in Persian.
+Choose German, English, Japanese, or Russian as the PDF language. In the translation panel, choose English, German, Japanese, Russian, or Persian as the target. For example, choose German on import and English in the panel. OCR runs on your device. Choose the translation language at setup and enable online translation, or keep offline mode. If an enabled selection has no local translation, tapping it sends the selected text to MyMemory and caches the result for offline use. The service has length and usage limits. The interface and built-in page translations are currently in Persian.
 
 ### Comics and manga
 
 Choose **English · Comic / Manga** when importing an English comic PDF. For an existing book or a missed bubble, open the study panel, choose the area OCR button, and drag around the text. The focus view hides the header and book bar. Settings can reverse page-turn gestures for manga.
 
-Approve MyMemory once per browser. The app sends the current text selection when you press the online translation button. You can revoke permission in Settings.
+Tap a missed word to scan the area around it. If needed, use area OCR to outline a speech bubble. You can change the language or turn off automatic online translation in Settings.
 
 ### Privacy and backups
 
@@ -74,7 +74,7 @@ SmartBook zeigt das Original-PDF an und übersetzt ausgewählte Wörter und Sät
 [Web-App öffnen](https://hosseinzamaninasab.github.io/SmartBook/) · [Versionen herunterladen](https://github.com/hosseinzamaninasab/SmartBook/releases)
 
 1. Öffne die Web-App und wähle **Buch importieren**. Wähle beim PDF-Import die Sprache des Buches. Private SmartBook-Pakete lassen sich ebenfalls importieren.
-2. Tippe auf ein Wort und wähle den Wort- oder Satzmodus. Wenn lokal keine Übersetzung vorliegt, wähle **Online-Übersetzung**. Nach deiner Bestätigung wird der ausgewählte Text an MyMemory gesendet. Die Antwort wird für die Offline-Nutzung gespeichert.
+2. Tippe auf ein Wort und wähle den Wort- oder Satzmodus. Wähle die Zielsprache bei der Einrichtung. Wenn die Online-Übersetzung aktiviert ist und lokal keine Übersetzung vorliegt, wird der ausgewählte Text beim Antippen an MyMemory gesendet. Die Antwort wird für die Offline-Nutzung gespeichert.
 3. Auf dem iPhone kannst du die App in Safari über **Teilen → Zum Home-Bildschirm** installieren.
 
 Die Texterkennung läuft auf deinem Gerät. Für Manga gibt es beim Import einen Modus für vertikalen japanischen Text. Bücher und Lernfortschritt werden im Browser gespeichert. Erstelle vor dem Löschen der Browserdaten eine vollständige Sicherung aus der Bibliothek.
@@ -92,7 +92,7 @@ SmartBook は元の PDF を表示し、選択した単語や文を指定した�
 [ウェブアプリを開く](https://hosseinzamaninasab.github.io/SmartBook/) · [リリースをダウンロード](https://github.com/hosseinzamaninasab/SmartBook/releases)
 
 1. ウェブアプリで書籍のインポートを選び、PDF の言語を指定します。非公開の SmartBook パッケージも読み込めます。
-2. 単語をタップして、単語または文のモードを選びます。保存済みの訳がない場合はオンライン翻訳を選べます。確認後、選択したテキストだけが MyMemory に送信され、訳文はオフラインで使えるように保存されます。
+2. 単語をタップして、単語または文のモードを選びます。初回の設定で翻訳先を選びます。オンライン翻訳が有効で保存済みの訳がない場合、タップすると選択したテキストが MyMemory に送信され、訳文はオフラインで使えるように保存されます。
 3. iPhone では Safari の共有メニューから「ホーム画面に追加」を選ぶとインストールできます。
 
 文字認識は端末上で行われます。漫画を読み込むときは日本語の縦書きモードを選べます。書籍と学習データはブラウザーに保存されます。ブラウザーデータを消去する前に、ライブラリーから完全バックアップを作成してください。
@@ -110,7 +110,7 @@ SmartBook показывает исходный PDF и переводит выб
 [Открыть веб-приложение](https://hosseinzamaninasab.github.io/SmartBook/) · [Скачать выпуски](https://github.com/hosseinzamaninasab/SmartBook/releases)
 
 1. Откройте веб-приложение и выберите импорт книги. При импорте PDF укажите язык текста. Можно также импортировать личный пакет SmartBook.
-2. Нажмите на слово и выберите режим слова или предложения. Если сохранённого перевода нет, выберите онлайн-перевод. После подтверждения выбранный текст отправляется в MyMemory, а ответ сохраняется для использования без интернета.
+2. Нажмите на слово и выберите режим слова или предложения. Выберите язык перевода при настройке. Если онлайн-перевод включён, а сохранённого перевода нет, при касании выбранный текст отправляется в MyMemory, а ответ сохраняется для использования без интернета.
 3. На iPhone откройте меню «Поделиться» в Safari и выберите «На экран „Домой“».
 
 Распознавание текста выполняется на устройстве. При импорте манги доступен режим для вертикального японского текста. Книги и учебные данные сохраняются в браузере. Перед очисткой данных браузера создайте полную резервную копию в библиотеке.
@@ -137,7 +137,7 @@ SmartBook показывает исходный PDF и переводит выб
 
 ### زبان کتاب و ترجمهٔ آنلاین
 
-هنگام وارد کردن PDF، زبان متن را از بین آلمانی، انگلیسی، ژاپنی و روسی انتخاب کنید. زبان مقصد را در پنل ترجمه از بین انگلیسی، آلمانی، ژاپنی، روسی و فارسی انتخاب کنید. OCR روی دستگاه اجرا می‌شود. در حالت «واژه» یا «جمله»، اگر ترجمهٔ محلی موجود نبود، دکمهٔ «ترجمهٔ آنلاین» ظاهر می‌شود. پس از یک‌بار تأیید در همان مرورگر، فقط متن انتخاب‌شده به MyMemory فرستاده می‌شود و پاسخ برای استفادهٔ آفلاین ذخیره می‌شود. سرویس محدودیت مصرف و طول متن دارد. برای مانگا، هنگام ورود «ژاپنی عمودی» را انتخاب کنید. در حالت «بند» می‌توانید متن یک بلوکِ تشخیص‌داده‌شده را یکجا ترجمه کنید. نوشته‌های دست‌نویس و حباب‌های نزدیک ممکن است نیاز به بررسی داشته باشند.
+هنگام وارد کردن PDF، زبان متن را از بین آلمانی، انگلیسی، ژاپنی و روسی انتخاب کنید. در راه‌اندازی، زبان مقصد را انتخاب کنید و ترجمهٔ آنلاین را فعال کنید یا آفلاین ادامه دهید. OCR روی دستگاه اجرا می‌شود. اگر ترجمهٔ آنلاین فعال باشد و ترجمهٔ محلی پیدا نشود، با لمس واژه یا جمله متن انتخابی به MyMemory می‌رود و پاسخ برای استفادهٔ آفلاین ذخیره می‌شود. سرویس محدودیت مصرف و طول متن دارد. برای مانگا، هنگام ورود «ژاپنی عمودی» را انتخاب کنید. در حالت «بند» می‌توانید متن یک بلوکِ تشخیص‌داده‌شده را یکجا ترجمه کنید. نوشته‌های دست‌نویس و حباب‌های نزدیک ممکن است نیاز به بررسی داشته باشند.
 
 ### حریم خصوصی و پشتیبان‌گیری
 

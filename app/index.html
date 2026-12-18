@@ -75,7 +75,7 @@
             <p id="meaning" dir="auto">برای دیدن معنی در بافت، روی واژه‌ای در صفحه بزنید.</p>
             <dl id="details"></dl>
           </article>
-          <button id="translate-online" hidden>ترجمهٔ آنلاین</button>
+          <button id="translate-online" hidden>تلاش دوباره</button>
           <div id="word-actions" hidden>
             <div class="toolbar-group">
               <button id="speak">تلفظ</button>
@@ -121,6 +121,24 @@
     </section>
   </main>
   <input id="import-file" type="file" hidden>
+  <dialog id="translation-setup" aria-labelledby="translation-setup-title">
+    <div class="dialog-head"><h2 id="translation-setup-title">زبان ترجمهٔ آنلاین</h2></div>
+    <p>با لمس واژه یا جمله، اگر ترجمه‌ای روی دستگاه پیدا نشود، متن انتخاب‌شده برای ترجمه به MyMemory فرستاده می‌شود.</p>
+    <form>
+      <label for="setup-target">زبان مقصد</label>
+      <select id="setup-target">
+        <option value="fa">فارسی</option>
+        <option value="en">English</option>
+        <option value="de">Deutsch</option>
+        <option value="ja">日本語</option>
+        <option value="ru">Русский</option>
+      </select>
+      <div class="toolbar-group">
+        <button class="primary" type="submit">فعال‌کردن ترجمهٔ آنلاین</button>
+        <button id="setup-offline" type="button">ادامه با ترجمهٔ آفلاین</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="import-language">
     <div class="dialog-head"><h2>زبان متن کتاب</h2><button data-close aria-label="بستن">×</button></div>
     <form>
@@ -150,7 +168,8 @@
     <div class="dialog-head"><h2>تنظیمات</h2><button data-close aria-label="بستن">×</button></div>
     <div class="toolbar-group"><button id="theme">پوستهٔ تیره</button><button id="install">نصب و راهنما</button></div>
     <label class="ocr-preference"><input id="auto-ocr" type="checkbox" checked> تشخیص خودکار صفحهٔ فعلی و بعدی</label>
-    <label class="ocr-preference"><input id="online-permission" type="checkbox"> اجازهٔ ارسال متن انتخابی به MyMemory هنگام زدن «ترجمهٔ آنلاین»</label>
+    <label class="ocr-preference"><input id="online-permission" type="checkbox"> ترجمهٔ خودکار با لمس متن انتخابی از طریق MyMemory</label>
+    <button id="setup-translation">تغییر زبان ترجمهٔ آنلاین</button>
     <label class="ocr-preference"><input id="rtl-pages" type="checkbox"> ورق‌زدن از راست به چپ</label>
     <p id="install-state" class="muted" role="status"></p>
     <p id="install-guide" hidden>اندروید: در منوی Chrome گزینهٔ Install app یا Add to Home screen را بزنید. آیفون و آیپد: در Safari منوی Share را باز کنید و Add to Home Screen را بزنید. اگر گزینهٔ Open as Web App را دیدید، آن را فعال کنید.</p>
