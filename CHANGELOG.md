@@ -1,4 +1,11 @@
-# تغییرات
+# Changelog
+
+## 1.6.0 · English reader
+
+- English interface, installation guide and first-run defaults. Existing language choices are preserved.
+- Refreshed library, reading controls, translation panel and settings.
+- Improved proportional PDF word boxes and tap selection across overlapping lines, zoom levels and vertical Japanese fragments.
+- Page translations now respect each book’s selected target.
 
 ## 1.5.0 · Book Worm
 

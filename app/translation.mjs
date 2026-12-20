@@ -79,16 +79,16 @@ function prepared(book, selected) {
     }
     if (mode === 'sentence') value = starter.sentences?.[si];
     if (mode === 'paragraph') value = starter.sentences?.join(' ');
-    if (value) return entry(value, 'ترجمهٔ آماده', original);
+    if (value) return entry(value, 'Prepared translation', original);
   }
   if (hint && mode !== 'word') {
     const value = mode === 'paragraph' ? hint.paragraph : hint.sentences?.[si];
-    if (value) return entry(value, 'دستور تمرین', original);
+    if (value) return entry(value, 'Instructions', original);
   }
   const cell = Object.hasOwn(book.cells, paragraph) && book.cells[paragraph];
   if (cell?.meaning && (mode === 'paragraph' || mode === 'sentence' && unit.sentences.length === 1 ||
       mode === 'word' && cell.phrase)) {
-    return entry(cell, mode === 'word' ? 'عبارت در بافت' : 'ترجمهٔ آماده', mode === 'word' ? paragraph : original);
+    return entry(cell, mode === 'word' ? 'In context' : 'Prepared translation', mode === 'word' ? paragraph : original);
   }
 }
 
@@ -101,7 +101,7 @@ function reference(book, {paragraph, mode, unit, original}) {
   const value = Object.hasOwn(book.references, key) && book.references[key];
   if (!value?.meaning || !value.verified || unit.page !== value.page) return;
   if (mode === 'paragraph' || mode === 'sentence' && unit.sentences.length === 1 || mode === 'word' && value.phrase) {
-    return entry(value, 'مرجع فارسی تطبیق‌یافته', mode === 'word' ? paragraph : original);
+    return entry(value, 'Verified reference', mode === 'word' ? paragraph : original);
   }
 }
 
@@ -114,7 +114,7 @@ function referencedWord(book, selected) {
         value.referenceEntry !== match.referenceEntry || !value.meaning) continue;
     const forms = [value.lemma,value.plural].flatMap(form => typeof form === 'string' ? form.split(' / ') : [])
       .map(form => form.trim().replace(/^(?:der|die|das) /,''));
-    if (forms.includes(word)) return entry(value, 'واژه در مثالِ مرجع', selected.original);
+    if (forms.includes(word)) return entry(value, 'Reference example', selected.original);
   }
 }
 
@@ -123,32 +123,32 @@ function sentenceContext(book, selected, batch) {
     original:selected.unit.sentences[selected.si]};
   const cached = batch?.result?.sentences?.[selected.si];
   const exact = prepared(book,sentence) || (usableTranslation(cached, sentence.original, 'fa') && entry(cached,'')) || reference(book,sentence);
-  if (exact?.meaning) return {label:'ترجمهٔ جملهٔ انتخاب‌شده',meaning:exact.meaning};
+  if (exact?.meaning) return {label:'Selected sentence',meaning:exact.meaning};
   const paragraph = {...selected, mode:'paragraph', requestedMode:'paragraph',original:selected.paragraph};
   const block = prepared(book,paragraph) || (usableTranslation(batch?.result?.paragraph, paragraph.original, 'fa') && entry(batch.result.paragraph,'')) ||
     reference(book,paragraph);
-  if (block?.meaning) return {label:'ترجمهٔ بند یا سلول',meaning:block.meaning};
+  if (block?.meaning) return {label:'Passage translation',meaning:block.meaning};
 }
 
 export async function lookup(book, selected, stored, target = 'fa') {
   const {id, mode, original, batch, w, si, requestedMode, unit, paragraph} = selected;
-  if (requestedMode === 'cell' && unit.kind !== 'cell') return {original, label: 'سلول جدول', missing: true,
-    message: 'در این حالت روی متن یک سلول جدول بزنید.'};
+  if (requestedMode === 'cell' && unit.kind !== 'cell') return {original, label: 'Table cell', missing: true,
+    message: 'Select text in a table cell.'};
   if (requestedMode === 'exercise' && !Object.hasOwn(book.instructions, paragraph)) return {
-    original, label: 'دستور تمرین', missing: true, message: 'برای این بخش دستور تمرینِ تأییدشده‌ای در دسترس نیست.'
+    original, label: 'Instructions', missing: true, message: 'No verified instructions available.'
   };
   const correctionId = translationId(id, target);
   const batchId = translationId(batch, target);
   const correction = stored ? stored.corrections.get(correctionId) : await get('corrections', [book.key, correctionId]);
-  if (correction) return entry(correction, 'اصلاح شخصی', original);
+  if (correction) return entry(correction, 'Your correction', original);
   const ready = target === 'fa' && prepared(book, selected);
   if (ready) return ready;
   const cached = stored ? stored.batches.get(batchId) : await get('batches', [book.key, batchId]);
   const value = {word: cached?.result?.words?.[w], sentence: cached?.result?.sentences?.[si],
     paragraph: cached?.result?.paragraph}[mode];
-  if (usableTranslation(value, original, target)) return entry(value, 'ترجمهٔ ذخیره‌شده', original);
-  if (target === bookLanguage(book.language)) return {original, label:'متن اصلی', missing:true,
-    message:'زبان مبدأ و مقصد یکسان‌اند. برای ترجمه زبان دیگری انتخاب کنید.'};
+  if (usableTranslation(value, original, target)) return entry(value, 'Saved translation', original);
+  if (target === bookLanguage(book.language)) return {original, label:'Original text', missing:true,
+    message:'Choose a different translation language in Settings.'};
   const verified = target === 'fa' && reference(book, selected);
   if (verified) return verified;
   if (mode === 'word' && target === 'fa') {
@@ -156,22 +156,22 @@ export async function lookup(book, selected, stored, target = 'fa') {
     if (contextual) return contextual;
     const context = sentenceContext(book,selected,cached);
     const general = bookLanguage(book.language) === 'de' && glossary(original);
-    if (general) return {...entry(general,'واژه‌نامهٔ آفلاین',original),context};
-    if (context) return {original,context,label:'معنیِ جمله یا عبارت',missing:true,
-      message:'برای خود این واژه مدخل جداگانه‌ای ذخیره نشده است.'};
+    if (general) return {...entry(general,'Offline dictionary',original),context};
+    if (context) return {original,context,label:'In context',missing:true,
+      message:'No separate entry for this word.'};
   }
-  return {original, label:'ترجمه در دسترس نیست', missing:true,
-    message:'برای این انتخاب ترجمه‌ای ذخیره نشده است. می‌توانید ترجمهٔ شخصی وارد کنید.'};
+  return {original, label:'No translation yet', missing:true,
+    message:'You can add your own translation for this selection.'};
 }
 
-export async function pageTranslations(book, data) {
+export async function pageTranslations(book, data, target = 'en') {
   if (!data) return [];
   const {all} = await import('./storage.mjs');
   const [corrections, batches] = await Promise.all(['corrections','batches'].map(name => all(name, book.key)));
   const stored = {corrections: new Map(corrections.map(x => [x.id, x])), batches: new Map(batches.map(x => [x.id, x]))};
   return Promise.all(data.groups.map(async (group, g) => {
     const picked = await selection(data.groups, data.page, g, 0, 'paragraph', bookLanguage(book.language));
-    const result = await lookup(book, picked, stored);
+    const result = await lookup(book, picked, stored, target);
     return {...result, kind: group.kind, y: group.words[0][2], x: group.words[0][1]};
   }));
 }

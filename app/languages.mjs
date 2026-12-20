@@ -81,8 +81,8 @@ export function verticalJapaneseGroups(lines) {
   }));
 }
 
-export const targetNames = Object.freeze({en: 'English', de: 'Deutsch', ja: '日本語', ru: 'Русский', fa: 'فارسی'});
-export const targetLanguage = code => Object.hasOwn(targetNames, code) ? code : 'fa';
+export const targetNames = Object.freeze({en: 'English', de: 'Deutsch', ja: '日本語', ru: 'Русский', fa: 'Persian'});
+export const targetLanguage = code => Object.hasOwn(targetNames, code) ? code : 'en';
 
 // Unqualified IDs belong to the existing Persian data and backup format.
 export const translationId = (id, target = 'fa') => target === 'fa' ? id : target + ':' + id;

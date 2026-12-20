@@ -40,9 +40,9 @@ test('online translation sends only selected text and rejects invalid responses'
     return Response.json({responseStatus: 200, responseData: {translatedText: 'Good morning!'}});
   }), 'Good morning!');
   await assert.rejects(() => fetchTranslation('Buch', 'de', 'en', async () =>
-    Response.json({responseStatus: 400})), /ترجمه‌ای برنگرداند/);
-  await assert.rejects(() => fetchTranslation('Buch', 'de', 'de'), /یکسان/);
-  await assert.rejects(() => fetchTranslation('本'.repeat(200), 'ja'), /طولانی/);
+    Response.json({responseStatus: 400})), /No translation returned/);
+  await assert.rejects(() => fetchTranslation('Buch', 'de', 'de'), /are the same/);
+  await assert.rejects(() => fetchTranslation('本'.repeat(200), 'ja'), /too long/);
 });
 
 test('Persian legacy translations and corrections do not leak across targets', async () => {
@@ -66,7 +66,7 @@ test('vertical Japanese words are aligned top to bottom and use the Japanese API
   await assert.rejects(() => fetchTranslation('今日は晴れです。', 'ja-vertical', 'en', async url => {
     assert.equal(url.searchParams.get('langpair'), 'ja|en');
     return Response.json({responseStatus:200, responseData:{translatedText:'今日は晴れです。'}});
-  }), /ترجمه‌ای برنگرداند/);
+  }), /No translation returned/);
 });
 
 test('area OCR replaces only text inside the selected bubble', async () => {
@@ -118,7 +118,7 @@ test('comic OCR rejects illustration-sized boxes and isolated short noise', asyn
 
 test('wrong-script translation is rejected at fetch and when reading old cached records', async () => {
   await assert.rejects(() => fetchTranslation('yy','en','fa', async () =>
-    Response.json({responseStatus:200,responseData:{translatedText:'yy'}})), /ترجمه‌ای برنگرداند/);
+    Response.json({responseStatus:200,responseData:{translatedText:'yy'}})), /No translation returned/);
   const picked = await selection([{kind:'paragraph',words:[box('yy')]}],1,0,0,'word','en');
   const book = {language:'en-comic',instructions:{},starter:{},cells:{},references:{}};
   const stored = {corrections:new Map(),batches:new Map([[picked.batch,{result:{words:['yy'],sentences:['yy']}}]])};
@@ -149,4 +149,41 @@ test('tap hit-testing tolerates small gaps and never picks a distant word', asyn
   assert.equal(nearestWord(data,{...point,x:.43},'en-comic',7), undefined);
   const region = scanAround({...point,x:.99,y:.99},false);
   assert.ok(region.x + region.w <= 1 && region.y + region.h <= 1);
+});
+
+test('overlapping OCR boxes favor the precise word independent of layer order', async () => {
+  const {nearestWord} = await import('../app/hit-test.mjs');
+  const words = [['ART',.1,.1,.6,.35,68],['READ',.36,.25,.08,.05,95]];
+  const tap = {x:.4,y:.275,width:390,height:810};
+  for (const order of [words,words.slice().reverse()]) {
+    const hit = nearestWord({groups:[{words:order}]},tap,'en-comic',7);
+    assert.equal(order[hit.w][0],'READ');
+  }
+});
+
+test('reject taps between lines and scale tolerance with pinch zoom', async () => {
+  const {nearestWord} = await import('../app/hit-test.mjs');
+  const data = {groups:[{words:[['Text',.1,.2,.1,.01,95],['Next',.1,.22,.1,.01,95]]}]};
+  const tap = {x:.15,y:.215,width:400,height:1000};
+  assert.equal(nearestWord(data,tap,'en',7),undefined);
+  assert.deepEqual(nearestWord(data,{...tap,x:.21,y:.205},'en',7),{g:0,w:0});
+  assert.equal(nearestWord(data,{...tap,x:.21,y:.205,scale:3},'en',7),undefined);
+});
+
+test('both fragments of a Japanese word select the same token without bridging columns',async()=>{
+  const {nearestWord} = await import('../app/hit-test.mjs');
+  const data={groups:[{words:[['学校',.8,.7,.04,.05,95,[[.7,.1,.04,.05]]]]}]};
+  const hit=(x,y)=>nearestWord(data,{x,y,width:390,height:844},'ja-vertical',7);
+  assert.deepEqual(hit(.82,.72),{g:0,w:0});
+  assert.deepEqual(hit(.72,.12),{g:0,w:0});
+  assert.equal(hit(.77,.4),undefined);
+});
+
+test('fine selection skips punctuation and stops at speech bubble boundaries', async()=>{
+  const {adjacentWord} = await import('../app/hit-test.mjs');
+  const data={groups:[{words:[box('Hello'),box(','),box('world')]},{words:[box('Separate')]}]};
+  const selected={g:0,w:0,mode:'word'};
+  assert.deepEqual(adjacentWord(data,selected,'en',1),{g:0,w:2});
+  assert.equal(adjacentWord(data,{...selected,w:2},'en',1),undefined);
+  assert.equal(adjacentWord(data,{...selected,mode:'sentence'},'en',1),undefined);
 });

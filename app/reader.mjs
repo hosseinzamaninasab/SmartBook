@@ -1,6 +1,6 @@
 import {createSpeaker} from './speech.mjs';
 import {addLine} from './comic-lines.mjs';
-import {nearestWord, scanAround, selectableWord} from './hit-test.mjs';
+import {adjacentWord, nearestWord, scanAround, selectableWord} from './hit-test.mjs';
 import {mergeRegion} from './ocr-region.mjs';
 import {bookLanguage, bookOcr, targetLanguage, targetNames, translationId} from './languages.mjs';
 import {translateAndCache} from './online.mjs';
@@ -14,34 +14,34 @@ const $$ = query => [...document.querySelectorAll(query)];
 const set = (query, value) => { $(query).textContent = value; };
 const show = (query, value = true) => { $(query).hidden = !value; };
 const on = (query, event, handler) => $(query).addEventListener(event, handler);
-const number = new Intl.NumberFormat('fa-IR');
+const number = new Intl.NumberFormat('en-US');
 const scroll = $('#scroll'), sheet = $('#sheet'), layer = $('#layer'), layout = $('#layout');
 const compact = matchMedia('(max-width:920px)');
 const viewport = window.visualViewport;
 const panel = $('#panel');
 const state = {
   book: null, pdf: null, page: 1, data: null, row: null, annotations: [], selected: null,
-  answer: null, target: 'fa', mode: 'word', view: 'pdf', zoom: 1, fitPage: false, pageTicket: 0, paintTicket: 0, pickTicket: 0,
+  answer: null, target: 'en', mode: 'word', view: 'pdf', zoom: 1, fitPage: false, pageTicket: 0, paintTicket: 0, pickTicket: 0,
   openTicket: 0, flash: false, pending: null, drawing: null, installPrompt: null,
   allowOnline: false, translationRequest: null, rtlPages: false, ocr: null, prefetch: null, editing: null, toast: null, autoOcr: true, navigation: Promise.resolve()
 };
 const readNames = {
-  lemma: 'صورت پایه', article: 'حرف تعریف', plural: 'جمع', infinitive: 'مصدر',
-  principalForms: 'صورت‌های اصلی فعل', grammar: 'دستور زبان', prepositions: 'حرف اضافه',
-  cases: 'حالت دستوری', synonyms: 'مترادف', antonyms: 'متضاد', collocations: 'هم‌آیند',
-  idioms: 'اصطلاح', usage: 'کاربرد', example: 'مثال آلمانی', exampleFa: 'ترجمهٔ مثال', uncertain: 'نیاز به بررسی'
+  lemma: 'Base form', article: 'Article', plural: 'Plural', infinitive: 'Infinitive',
+  principalForms: 'Verb forms', grammar: 'Grammar', prepositions: 'Preposition',
+  cases: 'Case', synonyms: 'Synonyms', antonyms: 'Antonyms', collocations: 'Collocations',
+  idioms: 'Idiom', usage: 'Usage', example: 'Example', exampleFa: 'Example translation', uncertain: 'Needs review'
 };
 
 function errorText(error) {
-  if (error?.name === 'QuotaExceededError') return 'فضای مرورگر کافی نیست. از داده‌ها پشتیبان بگیرید و فضا آزاد کنید.';
-  if (error?.name === 'PasswordException') return 'این PDF رمز دارد. یک نسخهٔ بدون رمز وارد کنید.';
-  if (error?.name === 'InvalidPDFException') return 'مرورگر نتوانست این PDF را باز کند. سالم‌بودن فایل را بررسی کنید.';
-  if (error?.message === 'Secure context required') return 'برنامه را از نشانی HTTPS یا localhost باز کنید.';
-  if (error?.message === 'ZIP needs one SmartBook package') return 'ZIP باید یک فایل .smartbook داشته باشد.';
+  if (error?.name === 'QuotaExceededError') return 'Storage is full. Back up your books and free some space.';
+  if (error?.name === 'PasswordException') return 'This PDF is locked. Choose an unlocked copy.';
+  if (error?.name === 'InvalidPDFException') return 'Could not open this PDF. Check the file and try again.';
+  if (error?.message === 'Secure context required') return 'Open the app over HTTPS or localhost.';
+  if (error?.message === 'ZIP needs one SmartBook package') return 'Choose a ZIP containing one .smartbook file.';
   if (error?.message === 'Invalid ZIP' || error?.message === 'ZIP decompression unavailable') {
-    return 'ZIP باز نشد. در برنامهٔ Files آن را استخراج کنید و فایل .smartbook داخلش را انتخاب کنید.';
+    return 'Extract the ZIP and open the .smartbook file inside.';
   }
-  return 'عملیات کامل نشد. فایل را بررسی کنید یا دوباره تلاش کنید.';
+  return 'Check the file and try again.';
 }
 
 function toast(message, timeout = 6500) {
@@ -62,10 +62,11 @@ function resetSelection() {
   state.selected = state.answer = null;
   set('#term', '');
   set('#origin', '');
-  set('#meaning', 'برای دیدن معنی در بافت، روی واژه‌ای در صفحه بزنید.');
-  $('#meaning').lang = 'fa';
+  set('#meaning', 'Tap a word on the page to see its meaning here.');
+  $('#meaning').lang = 'en';
   $('#details').replaceChildren();
   show('#word-actions', false);
+  show('#adjust-word',false);
   show('#translate-online', false);
 }
 
@@ -131,7 +132,7 @@ async function paint() {
   const density = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(7_500_000 / (width * width * base.height / base.width)));
   const vp = pg.getViewport({scale: width / base.width * density});
   const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-label', 'تصویر اصلی صفحه');
+  canvas.setAttribute('aria-label', 'Original page');
   canvas.width = Math.ceil(vp.width);
   canvas.height = Math.ceil(vp.height);
   const drawing = state.drawing = pg.render({canvasContext: canvas.getContext('2d', {alpha: false}), viewport: vp});
@@ -200,13 +201,13 @@ function setData(row) {
   const stale = state.book && legacyComicOcr(state.book, data);
   state.data = stale ? null : data;
   const words = state.data?.groups.reduce((sum, group) => sum + group.words.length, 0) || 0;
-  set('#ocr-status', stale ? 'برای استفاده از تشخیص جدید کمیک، صفحه را دوباره اسکن کنید.'
-    : words ? number.format(words) + ' واژهٔ قابل انتخاب' : 'متن این صفحه هنوز آماده نشده است.');
-  set('#process', words ? 'تشخیص دوبارهٔ متن' : 'تشخیص متن');
+  set('#ocr-status', stale ? 'Scan this page again to update comic recognition.'
+    : words ? number.format(words) + ' selectable words' : 'Text is not ready yet.');
+  set('#process', words ? 'Rescan page' : 'Scan page');
   show('#comic-ocr', state.book?.language === 'en');
   show('#restore', row?.active === 'ocr' && Boolean(row?.prepared));
   boxes();
-  void renderPersian().catch(error => toast(errorText(error)));
+  void renderPageTranslation().catch(error => toast(errorText(error)));
 }
 
 function stopOcr() {
@@ -218,7 +219,7 @@ function stopOcr() {
 }
 
 function progress(book) {
-  set('#book-progress', number.format(book.progress?.visited?.length || 0) + ' از ' + number.format(book.pages) + ' صفحه دیده شده');
+  set('#book-progress', number.format(book.progress?.visited?.length || 0) + ' of ' + number.format(book.pages) + ' pages read');
 }
 
 async function go(n) {
@@ -231,14 +232,15 @@ async function go(n) {
   }
   const ticket = ++state.pageTicket;
   stopOcr();
+  lastTap = null;
   clearDrawing();
   state.page = n;
   state.data = state.row = null;
   resetSelection();
   if (compact.matches) closePanel();
   sheet.style.visibility = 'hidden';
-  set('#ocr-status', 'در حال باز کردن صفحه…');
-  set('#process', 'تشخیص متن');
+  set('#ocr-status', 'Opening page…');
+  set('#process', 'Scan page');
   show('#restore', false);
   layer.replaceChildren();
   layer.dataset.page = '';
@@ -251,12 +253,13 @@ async function go(n) {
     paint(),
     get('pages', [book.key, n]).then(async row => {
       if (ticket !== state.pageTicket) return;
-      if (!row) {
+      if (!row || (row.active === 'ocr' && row.ocr?.method === 'pdf-text')) {
         const pg = await pdf.getPage(n);
         const data = await nativeText(pg, bookOcr(book.language)).catch(() => null);
         if (ticket !== state.pageTicket) return;
-        if (data) row = await change('pages', [book.key, n], current => current ||
-          {key: [book.key, n], id: n, book: book.key, active: 'ocr', ocr: data});
+        if (data) row = await change('pages', [book.key, n], current =>
+          current && (current.active !== 'ocr' || current.ocr?.method !== 'pdf-text') ? current :
+          {...current, key: [book.key, n], id: n, book: book.key, active: 'ocr', ocr: data});
       }
       if (ticket !== state.pageTicket) return;
       setData(row);
@@ -299,8 +302,8 @@ async function recognize(n, background = false, force = false, region, ocrOverri
   const job = state.ocr = {n, tapPoint};
   const active = () => state.ocr === job && state.book?.key === book.key;
   if (!background) {
-    set('#ocr-status', 'تشخیص متن در حال اجراست…');
-    set('#process', 'لغو تشخیص متن');
+    set('#ocr-status', 'Scanning page…');
+    set('#process', 'Cancel scan');
   }
   try {
     const pg = await pdf.getPage(n);
@@ -310,18 +313,18 @@ async function recognize(n, background = false, force = false, region, ocrOverri
     let data = text;
     if (!data) {
       job.job = ocrJob(pg, value => {
-        if (active() && !background) set('#ocr-status', 'تشخیص متن · ' + number.format(Math.round(value * 100)) + '٪');
+        if (active() && !background) set('#ocr-status', 'Scanning · ' + number.format(Math.round(value * 100)) + '%');
       }, ocrOverride || bookOcr(book.language), region);
       data = await job.job.promise;
     }
     if (!active()) return;
     if (!data.groups.length) {
-      if (!background) set('#ocr-status', 'متن قابل‌اعتماد پیدا نشد. برای اسکن دقیق‌تر دور نوشته کادر بکشید.');
-      if (region) toast('کنار این نقطه متن قابل‌خواندن پیدا نشد. دور نوشته کادر بکشید.');
+      if (!background) set('#ocr-status', 'No reliable text found. Draw a box around the text.');
+      if (region) toast('No text found here. Try scanning a smaller region.');
       return;
     }
     if (tapPoint && !nearestWord(data, tapPoint, book.language, 14)) {
-      toast('روی نوشته بزنید یا با ابزار تشخیص ناحیه دور آن کادر بکشید.');
+      toast('Tap closer to the text or draw a box around it.');
       setData(state.row);
       return;
     }
@@ -342,7 +345,7 @@ async function recognize(n, background = false, force = false, region, ocrOverri
     if (active() && n === state.page && row) {
       resetSelection();
       setData(row);
-      if (tapPoint && !hit) toast('روی نوشته بزنید یا با ابزار تشخیص ناحیه دور آن کادر بکشید.');
+      if (tapPoint && !hit) toast('Tap closer to the text or draw a box around it.');
       else if (region) {
         job.tapPoint = null;
         toast('');
@@ -352,13 +355,13 @@ async function recognize(n, background = false, force = false, region, ocrOverri
     }
   } catch (error) {
     if (active() && !background && error?.name !== 'AbortError') {
-      set('#ocr-status', 'تشخیص متن کامل نشد. دوباره تلاش کنید یا دادهٔ OCR آماده را وارد کنید.');
-      if (region) toast('تشخیص متن ناحیه کامل نشد. دوباره تلاش کنید.');
+      set('#ocr-status', 'Scan failed. Try again or import prepared OCR.');
+      if (region) toast('Could not scan this area. Try again.');
     }
   } finally {
     if (active()) {
       state.ocr = null;
-      if (!background) set('#process', state.data ? 'تشخیص دوبارهٔ متن' : 'تشخیص متن');
+      if (!background) set('#process', state.data ? 'Rescan page' : 'Scan page');
     }
   }
 }
@@ -414,9 +417,9 @@ function supportsOnline(mode, book) {
 function verticalOcrIssue(selected, book) {
   if (book.language !== 'ja-vertical') return '';
   const group = state.data?.groups[selected.g];
-  if (!group?.verticalJoined) return 'برای اتصال واژه‌ها و جمله‌های بین ستون‌ها، متن صفحه یا حباب را دوباره تشخیص دهید.';
+  if (!group?.verticalJoined) return 'Rescan the page or bubble to join text across columns.';
   if (selected.mode === 'word' && group.words[selected.w][5] < 55) {
-    return 'خوانش این واژه نامطمئن است. کل حباب را دوباره اسکن کنید یا جمله را انتخاب کنید.';
+    return 'Uncertain word. Try selecting the sentence or scanning the whole bubble.';
   }
   return '';
 }
@@ -424,15 +427,15 @@ function verticalOcrIssue(selected, book) {
 function renderAnswer(result) {
   set('#term', result.source || result.original);
   $('#term').lang = bookLanguage(state.book.language);
-  set('#origin', result.label + (state.data.groups[state.selected.g].words[state.selected.w][5] < 75 ? ' · OCR نیاز به بررسی دارد' : ''));
+  set('#origin', result.label + (state.data.groups[state.selected.g].words[state.selected.w][5] < 75 ? ' · Check OCR' : ''));
   const issue = verticalOcrIssue(state.selected, state.book);
   set('#meaning', result.meaning || issue || result.message);
-  $('#meaning').lang = result.meaning ? state.target : 'fa';
+  $('#meaning').lang = result.meaning ? state.target : 'en';
   show('#translate-online', false);
   const details = $('#details');
   details.replaceChildren();
   for (const [field, label] of Object.entries(readNames)) {
-    const value = Array.isArray(result[field]) ? result[field].join('، ') : result[field];
+    const value = Array.isArray(result[field]) ? result[field].join(', ') : result[field];
     if (!value || typeof value !== 'string') continue;
     const dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = label;
@@ -444,7 +447,7 @@ function renderAnswer(result) {
     const dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = result.context.label;
     dd.textContent = result.context.meaning;
-    dd.dir = 'rtl';
+    dd.dir = 'auto';
     details.append(dt,dd);
   }
 }
@@ -454,7 +457,7 @@ async function pick(g, w, reveal = true, autoTranslate = reveal) {
   clearTimeout(pendingScan);
   if (state.ocr?.tapPoint) {
     stopOcr();
-    set('#process', 'تشخیص دوبارهٔ متن');
+    set('#process', 'Rescan page');
     toast('');
   }
   state.translationRequest?.abort();
@@ -463,6 +466,7 @@ async function pick(g, w, reveal = true, autoTranslate = reveal) {
   state.answer = null;
   state.selected = null;
   show('#word-actions', false);
+  show('#adjust-word',false);
   if (reveal) openPanel();
   show('#translate-online', false);
   const selected = await selection(data.groups, page, g, w, mode, bookLanguage(book.language));
@@ -473,6 +477,11 @@ async function pick(g, w, reveal = true, autoTranslate = reveal) {
   if (ticket !== state.pickTicket) return;
   state.answer = answer;
   renderAnswer(answer);
+  const previous = adjacentWord(data,selected,book.language,-1);
+  const next = adjacentWord(data,selected,book.language,1);
+  $('#word-back').disabled = !previous;
+  $('#word-forward').disabled = !next;
+  show('#adjust-word',Boolean(previous || next));
   show('#word-actions');
   show('#speak');
   personalButtons();
@@ -485,7 +494,7 @@ async function pick(g, w, reveal = true, autoTranslate = reveal) {
 
 function personalButtons() {
   const item = state.annotations.find(x => x.id === state.selected?.id && !x.deleted);
-  set('#save-word', item?.saved ? 'برداشتن از واژگان' : 'ذخیرهٔ واژه');
+  set('#save-word', item?.saved ? 'Unsave word' : 'Save word');
   $('#difficult').checked = Boolean(item?.difficult);
   press('[data-color]', 'color', item?.color || '');
 }
@@ -514,23 +523,25 @@ function renderView() {
   $('#pages').dataset.mobileFa = 'false';
   const button = $('#mobile-switch');
   button.hidden = state.view !== 'both';
-  button.textContent = 'ترجمه';
+  button.textContent = 'Translation';
   if (state.view !== 'fa') void paint().catch(error => toast(errorText(error)));
-  void renderPersian().catch(error => toast(errorText(error)));
+  void renderPageTranslation().catch(error => toast(errorText(error)));
 }
 
-async function renderPersian() {
+async function renderPageTranslation() {
   if (state.view === 'pdf' || !state.book) return;
   const {book, data, page, view} = state;
   const target = $('#page-fa');
-  const results = await pageTranslations(book, data);
+  const language = state.target;
+  const results = await pageTranslations(book, data, language);
+  if (state.target !== language) return;
   if (state.page !== page || state.book.key !== book.key || state.data !== data || state.view !== view) return;
   const title = document.createElement('h2');
-  title.textContent = 'ترجمهٔ صفحهٔ ' + number.format(page);
+  title.textContent = 'Translation for page ' + number.format(page);
   target.replaceChildren(title);
   if (!results.some(result => result.meaning)) {
     const note = document.createElement('p');
-    note.textContent = 'برای این صفحه ترجمهٔ قابل نمایش آماده نشده است.';
+    note.textContent = 'No saved translations for this page yet.';
     target.append(note);
     return;
   }
@@ -547,13 +558,15 @@ async function renderPersian() {
         lastY = result.y;
       }
       const cell = row.insertCell();
-      cell.textContent = result.meaning || 'ترجمه موجود نیست';
+      cell.dir = 'auto';
+      cell.textContent = result.meaning || 'Translation unavailable';
       if (!result.meaning) cell.className = 'missing';
       continue;
     }
     table = undefined;
     const item = document.createElement(result.kind === 'heading' ? 'h3' : 'p');
-    item.textContent = result.meaning || 'ترجمهٔ این بخش موجود نیست.';
+    item.dir = 'auto';
+    item.textContent = result.meaning || 'No translation for this section.';
     if (!result.meaning) item.className = 'missing';
     target.append(item);
   }
@@ -579,9 +592,9 @@ function button(label, action) {
 async function storageInfo() {
   const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
   const persistent = await navigator.storage?.persisted?.().catch(() => false);
-  const size = value => number.format(Math.round(value / 2 ** 20)) + ' مگابایت';
-  set('#storage-info', (estimate?.quota ? 'مصرف مرورگر ' + size(estimate.usage || 0) + ' از حدود ' + size(estimate.quota) + '. ' : '') +
-    (persistent ? 'ذخیره‌سازی پایدار فعال است.' : 'برای جابه‌جایی دستگاه یا بازیابی، پشتیبان بگیرید.'));
+  const size = value => number.format(Math.round(value / 2 ** 20)) + ' MB';
+  set('#storage-info', (estimate?.quota ? 'Storage used ' + size(estimate.usage || 0) + ' of about ' + size(estimate.quota) + '. ' : '') +
+    (persistent ? 'Persistent storage enabled.' : 'Back up your library before switching devices.'));
   $('#persist').disabled = !navigator.storage?.persist || Boolean(persistent);
 }
 
@@ -598,12 +611,12 @@ async function library() {
     title.textContent = book.title;
     const info = document.createElement('p');
     info.className = 'muted';
-    info.textContent = number.format(book.size / 2 ** 20) + ' مگابایت · صفحهٔ ' + number.format(book.progress?.page || book.start);
-    li.append(title, info, button('باز کردن', () => handle(async () => {
+    info.textContent = number.format(book.size / 2 ** 20) + ' MB · Page ' + number.format(book.progress?.page || book.start);
+    li.append(title, info, button('Open', () => handle(async () => {
       closeDialog($('#library'));
       await openBook(book.key);
-    })), button('حذف محلی', () => handle(async () => {
-      if (!confirm('کتاب و داده‌های مطالعهٔ همین کتاب از این مرورگر حذف شوند؟ برای بازیابی به نسخهٔ پشتیبان نیاز دارید.')) return;
+    })), button('Delete from device', () => handle(async () => {
+      if (!confirm('Delete this book and its study data from this browser? You will need a backup to restore them.')) return;
       if (state.book?.key === book.key) {
         ++state.openTicket;
         ++state.pageTicket;
@@ -631,7 +644,7 @@ function contents() {
   const list = $('#chapters');
   list.replaceChildren();
   const toc = state.book.toc;
-  const items = toc.length ? toc : [[1, 'صفحهٔ نخست']];
+  const items = toc.length ? toc : [[1, 'First page']];
   for (const [page,title] of items) {
     const li = document.createElement('li');
     const jump = button(title + ' · ' + number.format(page), () => handle(async () => {
@@ -657,13 +670,13 @@ function renderVocabulary() {
   const list = $('#vocab-list');
   list.replaceChildren();
   const items = vocabularyRows();
-  set('#review-count',number.format(items.length)+' مورد · '+state.book.title);
-  set('#flash',state.flash ? 'نمایش همهٔ معنی‌ها' : 'پنهان کردن معنی‌ها');
+  set('#review-count',number.format(items.length)+(items.length===1?' item · ':' items · ')+state.book.title);
+  set('#flash',state.flash ? 'Show all meanings' : 'Hide meanings');
   if (!items.length) {
     const li = document.createElement('li');
     li.className = 'empty-review';
-    li.textContent = state.annotations.some(item=>!item.deleted) ? 'موردی پیدا نشد. جست‌وجو یا فیلتر را تغییر بدهید.' :
-      'روی واژه‌ای در کتاب بزنید و آن را ذخیره کنید تا اینجا مرورش کنید.';
+    li.textContent = state.annotations.some(item=>!item.deleted) ? 'No matches. Try another word or filter.' :
+      'Save a word while reading to review it here.';
     list.append(li);
   }
   for (const item of items) {
@@ -671,16 +684,16 @@ function renderVocabulary() {
     const header = document.createElement('div'), details = document.createElement('div');
     header.className = 'term-line';
     term.dir = 'auto';
-    term.textContent = item.source || 'یادداشت';
+    term.textContent = item.source || 'Note';
     header.append(term);
     if (item.difficult) {
       const badge = document.createElement('small');
-      badge.textContent = 'دشوار';
+      badge.textContent = 'Difficult';
       header.append(badge);
     }
     if (item.source) {
-      const listen = button('تلفظ', () => speaker.play(item.source,state.book.language,message=>set('#review-speech',message)));
-      listen.setAttribute('aria-label','تلفظ '+item.source);
+      const listen = button('Listen', () => speaker.play(item.source,state.book.language,message=>set('#review-speech',message)));
+      listen.setAttribute('aria-label','Listen '+item.source);
       header.append(listen);
     }
     details.className = 'review-details';
@@ -694,11 +707,11 @@ function renderVocabulary() {
     }
     details.hidden = state.flash;
     li.append(header, details);
-    if (state.flash) li.append(button('نمایش معنی', e => {
+    if (state.flash) li.append(button('Show meaning', e => {
       details.hidden = !details.hidden;
-      e.currentTarget.textContent = details.hidden ? 'نمایش معنی' : 'پنهان‌کردن معنی';
+      e.currentTarget.textContent = details.hidden ? 'Show meaning' : 'Hide meaning';
     }));
-    li.append(button('صفحهٔ ' + number.format(item.page), () => handle(async () => {
+    li.append(button('Page ' + number.format(item.page), () => handle(async () => {
       closeDialog($('#vocabulary'));
       await go(item.page);
       const group = state.data?.groups?.[item.group];
@@ -709,7 +722,7 @@ function renderVocabulary() {
         await pick(item.group, item.indices[0], true, false);
       }
     })));
-    if (item.saved) li.append(button('حذف از فهرست', () => handle(async () => {
+    if (item.saved) li.append(button('Remove from list', () => handle(async () => {
       const row = await change('learning', [state.book.key, item.id], old => old ? {...old, saved: false,
         updated: Date.now(), deleted: !old.note && !old.color && !old.difficult} : null);
       state.annotations = state.annotations.filter(x => x.id !== item.id);
@@ -740,7 +753,7 @@ function csvExport() {
   };
   const lines = vocabularyRows().filter(row => row.saved)
     .map(row => [row.source, row.meaning, row.context, row.page, row.note].map(quote).join(','));
-  if (!lines.length) return toast('واژهٔ ذخیره‌شده‌ای برای صدور وجود ندارد.');
+  if (!lines.length) return toast('No saved words to export.');
   download(new Blob([lines.join('\r\n')+'\r\n'], {type: 'text/csv;charset=utf-8'}), 'Book-Worm-Anki.csv');
 }
 
@@ -748,8 +761,8 @@ function edit(note) {
   if (!state.selected || !state.answer) return;
   const {selected, answer, book, target} = state;
   state.editing = {selected, answer, book, note, target};
-  set('#editor-title', note ? 'یادداشت شخصی' : 'اصلاح ترجمه');
-  set('#edit-label', note ? 'یادداشت' : 'ترجمه · ' + targetNames[target]);
+  set('#editor-title', note ? 'Personal note' : 'Edit translation');
+  set('#edit-label', note ? 'Note' : 'Translation · ' + targetNames[target]);
   show('#source-label', !note);
   $('#source').value = answer.source || answer.original;
   const item = state.annotations.find(x => x.id === selected.id && !x.deleted);
@@ -769,12 +782,12 @@ let pendingPdf;
 function importFile(file, language, destination) {
   if (!file || state.pending) return;
   const task = state.pending = (async () => {
-    toast('در حال بررسی و وارد کردن فایل در همین دستگاه…', 0);
+    toast('Importing on this device…', 0);
     const id = await importData(file, state.book, openPdf, language);
     if (destination) await change('books', id, book => ({...book, translationTarget:targetLanguage(destination)}));
     closeDialog($('#library'));
     await openBook(id);
-    toast('فایل وارد شد.');
+    toast('Import complete.');
   })();
   void task.catch(error => toast(errorText(error))).finally(() => { state.pending = null; });
 }
@@ -788,10 +801,16 @@ on('#import-file','change', e => {
     return;
   }
   pendingPdf = file;
-  $('#source-language').value = 'de';
+  $('#source-language').value = 'en';
   $('#import-target').value = state.defaultTarget;
+  languageHint();
   dialog('#import-language');
 });
+function languageHint() {
+  $('#language-hint').hidden = bookLanguage($('#source-language').value) !== $('#import-target').value;
+}
+on('#source-language','change',languageHint);
+on('#import-target','change',languageHint);
 on('#import-language','close', () => { pendingPdf = undefined; });
 on('#import-language form','submit', e => {
   e.preventDefault();
@@ -828,6 +847,7 @@ function finishTranslationSetup(enabled) {
   closeDialog($('#translation-setup'));
   void handle(async () => {
     await saveTranslationPreference(target, enabled);
+    await renderPageTranslation();
     if (selected) await pick(selected.g, selected.w, false);
   });
 }
@@ -846,14 +866,14 @@ async function translateSelection() {
       verticalOcrIssue(selected, book) || target === bookLanguage(book.language) ||
       !supportsOnline(selected.requestedMode, book) || !/\p{L}/u.test(selected.original)) return;
   if (!navigator.onLine) {
-    set('#meaning', 'برای ترجمهٔ تازه، اینترنت را وصل کنید.');
+    set('#meaning', 'Connect to the internet for new translations.');
     show('#translate-online');
     return;
   }
   state.translationRequest?.abort();
   const request = state.translationRequest = new AbortController();
   show('#translate-online', false);
-  set('#meaning', 'در حال ترجمه…');
+  set('#meaning', 'Translating…');
   try {
     const answer = await translateAndCache(book, selected, target, request.signal);
     if (request.signal.aborted || pickTicket !== state.pickTicket) return;
@@ -881,13 +901,19 @@ for (const [selector, include] of [['#export', true], ['#export-data', false]]) 
 on('#persist','click', () => handle(async () => {
   const granted = await navigator.storage.persist();
   await storageInfo();
-  toast(granted ? 'مرورگر ذخیره‌سازی پایدار را فعال کرد.' : 'مرورگر درخواست را نپذیرفت. پشتیبان را در دستگاه نگه دارید.');
+  toast(granted ? 'Persistent storage enabled.' : 'Storage request declined. Keep a backup on your device.');
 }));
 on('#prev','click', () => handle(() => go(state.page - 1)));
 on('#next','click', () => handle(() => go(state.page + 1)));
 on('#page','change', e => handle(() => go(Number(e.target.value))));
 on('#page','keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 on('#contents','click', () => { closeDialog($('#preferences')); contents(); });
+for (const [selector,step] of [['#word-back',-1],['#word-forward',1]]) {
+  on(selector,'click', () => {
+    const move = adjacentWord(state.data,state.selected,state.book?.language,step);
+    if (move) void handle(() => pick(move.g,move.w));
+  });
+}
 on('#dismiss','click', () => { closePanel(); $('#open-panel').focus({preventScroll:true}); });
 on('#open-panel','click', () => {
   if (!$('#ocr-selection').hidden) {
@@ -912,7 +938,7 @@ on('#fit-page','click', () => {
 function focusReader(enabled) {
   document.documentElement.classList.toggle('reader-only', enabled);
   $('#focus-reader').setAttribute('aria-pressed', String(enabled));
-  $('#full').setAttribute('aria-label', enabled ? 'خروج از نمای مطالعه' : 'تمام‌صفحه');
+  $('#full').setAttribute('aria-label', enabled ? 'Exit focus mode' : 'Full screen');
   if (enabled) closePanel();
   handle(paint);
 }
@@ -935,6 +961,7 @@ on('#process','click', () => {
     setData(state.row);
   } else void recognize(state.page, false, true);
 });
+const panelIcon = $('#open-panel svg');
 const regionLayer = $('#ocr-selection');
 const regionOutline = $('#ocr-outline');
 let regionStart;
@@ -943,8 +970,8 @@ function endRegionSelection() {
   regionOutline.hidden = true;
   regionStart = null;
   scroll.classList.remove('selecting-ocr');
-  set('#open-panel', '▧');
-  $('#open-panel').setAttribute('aria-label', 'پنل مطالعه');
+  $('#open-panel').replaceChildren(panelIcon);
+  $('#open-panel').setAttribute('aria-label', 'Study panel');
 }
 function regionPoint(event) {
   const rect = regionLayer.getBoundingClientRect();
@@ -962,12 +989,12 @@ on('#select-ocr','click', () => {
   state.view = 'pdf';
   renderView();
   closePanel();
-  toast('روی صفحه بکشید تا یک حباب یا ناحیه را مشخص کنید.');
+  toast('Drag around the text or speech bubble.');
   regionOutline.hidden = true;
   regionLayer.hidden = false;
   scroll.classList.add('selecting-ocr');
   set('#open-panel', '×');
-  $('#open-panel').setAttribute('aria-label', 'لغو انتخاب ناحیه');
+  $('#open-panel').setAttribute('aria-label', 'Cancel selection');
 });
 on('#ocr-selection','pointerdown', e => {
   if (!e.isPrimary || e.button !== 0) return;
@@ -994,7 +1021,7 @@ on('#ocr-selection','pointerup', e => {
   }
   suppressClick = performance.now() + 450;
   endRegionSelection();
-  toast('در حال تشخیص متن ناحیه…');
+  toast('Scanning selection…');
   void recognize(state.page, false, true, region);
 });
 on('#restore','click', () => handle(async () => {
@@ -1008,27 +1035,31 @@ on('#restore','click', () => handle(async () => {
 on('#sheet','click', e => {
   if (!state.book || !regionLayer.hidden || (e.detail && performance.now() < suppressClick)) return;
   const direct = e.target.closest('.hit');
-  if (direct) {
+  clearTimeout(pendingScan);
+  if (direct && !e.detail) {
     void handle(() => pick(Number(direct.dataset.g), Number(direct.dataset.i)));
     return;
   }
   if (!e.detail || Number(sheet.dataset.page) !== state.page) return;
   const rect = sheet.getBoundingClientRect();
-  const point = {x:(e.clientX-rect.left)/rect.width, y:(e.clientY-rect.top)/rect.height,
-    width:rect.width, height:rect.height};
+  // Safari can retarget a touch to an adjacent button. Prefer the actual finger position.
+  const finger = lastTap && performance.now()-lastTap.t < 400 &&
+    Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y) < 24 ? lastTap : null;
+  const point = {x:((finger?.x ?? e.clientX)-rect.left)/rect.width,
+    y:((finger?.y ?? e.clientY)-rect.top)/rect.height,
+    width:rect.width, height:rect.height, scale:viewport?.scale || 1};
   const nearby = nearestWord(state.data, point, state.book.language, 7);
   if (nearby) {
     void handle(() => pick(nearby.g, nearby.w));
     return;
   }
   const ticket = state.pageTicket;
-  clearTimeout(pendingScan);
   // Leave room for the second tap of the reader's zoom gesture.
   pendingScan = setTimeout(() => {
     if (state.pageTicket !== ticket || !regionLayer.hidden || performance.now() < suppressClick) return;
     resetSelection();
     decorateBoxes();
-    toast('در حال خواندن متن نزدیک لمس…');
+    toast('Reading text near your tap…');
     const vertical = state.book.language === 'ja-vertical';
     void recognize(state.page, false, true, scanAround(point, vertical), undefined, point);
   }, 300);
@@ -1045,10 +1076,10 @@ for (const btn of $$('button[data-view]')) btn.addEventListener('click', () => {
 });
 on('#mobile-switch','click', e => {
   const pages = $('#pages');
-  const showPersian = pages.dataset.mobileFa !== 'true';
-  pages.dataset.mobileFa = String(showPersian);
-  e.currentTarget.textContent = showPersian ? 'PDF' : 'ترجمه';
-  if (!showPersian) void paint().catch(error => toast(errorText(error)));
+  const showTranslation = pages.dataset.mobileFa !== 'true';
+  pages.dataset.mobileFa = String(showTranslation);
+  e.currentTarget.textContent = showTranslation ? 'PDF' : 'Translation';
+  if (!showTranslation) void paint().catch(error => toast(errorText(error)));
 });
 const speaker = createSpeaker(window);
 on('#speak','click', () => {
@@ -1083,7 +1114,7 @@ on('#editor form','submit', e => {
     closeDialog($('#editor'));
     if (!note && state.book?.key === book.key && state.selected?.id === selected.id) {
       await pick(selected.g, selected.w, false);
-      void renderPersian().catch(error => toast(errorText(error)));
+      void renderPageTranslation().catch(error => toast(errorText(error)));
     }
   });
 });
@@ -1133,7 +1164,7 @@ on('#settings','click', () => {
 });
 on('#theme','click', () => handle(async () => {
   const dark = document.documentElement.classList.toggle('dark');
-  set('#theme', dark ? 'پوستهٔ روشن' : 'پوستهٔ تیره');
+  set('#theme', dark ? 'Light mode' : 'Dark mode');
   await put('prefs', {key: 'dark', value: dark});
 }));
 on('#auto-ocr','change', e => handle(async () => {
@@ -1151,10 +1182,10 @@ on('#install','click', () => handle(async () => {
   state.installPrompt = null;
   await prompt.prompt();
   const result = await prompt.userChoice;
-  if (result.outcome === 'accepted') set('#install-state', 'درخواست نصب پذیرفته شد.');
+  if (result.outcome === 'accepted') set('#install-state', 'Installation requested.');
 }));
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.installPrompt = e; });
-window.addEventListener('appinstalled', () => set('#install-state', 'برنامه نصب شد.'));
+window.addEventListener('appinstalled', () => set('#install-state', 'App installed.'));
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#ocr-selection').hidden) {
     endRegionSelection();
@@ -1172,7 +1203,8 @@ window.addEventListener('keydown', e => {
 
 let touch, lastTap, pendingScan, suppressClick = 0;
 on('#scroll','pointerdown', e => {
-  if (e.pointerType !== 'touch') return;
+  clearTimeout(pendingScan);
+  if (e.pointerType !== 'touch') { lastTap = null; return; }
   if (touch) { touch.multi = true; return; }
   touch = {id:e.pointerId,x:e.clientX,y:e.clientY,multi:false};
 });
@@ -1215,7 +1247,7 @@ else window.addEventListener('resize', repaint);
 
 function connection() {
   $('#connection').classList.toggle('online', navigator.onLine);
-  set('#connection span', navigator.onLine ? 'آنلاین' : 'آفلاین');
+  set('#connection span', navigator.onLine ? 'Online' : 'Offline');
 }
 window.addEventListener('online',connection);
 window.addEventListener('offline',connection);
@@ -1226,7 +1258,7 @@ viewport?.addEventListener('scroll',syncTranslationViewport);
 
 async function serviceWorker() {
   if (!navigator.serviceWorker || !isSecureContext) {
-    set('#install-state', 'برای نصب و استفادهٔ آفلاین، برنامه را از HTTPS یا localhost باز کنید.');
+    set('#install-state', 'Open the app over HTTPS or localhost for offline access.');
     return;
   }
   let reload = false;
@@ -1237,7 +1269,7 @@ async function serviceWorker() {
   waiting();
   on('#apply-update','click', async () => {
     if (state.pending || $('#editor').open) {
-      toast('ابتدا وارد کردن فایل یا ویرایش را تمام کنید.');
+      toast('Finish importing or editing first.');
       return;
     }
     await state.navigation.catch(() => {});
@@ -1245,23 +1277,21 @@ async function serviceWorker() {
     registration.waiting?.postMessage({type:'ACTIVATE'});
   });
   await navigator.serviceWorker.ready;
-  set('#install-state', 'فایل‌های برنامه برای استفادهٔ آفلاین آماده‌اند.');
+  set('#install-state', 'Ready for offline reading.');
 }
 
 show('#review', false);
-void serviceWorker().catch(() => set('#install-state', 'آماده‌سازی آفلاین کامل نشد. یک‌بار برنامه را آنلاین بازخوانی کنید.'));
+void serviceWorker().catch(() => set('#install-state', 'Offline setup failed. Reload while online.'));
 await handle(async () => {
   const [active, dark, ocr, books, target, tapTranslation, direction] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books'), get('prefs','translationTarget'), get('prefs','tapTranslation'), get('prefs','rtlPages')]);
   $('#online-permission').checked = state.allowOnline = tapTranslation?.value?.enabled === true;
   readingDirection(direction?.value === true);
-  const locale = navigator.language.split('-')[0];
-  state.defaultTarget = state.target = targetLanguage(tapTranslation?.value?.target ?? target?.value ??
-    (Object.hasOwn(targetNames,locale) ? locale : 'en'));
+  state.defaultTarget = state.target = targetLanguage(tapTranslation?.value?.target ?? target?.value ?? 'en');
   state.autoOcr = ocr?.value ?? true;
   $('#auto-ocr').checked = state.autoOcr;
   const theme = dark?.value ?? matchMedia('(prefers-color-scheme:dark)').matches;
   document.documentElement.classList.toggle('dark', theme);
-  set('#theme', theme ? 'پوستهٔ روشن' : 'پوستهٔ تیره');
+  set('#theme', theme ? 'Light mode' : 'Dark mode');
   const book = books.find(row => row.key === active?.value) || books.sort((a,b) => b.updated-a.updated)[0];
   if (book) await openBook(book.key);
   if (!tapTranslation) showTranslationSetup();

@@ -51,6 +51,7 @@ export async function nativeText(pg, language = 'de') {
   if (language === 'ja-vertical' || language === 'en-comic') return null;
   const vp = pg.getViewport({scale: 1});
   const content = await pg.getTextContent();
+  const measure = document.createElement('canvas').getContext('2d');
   const groups = [];
   let words = [];
   let currentY, previousHeight;
@@ -72,17 +73,26 @@ export async function nativeText(pg, language = 'de') {
     currentY = y;
     previousHeight = size / vp.height;
     const tokens = [];
-    for (const match of item.str.matchAll(/\S+/gu)) {
-      const x = Math.max(0, (left + width * match.index / item.str.length) / vp.width);
-      const w = Math.min(1 - x, width * match[0].length / item.str.length / vp.width);
+    // Match PDF.js font metrics, then scale advances to the exact PDF run width.
+    const style = content.styles[item.fontName];
+    measure.font = '100px ' + (style?.fontFamily || 'sans-serif');
+    const runs = item.str.match(/\s+|\S+/gu).map(text => ({text, advance:measure.measureText(text).width || text.length}));
+    const total = runs.reduce((n,run)=>n+run.advance,0);
+    let cursor = 0;
+    for (const {text,advance} of runs) {
+      const start = cursor;
+      cursor += advance;
+      if (!text.trim()) continue;
+      const x = Math.max(0, (left + width * start / total) / vp.width);
+      const w = Math.min(1 - x, width * advance / total / vp.width);
       const h = Math.min(1 - y, size / vp.height);
-      if (w > 0 && h > 0) tokens.push([match[0], x, y, w, h, 85]);
+      if (w > 0 && h > 0) tokens.push([text, x, y, w, h, 85]);
     }
     words.push(...(language === 'ja' ? japaneseWords(tokens) : tokens));
     if (language === 'de' && item.hasEOL) flush();
   }
   flush();
-  return groups.length ? {page: pg.pageNumber, method: 'pdf-text', groups} : null;
+  return groups.length ? {page: pg.pageNumber, method: 'pdf-text-v2', groups} : null;
 }
 
 let engineScript;

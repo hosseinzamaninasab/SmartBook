@@ -15,10 +15,10 @@ test('speech starts synchronously without a voice list and uses updated local vo
   player.play('学校','ja-vertical',s=>calls.push(s));
   assert.equal(current.voice,voices[0]);
   current.onend();
-  assert.deepEqual(calls,['در حال پخش…','','در حال پخش…','']);
+  assert.deepEqual(calls,['Playing…','','Playing…','']);
 });
 test('prefer a matching installed voice and handle missing speech support',()=>{
   const de={lang:'de_AT',localService:true};
   assert.equal(selectVoice([{lang:'de-DE',localService:false},de],'de'),de);
-  createSpeaker({}).play('a','en',message=>assert.match(message,/در دسترس نیست/));
+  createSpeaker({}).play('a','en',message=>assert.match(message,/unavailable/));
 });

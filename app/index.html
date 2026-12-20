@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,173 +16,193 @@
 <body>
   <header class="topbar">
     <div class="brand" dir="ltr"><img src="./assets/icon-192.png" alt="" width="34" height="34"><b>Book <span>Worm</span></b></div>
-    <div id="connection" role="status" class="connection"><i></i><span>در حال بررسی</span></div>
-    <nav class="head-actions" aria-label="برنامه">
-      <button id="shelf" title="کتابخانه" aria-label="کتابخانه"><span aria-hidden="true">▤</span><span class="wide">کتابخانه</span></button>
-      <button id="review" title="واژگان و یادداشت‌ها" aria-label="واژگان و یادداشت‌ها"><span aria-hidden="true">◇</span><span class="wide">مرور</span></button>
-      <button id="settings" title="تنظیمات" aria-label="تنظیمات"><span aria-hidden="true">⚙</span></button>
+    <div id="connection" role="status" class="connection"><i></i><span>Checking</span></div>
+    <nav class="head-actions" aria-label="Main navigation">
+      <button id="shelf" title="Library" aria-label="Library"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M8 4v16M12 5v15M16 5l4 14"/></svg><span class="wide">Library</span></button>
+      <button id="review" title="Vocabulary and notes" aria-label="Vocabulary and notes"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4Z"/></svg><span class="wide">Review</span></button>
+      <button id="settings" title="Settings" aria-label="Settings"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11M8 4v4h4V4ZM13 10v4h4v-4ZM6 16v4h4v-4Z"/></svg></button>
     </nav>
   </header>
-  <div id="update" class="notice" hidden><span>نسخهٔ جدید آماده است.</span><button id="apply-update">به‌روزرسانی</button></div>
+  <div id="update" class="notice" hidden><span>An update is ready.</span><button id="apply-update">Update</button></div>
   <div id="notice" class="notice status" role="status" hidden></div>
   <main>
     <section id="welcome" class="welcome" aria-labelledby="welcome-title">
       <div class="welcome-card">
-        <img src="./assets/icon-192.png" width="72" height="72" alt="">
-        <h1 id="welcome-title">کتابخانهٔ Book Worm</h1>
-        <p>PDF، بستهٔ SmartBook یا ZIP آن را وارد کنید. کتاب‌ها و داده‌های مطالعه در همین مرورگر ذخیره می‌شوند.</p>
-        <button id="start-import" class="primary">وارد کردن کتاب · Import book</button>
-        <a href="./setup-fa.html" target="_blank" rel="noopener">راهنمای استفاده روی گوشی و رایانه</a>
+        <svg class="book-art" viewBox="0 0 310 160" aria-hidden="true">
+          <ellipse cx="153" cy="142" rx="125" ry="9" fill="#174c42" opacity=".14"/>
+          <circle cx="158" cy="81" r="73" fill="#a2d9bf" opacity=".45"/>
+          <g stroke="#194c42" stroke-width="3" stroke-linejoin="round">
+            <path fill="#327762" d="M37 50Q101 44 154 77Q214 42 274 50L266 135Q211 126 154 146Q92 126 44 135Z"/>
+            <path fill="#f1dcb1" d="M43 44Q101 40 154 68Q209 40 268 44L261 127Q209 121 154 139Q96 121 49 127Z"/>
+            <path fill="#fffbed" d="M54 26Q112 27 154 61Q198 27 257 26L250 115Q198 113 154 138Q108 113 60 115Z"/>
+            <path fill="none" d="M154 61V138"/>
+            <path fill="#ef9768" d="M210 35L208 80L219 68L228 74L231 30Z"/>
+            <path stroke-linecap="round" stroke-width="4" opacity=".4" d="M78 52Q110 56 135 73M79 67Q111 71 135 87M81 82Q101 84 118 94M174 81L194 71M174 95Q198 79 232 78M174 108Q194 95 212 94"/>
+          </g>
+          <path fill="#e69f39" d="M39 2Q40 20 57 21Q40 22 39 40Q38 22 21 21Q38 20 39 2M278 85Q280 97 291 98Q280 99 278 111Q276 99 265 98Q276 97 278 85"/>
+        </svg>
+        <h1 id="welcome-title">Start your library</h1>
+        <p>Open a textbook, novel or comic. Tap words to translate them and save them for later.</p>
+        <button id="start-import" class="primary">Import book</button>
+        <small>PDF, .smartbook or ZIP · Stored on this device</small>
+        <a href="./guide.html" target="_blank" rel="noopener">Quick guide</a>
       </div>
     </section>
-    <section id="reader" hidden aria-label="کتاب‌خوان">
+    <section id="reader" hidden aria-label="Reader">
       <div id="layout" class="layout" data-view="pdf">
         <div id="pages" class="page-region">
-          <div id="scroll" tabindex="0" dir="ltr" aria-label="صفحهٔ PDF">
-            <div id="sheet"><canvas aria-label="تصویر اصلی صفحه"></canvas><div id="layer" aria-label="واژه‌های صفحه"></div><div id="ocr-selection" hidden><div id="ocr-outline"></div></div></div>
+          <div id="scroll" tabindex="0" dir="ltr" aria-label="PDF page">
+            <div id="sheet"><canvas aria-label="Original page"></canvas><div id="layer" aria-label="Selectable words"></div><div id="ocr-selection" hidden><div id="ocr-outline"></div></div></div>
           </div>
-          <section id="page-fa" class="page-fa" aria-label="ترجمهٔ فارسی صفحه" hidden></section>
+          <section id="page-fa" class="page-fa" aria-label="Page translation" hidden></section>
         </div>
-        <aside id="panel" class="panel" aria-label="ترجمه و یادداشت" tabindex="-1">
-          <div class="panel-head"><h2>ترجمه و یادداشت</h2><button id="dismiss" aria-label="بستن پنل" title="بستن پنل">×</button></div>
-          <fieldset id="selection-mode" aria-label="نوع انتخاب">
-            <button data-mode="word" aria-pressed="true">واژه</button>
-            <button data-mode="sentence" aria-pressed="false">جمله</button>
-            <button data-mode="paragraph" aria-pressed="false">بند</button>
+        <aside id="panel" class="panel" aria-label="Study panel" tabindex="-1">
+          <div class="panel-head"><h2>Study panel</h2><button id="dismiss" aria-label="Close panel" title="Close panel">×</button></div>
+          <fieldset id="selection-mode" aria-label="Selection mode">
+            <button data-mode="word" aria-pressed="true">Word</button>
+            <button data-mode="sentence" aria-pressed="false">Sentence</button>
+            <button data-mode="paragraph" aria-pressed="false">Paragraph</button>
           </fieldset>
           <article id="translation-card" aria-live="polite">
             <p id="origin" class="origin"></p>
-            <h3 id="term" lang="de" dir="ltr"></h3>
-            <p id="meaning" dir="auto">برای دیدن معنی در بافت، روی واژه‌ای در صفحه بزنید.</p>
+            <div class="term-row">
+              <h3 id="term" lang="en" dir="auto"></h3>
+              <div id="adjust-word" role="group" aria-label="Adjust selection" hidden>
+                <button id="word-back" aria-label="Previous word" title="Previous word">‹</button>
+                <button id="word-forward" aria-label="Next word" title="Next word">›</button>
+              </div>
+            </div>
+            <p id="meaning" dir="auto">Tap a word on the page to see its meaning here.</p>
             <dl id="details"></dl>
           </article>
-          <button id="translate-online" hidden>تلاش دوباره</button>
+          <button id="translate-online" hidden>Try again</button>
           <div id="word-actions" hidden>
             <div class="toolbar-group">
-              <button id="speak">تلفظ · Listen</button><small id="speech-status" role="status"></small>
-              <button id="save-word">ذخیرهٔ واژه</button>
-              <button id="correct">اصلاح ترجمه</button>
-              <button id="write-note">یادداشت</button>
+              <button id="speak">Listen</button><small id="speech-status" role="status"></small>
+              <button id="save-word">Save word</button>
+              <button id="correct">Edit translation</button>
+              <button id="write-note">Note</button>
             </div>
-            <fieldset id="colors" aria-label="رنگ نشانه‌گذاری">
-              <button data-color="amber" title="زرد" aria-label="نشانهٔ زرد"></button>
-              <button data-color="teal" title="سبز" aria-label="نشانهٔ سبز"></button>
-              <button data-color="rose" title="صورتی" aria-label="نشانهٔ صورتی"></button>
-              <button data-color="" title="حذف رنگ" aria-label="حذف نشانه">×</button>
-              <label class="difficult"><input id="difficult" type="checkbox"> دشوار</label>
+            <fieldset id="colors" aria-label="Highlight color">
+              <button data-color="amber" title="Amber" aria-label="Highlight in amber"></button>
+              <button data-color="teal" title="Teal" aria-label="Highlight in teal"></button>
+              <button data-color="rose" title="Rose" aria-label="Highlight in rose"></button>
+              <button data-color="" title="Clear color" aria-label="Remove highlight">×</button>
+              <label class="difficult"><input id="difficult" type="checkbox"> Difficult</label>
             </fieldset>
           </div>
-          <label class="sheet-size">ارتفاع پنل <input id="panel-size" type="range" min="26" max="76" value="38"></label>
+          <label class="sheet-size">Panel height <input id="panel-size" type="range" min="26" max="76" value="38"></label>
           <div class="ocr">
             <p id="ocr-status" role="status"></p>
-            <button id="process">تشخیص متن</button>
-            <button id="comic-ocr" hidden>اسکن صفحهٔ کمیک</button>
-            <button id="select-ocr">تشخیص یک حباب یا ناحیه</button>
-            <button id="restore" hidden>بازگردانی متن آماده</button>
+            <button id="process">Scan page</button>
+            <button id="comic-ocr" hidden>Scan as comic</button>
+            <button id="select-ocr">Scan a region</button>
+            <button id="restore" hidden>Restore prepared text</button>
           </div>
         </aside>
       </div>
-      <nav class="controls" aria-label="پیمایش و بزرگ‌نمایی">
+      <nav class="controls" aria-label="Page and zoom controls">
         <div class="toolbar-group pager" dir="ltr">
-          <button id="prev" title="صفحهٔ قبل" aria-label="صفحهٔ قبل">‹</button>
-          <input id="page" type="number" min="1" value="1" inputmode="numeric" aria-label="شمارهٔ صفحه">
+          <button id="prev" title="Previous page" aria-label="Previous page">‹</button>
+          <input id="page" type="number" min="1" value="1" inputmode="numeric" aria-label="Page number">
           <span id="total"></span>
-          <button id="next" title="صفحهٔ بعد" aria-label="صفحهٔ بعد">›</button>
+          <button id="next" title="Next page" aria-label="Next page">›</button>
         </div>
         <div class="toolbar-group zoom" dir="ltr">
-          <button id="minus" aria-label="کوچک‌نمایی">−</button>
-          <button id="fit" title="اندازه بر اساس عرض" aria-label="بازنشانی بزرگ‌نمایی بر اساس عرض">100%</button>
-          <button id="plus" aria-label="بزرگ‌نمایی">+</button>
-          <button id="fit-page" title="نمایش کل صفحه" aria-label="نمایش کل صفحه" aria-pressed="false">▣</button>
+          <button id="minus" aria-label="Zoom out">−</button>
+          <button id="fit" title="Fit width" aria-label="Reset to page width">100%</button>
+          <button id="plus" aria-label="Zoom in">+</button>
+          <button id="fit-page" title="Fit page" aria-label="Fit page" aria-pressed="false">▣</button>
         </div>
-        <button id="mobile-switch" class="page-switch" hidden>ترجمه</button>
-        <button id="open-panel" title="پنل مطالعه" aria-label="پنل مطالعه">▧</button>
-        <button id="full" title="تمام‌صفحه" aria-label="تمام‌صفحه">⛶</button>
+        <button id="mobile-switch" class="page-switch" hidden>Translation</button>
+        <button id="open-panel" title="Study panel" aria-label="Study panel"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3ZM14 4v16M6 8h5M6 12h4"/></svg></button>
+        <button id="full" title="Full screen" aria-label="Full screen"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
       </nav>
     </section>
   </main>
   <input id="import-file" type="file" hidden>
   <dialog id="translation-setup" aria-labelledby="translation-setup-title">
-    <div class="dialog-head"><h2 id="translation-setup-title">ترجمهٔ آنلاین · Online translation</h2></div>
-    <p>با لمس واژه یا جمله، اگر ترجمه‌ای روی دستگاه پیدا نشود، متن انتخاب‌شده برای ترجمه به MyMemory فرستاده می‌شود.</p>
-    <p lang="en" dir="ltr">When enabled, tapping text sends the selection to MyMemory if a local translation is unavailable.</p>
+    <div class="setup-mark" aria-hidden="true"><span>A</span><span>あ</span></div>
+    <div class="dialog-head"><h2 id="translation-setup-title">Tap to translate</h2></div>
+    <p lang="en" dir="ltr">Tap a word or sentence to see its meaning. If there’s no saved translation, Book Worm sends only the selected text to MyMemory. You can change this in Settings.</p>
     <form>
-      <label for="setup-target">زبان مقصد · Translate to</label>
+      <label for="setup-target">Translate to</label>
       <select id="setup-target">
-        <option value="fa">فارسی</option>
         <option value="en">English</option>
-        <option value="de">Deutsch</option>
-        <option value="ja">日本語</option>
-        <option value="ru">Русский</option>
+        <option value="de">German</option>
+        <option value="ja">Japanese</option>
+        <option value="ru">Russian</option>
+        <option value="fa">Persian</option>
       </select>
       <div class="toolbar-group">
-        <button class="primary" type="submit">فعال‌کردن · Enable</button>
-        <button id="setup-offline" type="button">آفلاین · Offline</button>
+        <button class="primary" type="submit">Enable translation</button>
+        <button id="setup-offline" type="button">Stay offline</button>
       </div>
     </form>
   </dialog>
   <dialog id="import-language">
-    <div class="dialog-head"><h2>زبان‌ها · Languages</h2><button data-close aria-label="بستن">×</button></div>
+    <div class="dialog-head"><h2>Book languages</h2><button data-close aria-label="Close">×</button></div>
     <form>
-      <label for="source-language">زبان کتاب · Book language</label>
+      <label for="source-language">Book language</label>
       <select id="source-language">
-        <option value="de">Deutsch · آلمانی</option>
-        <option value="en">English · انگلیسی</option>
+        <option value="en">English</option>
+        <option value="de">German</option>
         <option value="en-comic">English · Comic / Manga</option>
-        <option value="ja">日本語 · Horizontal</option>
-        <option value="ja-vertical">日本語 · Vertical manga</option>
-        <option value="ru">Русский · روسی</option>
+        <option value="ja">Japanese · Horizontal</option>
+        <option value="ja-vertical">Japanese · Vertical manga</option>
+        <option value="ru">Russian</option>
       </select>
-      <label for="import-target">زبان ترجمه · Translate to</label>
+      <label for="import-target">Translate to</label>
       <select id="import-target"></select>
-      <button class="primary">وارد کردن PDF · Import PDF</button>
+      <small id="language-hint" class="muted">For translation, choose a different target language. You can also read without translating.</small>
+      <button class="primary">Open PDF</button>
     </form>
   </dialog>
   <dialog id="library">
-    <div class="dialog-head"><h2>کتابخانه</h2><button data-close aria-label="بستن">×</button></div>
-    <div class="toolbar-group"><button id="import" class="primary">وارد کردن فایل · Import</button><button id="export" hidden>پشتیبان کامل</button><button id="export-data" hidden>فقط داده‌ها</button></div>
+    <div class="dialog-head"><h2>Library</h2><button data-close aria-label="Close">×</button></div>
+    <div class="toolbar-group"><button id="import" class="primary">Import</button><button id="export" hidden>Full backup</button><button id="export-data" hidden>Study data only</button></div>
     <ul id="books" class="plain-list"></ul>
-    <p id="storage-info" class="muted"></p><button id="persist">درخواست ذخیره‌سازی پایدار</button>
+    <p id="storage-info" class="muted"></p><button id="persist">Request persistent storage</button>
   </dialog>
   <dialog id="toc">
-    <div class="dialog-head"><h2>فهرست</h2><button data-close aria-label="بستن">×</button></div>
+    <div class="dialog-head"><h2>Contents</h2><button data-close aria-label="Close">×</button></div>
     <ol id="chapters" class="plain-list"></ol>
   </dialog>
   <dialog id="preferences">
-    <div class="dialog-head"><h2>تنظیمات</h2><button data-close aria-label="بستن">×</button></div>
+    <div class="dialog-head"><h2>Settings</h2><button data-close aria-label="Close">×</button></div>
       <div id="book-options" hidden>
         <div class="book-name"><p id="book-title" dir="auto"></p><small id="book-progress"></small></div>
-        <fieldset id="reading-mode" aria-label="شیوهٔ نمایش">
-          <button data-view="pdf" title="PDF اصلی" aria-pressed="true">صفحهٔ اصلی</button>
-          <button data-view="both" title="صفحهٔ اصلی و ترجمه" aria-pressed="false">دوزبانه</button>
-          <button data-view="fa" title="ترجمهٔ صفحه" aria-pressed="false">فارسی</button>
+        <fieldset id="reading-mode" aria-label="Reading mode">
+          <button data-view="pdf" title="Original PDF" aria-pressed="true">Original</button>
+          <button data-view="both" title="Original and translation" aria-pressed="false">Bilingual</button>
+          <button data-view="fa" title="Page translation" aria-pressed="false">Translation</button>
         </fieldset>
-        <button id="focus-reader" title="نمای مطالعه" aria-label="نمای مطالعه" aria-pressed="false">◫</button>
-        <button id="contents" title="فهرست" aria-label="فهرست"><span >فهرست</span><span aria-hidden="true">☰</span></button>
+        <button id="focus-reader" title="Focus mode" aria-label="Focus mode" aria-pressed="false">◫</button>
+        <button id="contents" title="Contents" aria-label="Contents"><span >Contents</span><span aria-hidden="true">☰</span></button>
       </div>
-    <div class="toolbar-group"><button id="theme">پوستهٔ تیره</button><button id="install">نصب و راهنما</button></div>
-    <label class="ocr-preference"><input id="auto-ocr" type="checkbox" checked> تشخیص خودکار صفحهٔ فعلی و بعدی</label>
-    <label class="ocr-preference"><input id="online-permission" type="checkbox"> ترجمهٔ خودکار با لمس متن انتخابی از طریق MyMemory</label>
-    <button id="setup-translation">تغییر زبان ترجمهٔ آنلاین</button>
-    <label class="ocr-preference"><input id="rtl-pages" type="checkbox"> ورق‌زدن از راست به چپ</label>
+    <div class="toolbar-group"><button id="theme">Dark mode</button><button id="install">Install app</button></div>
+    <label class="ocr-preference"><input id="auto-ocr" type="checkbox" checked> Scan this page and the next automatically</label>
+    <label class="ocr-preference"><input id="online-permission" type="checkbox"> Translate selections with MyMemory</label>
+    <button id="setup-translation">Translation language</button>
+    <label class="ocr-preference"><input id="rtl-pages" type="checkbox"> Turn pages right to left</label>
     <p id="install-state" class="muted" role="status"></p>
-    <p id="install-guide" hidden>اندروید: در منوی Chrome گزینهٔ Install app یا Add to Home screen را بزنید. آیفون و آیپد: در Safari منوی Share را باز کنید و Add to Home Screen را بزنید. اگر گزینهٔ Open as Web App را دیدید، آن را فعال کنید.</p>
-    <a href="./setup-fa.html" target="_blank" rel="noopener">راهنمای انتقال کتاب به گوشی</a>
+    <p id="install-guide" hidden>Android users can install from the Chrome menu. On iPhone or iPad, open Safari, tap Share and select Add to Home Screen.</p>
+    <a href="./guide.html" target="_blank" rel="noopener">Moving books between devices</a>
   </dialog>
   <dialog id="editor">
-    <div class="dialog-head"><h2 id="editor-title"></h2><button data-close aria-label="بستن">×</button></div>
+    <div class="dialog-head"><h2 id="editor-title"></h2><button data-close aria-label="Close">×</button></div>
     <form>
-      <label id="source-label">متن اصلی<textarea id="source" dir="ltr" maxlength="16000"></textarea></label>
-      <label><span id="edit-label">ترجمهٔ فارسی</span><textarea id="edit-value" dir="auto" maxlength="24000"></textarea></label>
-      <button class="primary">ذخیره</button>
+      <label id="source-label">Original text<textarea id="source" dir="ltr" maxlength="16000"></textarea></label>
+      <label><span id="edit-label">Translation</span><textarea id="edit-value" dir="auto" maxlength="24000"></textarea></label>
+      <button class="primary">Save</button>
     </form>
   </dialog>
   <dialog id="vocabulary">
-    <div class="dialog-head"><div><h2>مرور واژگان</h2><small id="review-count" aria-live="polite"></small></div><button data-close aria-label="بستن">×</button></div>
-    <div class="review-tools"><input id="search" dir="auto" type="search" placeholder="جست‌وجوی واژه یا معنی" aria-label="جست‌وجو">
-      <select id="filter" aria-label="فیلتر"><option value="">همه</option><option value="saved">واژگان</option><option value="difficult">دشوار</option><option value="note">یادداشت</option><option value="color">نشانه</option></select>
+    <div class="dialog-head"><div><h2>Vocabulary</h2><small id="review-count" aria-live="polite"></small></div><button data-close aria-label="Close">×</button></div>
+    <div class="review-tools"><input id="search" dir="auto" type="search" placeholder="Search words or meanings" aria-label="Search">
+      <select id="filter" aria-label="Filter"><option value="">All</option><option value="saved">Saved</option><option value="difficult">Difficult</option><option value="note">Note</option><option value="color">Highlights</option></select>
     </div>
-    <div class="review-buttons"><button id="flash" aria-pressed="false">پنهان کردن معنی‌ها</button><button id="csv">خروجی Anki ↓</button>
+    <div class="review-buttons"><button id="flash" aria-pressed="false">Hide meanings</button><button id="csv">Export for Anki ↓</button>
     </div>
     <div id="review-speech" role="status"></div>
     <ul id="vocab-list" class="plain-list"></ul>

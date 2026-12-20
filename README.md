@@ -4,7 +4,7 @@
 
 [Open Book Worm](https://hosseinzamaninasab.github.io/SmartBook/) · [Releases](https://github.com/hosseinzamaninasab/SmartBook/releases) · [Contribute](#contribute)
 
-<p dir="ltr"><a href="#english" lang="en">English</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#русский" lang="ru">Русский</a> · <a href="#فارسی" lang="fa" dir="rtl">فارسی</a></p>
+<p dir="ltr"><a href="#english" lang="en">English</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#русский" lang="ru">Русский</a></p>
 
 ## English
 
@@ -12,19 +12,19 @@ Book Worm is an installable PDF reader for phones, tablets and computers. It kee
 
 ### Start reading
 
-1. [Open the reader](https://hosseinzamaninasab.github.io/SmartBook/) and choose **Enable** for online translation or **Offline** for local reading.
-2. Select **Import book** and choose a PDF. Set **Book language** and **Translate to** together. For example, read a German textbook in English and a Japanese manga in Persian. Each PDF remembers its own destination.
+1. [Open the reader](https://hosseinzamaninasab.github.io/SmartBook/) and choose **Enable translation** for online translation or **Stay offline** for local reading.
+2. Select **Import book** and choose a PDF. Set **Book language** and **Translate to** together. For example, read a German textbook in English and a Japanese manga in German. Each PDF remembers its own destination.
 3. Tap a word or sentence. **Listen** uses your browser’s speech engine in the original language. Save words and notes, hide meanings during review, or export saved words for Anki.
 4. On iPhone or iPad, open the site in Safari and choose **Share → Add to Home Screen**. On Android, use the browser’s install menu.
 
 | Reading a PDF | Choose |
 | --- | --- |
-| Textbook, novel or general nonfiction | Deutsch, English, Русский or 日本語 · Horizontal |
+| Textbook, novel or general nonfiction | German, English, Russian or Japanese · Horizontal |
 | English comic or webtoon | English · Comic / Manga |
-| Japanese manga with vertical dialogue | 日本語 · Vertical manga |
+| Japanese manga with vertical dialogue | Japanese · Vertical manga |
 | Translation language | English, German, Japanese, Russian or Persian |
 
-The import controls include English labels. Most of the interface is in Persian. A missed word can be scanned by tapping nearby or drawing a box around a speech bubble. Check uncertain OCR against the page before saving it.
+Book Worm opens in English. New books default to English as the translation language unless you have saved a different preference. Use the arrows beside a selected word to move one word at a time within its block. A missed word can be scanned by tapping nearby or drawing a box around a speech bubble. Check uncertain OCR against the page before saving it.
 
 ### Privacy and offline reading
 
@@ -34,7 +34,13 @@ The import controls include English labels. Most of the interface is in Persian.
 
 ## Contribute
 
-Feedback and pull requests are welcome. We especially need help with textbook layouts, multilingual menus, accessible vocabulary review, iOS speech and manga OCR.
+**Contributors who can improve OCR for comics and manga are especially welcome.** A missed line in a speech bubble or a Japanese word split across columns can change the meaning of an entire scene.
+
+- Help detect small lettering, outlined text and low-contrast dialogue without selecting background art.
+- Improve right-to-left column order and join words that wrap across vertical Japanese lines.
+- Add a small, shareable test case with the expected text and tap positions. Compare accuracy, memory use and scan time on mobile before and after the change.
+
+Start with [OCR and PDF rendering](app/pdf.mjs), [comic line detection](app/comic-lines.mjs), [Japanese segmentation](app/languages.mjs) or [tap selection](app/hit-test.mjs). Contributions to textbook layouts, speech and accessible review are also welcome.
 
 [Report an issue](https://github.com/hosseinzamaninasab/SmartBook/issues/new) with your browser, device, language pair, steps and expected result. Please use a small original or public-domain test page. Keep private books, translations, study history and credentials out of issues and commits.
 
@@ -85,7 +91,7 @@ Wir freuen uns über Fehlermeldungen, Sprachkorrekturen und Beiträge zum Code.
 
 Book Worm は教科書や小説、一般書を元のレイアウトのまま読める PDF リーダーです。マンガやコミックにも対応しており、吹き出しや縦書きの認識は現在も改良中です。
 
-PDF の読み込み時に原文の言語と翻訳先を選びます。縦書きのマンガには「日本語 · Vertical manga」を選んでください。単語をタップすると発音や訳を確認できます。保存した単語やメモはオフラインでも利用できます。オンライン翻訳を有効にすると、端末に訳がない場合に選択したテキストが MyMemory に送信されます。
+PDF の読み込み時に原文の言語と翻訳先を選びます。縦書きのマンガには「Japanese · Vertical manga」を選んでください。単語をタップすると発音や訳を確認できます。保存した単語やメモはオフラインでも利用できます。オンライン翻訳を有効にすると、端末に訳がない場合に選択したテキストが MyMemory に送信されます。
 
 不具合の報告、翻訳の改善、コードへの貢献を歓迎します。
 
@@ -96,25 +102,3 @@ Book Worm — приложение для чтения учебников, ху�
 При импорте PDF выберите язык книги и язык перевода. Нажмите на слово, чтобы услышать произношение или увидеть перевод. Сохранённые слова и заметки доступны без интернета. Если онлайн-перевод включён и локального перевода нет, выделенный текст отправляется в MyMemory.
 
 Будем рады сообщениям об ошибках, переводам интерфейса и предложениям по улучшению кода.
-
-<div dir="rtl" lang="fa">
-
-## فارسی
-
-**بوک وُرم** برای خواندن کتاب‌های درسی و عمومی، از رمان تا کتاب‌های علمی، طراحی شده است. صفحهٔ اصلی کتاب با تصویرها، جدول‌ها و تمرین‌ها حفظ می‌شود. از کمیک و مانگا هم پشتیبانی می‌کنیم و هنوز برای بهبود تشخیص حباب‌ها و متن عمودی جا برای کار داریم.
-
-۱. [برنامه را باز کنید](https://hosseinzamaninasab.github.io/SmartBook/) و ترجمهٔ آنلاین یا مطالعهٔ آفلاین را انتخاب کنید.
-
-۲. هنگام وارد کردن پی‌دی‌اف، زبان کتاب و زبان ترجمه را انتخاب کنید. هر کتاب زبان مقصد خودش را به خاطر می‌سپارد.
-
-۳. برای شنیدن تلفظ روی واژه و سپس «تلفظ» بزنید. در بخش مرور می‌توانید معنی‌ها را بپوشانید و واژه‌ها را از خودتان بپرسید.
-
-۴. برای نصب روی آیفون، در سافاری از منوی اشتراک‌گذاری «افزودن به صفحهٔ اصلی» را بزنید.
-
-کتاب و یادداشت‌ها در مرورگر شما می‌مانند. با فعال بودن ترجمهٔ آنلاین، اگر ترجمهٔ محلی پیدا نشود، متن انتخابی به سرویس ترجمهٔ مای‌مموری فرستاده می‌شود. پیش از پاک‌کردن داده‌های مرورگر از کتابخانه پشتیبان کامل بگیرید.
-
-از گزارش خطا، پیشنهاد آموزشی و مشارکت در توسعه استقبال می‌کنیم. برای گزارش خطا از نمونه‌های آزاد یا نوشتهٔ خودتان استفاده کنید.
-
-[راهنمای نصب و انتقال کتاب](https://hosseinzamaninasab.github.io/SmartBook/setup-fa.html)
-
-</div>

@@ -21,11 +21,11 @@ export function createSpeaker(host) {
   return {stop, play(text, language, status) {
     stop();
     if (!engine || !host.SpeechSynthesisUtterance || !text?.trim()) {
-      status('تلفظ در این مرورگر در دسترس نیست.');
+      status('Speech is unavailable in this browser.');
       return;
     }
     const code = bookLanguage(language);
-    const failed = 'پخش نشد. در تنظیمات گفتار دستگاه، صدای زبان کتاب را نصب کنید و دوباره بزنید.';
+    const failed = 'Playback failed. Install a voice for the book language in your device settings and try again.';
     try {
       // Stay inside the tap event on iOS, even if getVoices() is still empty.
       const utterance = new host.SpeechSynthesisUtterance(text.trim());
@@ -40,7 +40,7 @@ export function createSpeaker(host) {
       };
       utterance.onend = () => finish('');
       utterance.onerror = event => finish(['canceled','interrupted'].includes(event.error) ? '' : failed);
-      status('در حال پخش…');
+      status('Playing…');
       if (engine.paused) engine.resume();
       engine.speak(utterance);
     } catch {

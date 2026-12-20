@@ -2,13 +2,13 @@ import {usableTranslation} from './translation-quality.mjs';
 import {change} from './storage.mjs';
 import {bookLanguage, targetLanguage, translationId} from './languages.mjs';
 
-export async function fetchTranslation(text, language, target = 'fa', fetcher = fetch, signal) {
+export async function fetchTranslation(text, language, target = 'en', fetcher = fetch, signal) {
   if (!text.trim() || new TextEncoder().encode(text).length > 500) {
-    throw new Error('متن برای ترجمهٔ آنلاین طولانی است. بخش کوتاه‌تری انتخاب کنید.');
+    throw new Error('Text is too long. Select a shorter passage.');
   }
   const source = bookLanguage(language);
   const destination = targetLanguage(target);
-  if (source === destination) throw new Error('زبان مبدأ و مقصد یکسان‌اند. زبان دیگری انتخاب کنید.');
+  if (source === destination) throw new Error('Source and target are the same. Choose another language.');
   const url = new URL('https://api.mymemory.translated.net/get');
   url.search = new URLSearchParams({q: text, langpair: source + '|' + destination});
   let payload;
@@ -23,17 +23,17 @@ export async function fetchTranslation(text, language, target = 'fa', fetcher = 
     payload = await response.json();
     if (!response.ok && response.status !== 429) throw new Error();
   } catch {
-    throw new Error('ارتباط با سرویس ترجمه برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.');
+    throw new Error('Could not reach the translation service. Check your connection and try again.');
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener('abort', cancel);
   }
   if (Number(payload.responseStatus) === 429) {
-    throw new Error('سهمیهٔ سرویس ترجمه تمام شده است. بعداً دوباره امتحان کنید.');
+    throw new Error('Translation limit reached. Try again later.');
   }
   const result = typeof payload.responseData?.translatedText === 'string' && payload.responseData.translatedText.trim();
   if (Number(payload.responseStatus) !== 200 || !usableTranslation(result, text, destination)) {
-    throw new Error('سرویس ترجمه برای این انتخاب ترجمه‌ای برنگرداند. متن تشخیص‌داده‌شده را بررسی کنید.');
+    throw new Error('No translation returned. Check the recognized text.');
   }
   return result;
 }
@@ -59,5 +59,5 @@ export async function translateAndCache(book, selected, target, signal) {
     result[field] = values;
     return {key, book: book.key, id, result, updated: Date.now()};
   });
-  return {original: selected.original, meaning, label: 'ترجمهٔ آنلاین · MyMemory'};
+  return {original: selected.original, meaning, label: 'Online · MyMemory'};
 }

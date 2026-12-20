@@ -47,6 +47,9 @@ const open = async page => {
   });
   const setup = page.locator('#translation-setup');
   if (await setup.isVisible()) {
+    assert.equal(await page.locator('html').getAttribute('lang'),'en');
+    assert.equal(await page.locator('#setup-target').inputValue(),'en');
+    if (fixture) await page.locator('#setup-target').evaluate(el=>{el.value='fa';});
     await page.locator('#setup-offline').click();
     await setup.waitFor({state:'hidden'});
   }
@@ -132,7 +135,7 @@ try {
         await loadBook(page);
         await page.setViewportSize({width:1366,height:615});
         await page.waitForFunction(() => document.querySelector('#sheet').getBoundingClientRect().width >= 750);
-        await page.getByRole('button',{name:'نمایش کل صفحه',exact:true}).click();
+        await page.getByRole('button',{name:'Fit page',exact:true}).click();
         await page.waitForFunction(() => document.querySelector('#sheet').getBoundingClientRect().height <=
           document.querySelector('#scroll').clientHeight);
         await page.locator('#fit').click();
@@ -140,7 +143,7 @@ try {
         await alignment(page);
         await page.locator('#layer').getByRole('button',{name:'Wortschatz',exact:true}).first().click();
         await page.locator('#meaning').filter({hasText:'واژگان'}).waitFor();
-        await page.locator('#origin').filter({hasText:'واژه‌نامهٔ آفلاین'}).waitFor();
+        await page.locator('#origin').filter({hasText:'Offline dictionary'}).waitFor();
         await page.setViewportSize({width:1366,height:900});
         await checkWord(page);
         await page.locator('[data-mode=sentence]').click();
@@ -155,7 +158,7 @@ try {
         await page.locator('#fit').click();
         await page.waitForTimeout(300);
         await page.locator('#save-word').click();
-        await page.locator('#save-word').filter({hasText:'برداشتن از واژگان'}).waitFor();
+        await page.locator('#save-word').filter({hasText:'Unsave word'}).waitFor();
         await page.locator('[data-color=teal]').click();
         await word(page).locator('xpath=self::*[@data-highlight="teal"]').waitFor();
         await page.locator('#write-note').click();
@@ -224,7 +227,7 @@ try {
           await restoredPage.locator('#preferences [data-close]').click();
           await restoredPage.locator('#import-file').setInputFiles(pdfFile);
           await restoredPage.locator('#import-language .primary').click();
-          await restoredPage.locator('#notice').filter({hasText:'فایل وارد شد.'}).waitFor();
+          await restoredPage.locator('#notice').filter({hasText:'Import complete.'}).waitFor();
           await seen(restoredPage);
           await restoredPage.locator('#import-file').setInputFiles(packageFile);
           await restoredPage.waitForFunction(() => document.querySelector('#page').value==='9');
@@ -246,7 +249,7 @@ try {
             assert.ok(match);
             await page.locator('#layer [data-g="1"][data-i="1"]').click();
             await page.locator('#meaning').filter({hasText:match}).waitFor();
-            await page.locator('#origin').filter({hasText:'مرجع فارسی تطبیق‌یافته'}).waitFor();
+            await page.locator('#origin').filter({hasText:'Verified reference'}).waitFor();
           }
           await page.locator('#page').fill('22');
           await page.locator('#page').press('Enter');
