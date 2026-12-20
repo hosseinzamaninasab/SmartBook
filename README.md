@@ -1,3 +1,5 @@
+[![Book Worm — yellow reading glasses resting on an open book](app/assets/book-worm-cover.png)](https://hosseinzamaninasab.github.io/SmartBook/)
+
 # Book Worm
 
 **Read textbooks and general-interest books in their original layout. Tap a word to hear it, translate a sentence, and return later to review what you saved.**
