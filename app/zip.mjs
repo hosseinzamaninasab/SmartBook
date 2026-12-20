@@ -13,7 +13,7 @@ function requireZip(ok) {
   if (!ok) throw new Error('Invalid ZIP');
 }
 
-async function packageEntry(file) {
+export async function zipEntries(file) {
   const tailOffset = Math.max(0, file.size - (22 + 65535));
   const tail = new DataView(await file.slice(tailOffset).arrayBuffer());
   let end = tail.byteLength - 22;
@@ -26,7 +26,7 @@ async function packageEntry(file) {
   requireZip(count === tail.getUint16(end+8,true) && length <= maxDirectory && offset+length <= tailOffset+end);
   const bytes = await file.slice(offset,offset+length).arrayBuffer();
   const directory = new DataView(bytes);
-  let picked;
+  const entries = new Map();
   let cursor = 0;
   for (let index = 0; index < count; index++) {
     requireZip(cursor+46 <= length && directory.getUint32(cursor,true) === entrySignature);
@@ -34,25 +34,31 @@ async function packageEntry(file) {
     const next = cursor + 46 + nameLength + directory.getUint16(cursor+30,true) + directory.getUint16(cursor+32,true);
     requireZip(next <= length && directory.getUint16(cursor+34,true) === 0);
     const name = utf8.decode(bytes.slice(cursor+46,cursor+46+nameLength));
-    if (!name.startsWith('__MACOSX/') && /\.smartbook$/i.test(name)) {
-      if (picked) throw new Error('ZIP needs one SmartBook package');
+    if (!name.endsWith('/') && !name.split('/').some(part=>part.startsWith('.') || part==='__MACOSX')) {
+      requireZip(!entries.has(name) && !name.startsWith('/') && !name.includes('\\') && name.length<=2048);
       const flags = directory.getUint16(cursor+8,true);
       const method = directory.getUint16(cursor+10,true);
       const checksum = directory.getUint32(cursor+16,true);
       const compressed = directory.getUint32(cursor+20,true);
       const size = directory.getUint32(cursor+24,true);
       const start = directory.getUint32(cursor+42,true);
-      requireZip(!(flags & 1) && (method === 0 || method === 8) && size > 12 && size <= maxPackage && start+30 <= offset);
-      picked = {method,checksum,compressed,size,start,offset};
+      requireZip(!(flags & 1) && (method === 0 || method === 8) && size <= maxPackage && start+30 <= offset && compressed <= maxPackage);
+      entries.set(name,{name,method,checksum,compressed,size,start,offset});
     }
     cursor = next;
   }
-  if (!picked) throw new Error('ZIP needs one SmartBook package');
-  return picked;
+  return entries;
 }
 
 export async function smartbookFromZip(file) {
-  const {method,checksum,compressed,size,start,offset} = await packageEntry(file);
+  const packages = [...(await zipEntries(file)).values()].filter(e=>/\.smartbook$/i.test(e.name));
+  if (packages.length!==1) throw new Error('ZIP needs one SmartBook package');
+  return extractEntry(file, packages[0]);
+}
+
+export async function extractEntry(file, entry) {
+  requireZip(entry);
+  const {method,checksum,compressed,size,start,offset} = entry;
   const header = new DataView(await file.slice(start,start+30).arrayBuffer());
   requireZip(header.getUint32(0,true) === localSignature && !(header.getUint16(6,true) & 1) &&
     header.getUint16(8,true) === method);

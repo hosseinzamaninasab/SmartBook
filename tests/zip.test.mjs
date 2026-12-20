@@ -39,3 +39,23 @@ test('rejects broken ZIP files and ZIP files without a SmartBook package', async
   await assert.rejects(smartbookFromZip(archive({filename:'other.pdf'})), /ZIP needs one/);
   await assert.rejects(smartbookFromZip(archive({checksum:0})), /Invalid ZIP/);
 });
+
+import {zip,epub} from './archive-fixtures.mjs';
+import {imageNames,unwrapBook} from '../app/archives.mjs';
+import {zipEntries} from '../app/zip.mjs';
+
+test('comic ZIP sorts nested pages numerically and ignores metadata',async()=>{
+  const comic=new File([zip({'10.jpg':'last','2.jpg':'second','1.jpg':'first','__MACOSX/1.png':'ignore','ComicInfo.xml':'meta'})],'book.zip');
+  assert.deepEqual(imageNames(await zipEntries(comic)),['1.jpg','2.jpg','10.jpg']);
+  assert.equal((await unwrapBook(comic)).name,'book.cbz');
+});
+test('ZIP handles one embedded book or a renamed EPUB without guessing between books',async()=>{
+  for (const name of ['sample.pdf','book.epub','sample.cbz','book.smartbook']) {
+    const file=await unwrapBook(new File([zip({['dir/'+name]:'contents'})],'test.zip'));
+    assert.equal(file.name,name);
+    assert.equal(await file.text(),'contents');
+  }
+  assert.equal((await unwrapBook(new File([epub],'test.zip'))).name,'test.epub');
+  await assert.rejects(unwrapBook(new File([zip({'1.pdf':'a','2.pdf':'b'})],'test.zip')),/Multiple books/);
+  await assert.rejects(unwrapBook(new File([zip({'file.txt':'x'})],'test.zip')),/No pages/);
+});

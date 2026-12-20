@@ -2,7 +2,7 @@
 
 # Book Worm
 
-**Read textbooks and general-interest books in their original layout. Tap a word to hear it, translate a sentence, and return later to review what you saved.**
+**Read PDF textbooks, EPUB novels and CBZ comics in one place. Tap a word to hear it, translate a sentence, and return later to review what you saved.**
 
 [Open Book Worm](https://hosseinzamaninasab.github.io/SmartBook/) · [Releases](https://github.com/hosseinzamaninasab/SmartBook/releases) · [Contribute](#contribute)
 
@@ -10,16 +10,16 @@
 
 ## English
 
-Book Worm is an installable PDF reader for phones, tablets and computers. It keeps diagrams, illustrations, exercises and page numbers where the author put them. It also supports comics and manga. Speech bubbles, stylized lettering and vertical Japanese are active areas of development.
+Book Worm is an installable multilingual reader for phones, tablets and computers. PDF pages retain their original layout. It also supports comics and manga. Speech bubbles, stylized lettering and vertical Japanese are active areas of development.
 
 ### Start reading
 
 1. [Open the reader](https://hosseinzamaninasab.github.io/SmartBook/) and choose **Enable translation** for online translation or **Stay offline** for local reading.
-2. Select **Import book** and choose a PDF. Set **Book language** and **Translate to** together. For example, read a German textbook in English and a Japanese manga in German. Each PDF remembers its own destination.
+2. Select **Import book** and choose a PDF, EPUB, CBZ or ZIP. Set **Book language** and **Translate to** together. For example, read a German textbook in English and a Japanese manga in German. Each book remembers its own destination.
 3. Tap a word or sentence. **Listen** uses your browser’s speech engine in the original language. Save words and notes, hide meanings during review, or export saved words for Anki.
 4. On iPhone or iPad, open the site in Safari and choose **Share → Add to Home Screen**. On Android, use the browser’s install menu.
 
-| Reading a PDF | Choose |
+| Reading a book | Choose |
 | --- | --- |
 | Textbook, novel or general nonfiction | German, English, Russian or Japanese · Horizontal |
 | English comic or webtoon | English · Comic / Manga |
@@ -28,11 +28,22 @@ Book Worm is an installable PDF reader for phones, tablets and computers. It kee
 
 Book Worm opens in English. New books default to English as the translation language unless you have saved a different preference. Use the arrows beside a selected word to move one word at a time within its block. A missed word can be scanned by tapping nearby or drawing a box around a speech bubble. Check uncertain OCR against the page before saving it.
 
+### Supported files
+
+| Format | How it opens |
+| --- | --- |
+| PDF | Original pages with selectable text or on-device OCR. |
+| CBZ or image ZIP | Numbered pages in natural order, including folders. Use JPEG, PNG or WebP for broad compatibility. GIF and AVIF depend on browser support. |
+| EPUB | DRM-free books with XHTML chapters. The reader follows the spine, lays out selectable text and displays embedded raster illustrations on separate pages. |
+| ZIP with one book | A single PDF, CBZ, EPUB or `.smartbook` backup. Extract multi-book archives first. |
+
+EPUB uses a reading layout with its own page numbers. Publisher styles, scripts, interactive media and complex fixed layouts are not reproduced. Protected archives, ZIP64, RAR/CBR and Microsoft Publisher files are unsupported. Use standard stored or Deflate ZIPs. Individual image entries are limited to 48 MiB and 64 megapixels.
+
 ### Privacy and offline reading
 
-- The PDF and OCR stay in your browser. Online translation sends selected text to MyMemory when no local translation is available. You can turn it off in Settings. Provider limits apply.
+- The book and OCR stay in your browser. Online translation sends selected text to MyMemory when no local translation is available. You can turn it off in Settings. Provider limits apply.
 - Once offline setup finishes, imported books, notes and cached translations remain available on this device. Speech depends on your browser and installed voices. A system voice may need a connection.
-- Back up your library before clearing browser data. **Library → Full backup** exports the PDF and study data as a private `.smartbook` file. Existing SmartBook packages and single-package ZIPs still work.
+- Back up your library before clearing browser data. **Library → Full backup** exports the original book and study data as a private `.smartbook` file. Existing SmartBook packages and single-package ZIPs still work.
 
 ## Contribute
 
@@ -83,24 +94,24 @@ If the old cache used a different provider, pass `--cache-provider MODEL BASE_UR
 
 ## Deutsch
 
-Book Worm ist ein PDF-Reader für Lehrbücher, Romane und Sachbücher. Auch Comics und Manga lassen sich lesen. Die Erkennung von Sprechblasen und senkrechtem Text wird weiter verbessert.
+Book Worm ist ein Reader für PDF, EPUB, CBZ und ZIP für Lehrbücher, Romane und Sachbücher. Auch Comics und Manga lassen sich lesen. Die Erkennung von Sprechblasen und senkrechtem Text wird weiter verbessert.
 
-Wähle beim PDF-Import die Buchsprache und die Zielsprache. Tippe auf ein Wort, um es anzuhören oder zu übersetzen. Gespeicherte Wörter und Notizen sind offline verfügbar. Bei aktivierter Online-Übersetzung geht ausgewählter Text an MyMemory, wenn keine lokale Übersetzung vorliegt.
+Wähle beim Import die Buchsprache und die Zielsprache. Tippe auf ein Wort, um es anzuhören oder zu übersetzen. Gespeicherte Wörter und Notizen sind offline verfügbar. Bei aktivierter Online-Übersetzung geht ausgewählter Text an MyMemory, wenn keine lokale Übersetzung vorliegt.
 
 Wir freuen uns über Fehlermeldungen, Sprachkorrekturen und Beiträge zum Code.
 
 ## 日本語
 
-Book Worm は教科書や小説、一般書を元のレイアウトのまま読める PDF リーダーです。マンガやコミックにも対応しており、吹き出しや縦書きの認識は現在も改良中です。
+Book Worm は PDF、EPUB、CBZ、ZIP に対応した電子書籍リーダーです。マンガやコミックにも対応しており、吹き出しや縦書きの認識は現在も改良中です。
 
-PDF の読み込み時に原文の言語と翻訳先を選びます。縦書きのマンガには「Japanese · Vertical manga」を選んでください。単語をタップすると発音や訳を確認できます。保存した単語やメモはオフラインでも利用できます。オンライン翻訳を有効にすると、端末に訳がない場合に選択したテキストが MyMemory に送信されます。
+書籍の読み込み時に原文の言語と翻訳先を選びます。縦書きのマンガには「Japanese · Vertical manga」を選んでください。単語をタップすると発音や訳を確認できます。保存した単語やメモはオフラインでも利用できます。オンライン翻訳を有効にすると、端末に訳がない場合に選択したテキストが MyMemory に送信されます。
 
 不具合の報告、翻訳の改善、コードへの貢献を歓迎します。
 
 ## Русский
 
-Book Worm — приложение для чтения учебников, художественной и научно-популярной литературы в формате PDF. Оно поддерживает комиксы и мангу. Мы продолжаем улучшать распознавание текста в репликах и вертикальных надписях.
+Book Worm — приложение для чтения учебников, художественной и научно-популярной литературы в форматах PDF, EPUB, CBZ и ZIP. Оно поддерживает комиксы и мангу. Мы продолжаем улучшать распознавание текста в репликах и вертикальных надписях.
 
-При импорте PDF выберите язык книги и язык перевода. Нажмите на слово, чтобы услышать произношение или увидеть перевод. Сохранённые слова и заметки доступны без интернета. Если онлайн-перевод включён и локального перевода нет, выделенный текст отправляется в MyMemory.
+При импорте книги выберите язык книги и язык перевода. Нажмите на слово, чтобы услышать произношение или увидеть перевод. Сохранённые слова и заметки доступны без интернета. Если онлайн-перевод включён и локального перевода нет, выделенный текст отправляется в MyMemory.
 
 Будем рады сообщениям об ошибках, переводам интерфейса и предложениям по улучшению кода.

@@ -281,3 +281,6 @@ input{accent-color:var(--accent)}
 #word-actions .toolbar-group{gap:5px}
 #word-actions .toolbar-group button{padding-inline:9px}
 @media(max-width:420px){#word-actions .toolbar-group button{font-size:13px;padding-inline:7px}}
+
+#import-name{color:var(--soft);overflow-wrap:anywhere;min-width:0}
+#import-language form{grid-template-columns:minmax(0,1fr)}

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Book Worm",
   "short_name": "Book Worm",
-  "description": "Read textbooks, novels, comics and manga with translation and offline vocabulary review.",
+  "description": "Read PDF, EPUB, CBZ and ZIP books with translation and offline vocabulary review.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./",

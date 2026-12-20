@@ -12,12 +12,12 @@
   <link rel="stylesheet" href="./style.css">
   <meta name="apple-mobile-web-app-title" content="Book Worm">
   <title>Book Worm</title>
-  <meta name="description" content="Read PDFs, comics and manga. Tap to translate, listen to words and review saved vocabulary offline.">
+  <meta name="description" content="Read PDF, EPUB and CBZ books, comics and manga. Tap to translate, listen to words and review saved vocabulary offline.">
   <link rel="canonical" href="https://hosseinzamaninasab.github.io/SmartBook/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Book Worm">
   <meta property="og:title" content="Book Worm — Read and learn languages">
-  <meta property="og:description" content="Read PDFs, comics and manga. Tap to translate, listen to words and review saved vocabulary offline.">
+  <meta property="og:description" content="Read PDF, EPUB and CBZ books, comics and manga. Tap to translate, listen to words and review saved vocabulary offline.">
   <meta property="og:url" content="https://hosseinzamaninasab.github.io/SmartBook/">
   <meta property="og:image" content="https://hosseinzamaninasab.github.io/SmartBook/assets/book-worm-cover.png">
   <meta property="og:image:type" content="image/png">
@@ -26,7 +26,7 @@
   <meta property="og:image:alt" content="Oversized yellow glasses on an open book beneath the Book Worm title on a green background.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Book Worm — Read and learn languages">
-  <meta name="twitter:description" content="Read PDFs, comics and manga. Tap to translate, listen to words and review saved vocabulary offline.">
+  <meta name="twitter:description" content="Read PDF, EPUB and CBZ books, comics and manga. Tap to translate, listen to words and review saved vocabulary offline.">
   <meta name="twitter:image" content="https://hosseinzamaninasab.github.io/SmartBook/assets/book-worm-cover.png">
   <meta name="twitter:image:alt" content="Yellow glasses resting on an open book against a green background.">
 </head>
@@ -61,14 +61,14 @@
         <h1 id="welcome-title">Start your library</h1>
         <p>Open a textbook, novel or comic. Tap words to translate them and save them for later.</p>
         <button id="start-import" class="primary">Import book</button>
-        <small>PDF, .smartbook or ZIP · Stored on this device</small>
+        <small>PDF · EPUB · CBZ · ZIP · .smartbook</small>
         <a href="./guide.html" target="_blank" rel="noopener">Quick guide</a>
       </div>
     </section>
     <section id="reader" hidden aria-label="Reader">
       <div id="layout" class="layout" data-view="pdf">
         <div id="pages" class="page-region">
-          <div id="scroll" tabindex="0" dir="ltr" aria-label="PDF page">
+          <div id="scroll" tabindex="0" dir="ltr" aria-label="Book page">
             <div id="sheet"><canvas aria-label="Original page"></canvas><div id="layer" aria-label="Selectable words"></div><div id="ocr-selection" hidden><div id="ocr-outline"></div></div></div>
           </div>
           <section id="page-fa" class="page-fa" aria-label="Page translation" hidden></section>
@@ -160,6 +160,7 @@
   <dialog id="import-language">
     <div class="dialog-head"><h2>Book languages</h2><button data-close aria-label="Close">×</button></div>
     <form>
+      <small id="import-name" dir="auto"></small>
       <label for="source-language">Book language</label>
       <select id="source-language">
         <option value="en">English</option>
@@ -172,7 +173,7 @@
       <label for="import-target">Translate to</label>
       <select id="import-target"></select>
       <small id="language-hint" class="muted">For translation, choose a different target language. You can also read without translating.</small>
-      <button class="primary">Open PDF</button>
+      <button class="primary">Open book</button>
     </form>
   </dialog>
   <dialog id="library">
@@ -190,7 +191,7 @@
       <div id="book-options" hidden>
         <div class="book-name"><p id="book-title" dir="auto"></p><small id="book-progress"></small></div>
         <fieldset id="reading-mode" aria-label="Reading mode">
-          <button data-view="pdf" title="Original PDF" aria-pressed="true">Original</button>
+          <button data-view="pdf" title="Original book" aria-pressed="true">Original</button>
           <button data-view="both" title="Original and translation" aria-pressed="false">Bilingual</button>
           <button data-view="fa" title="Page translation" aria-pressed="false">Translation</button>
         </fieldset>

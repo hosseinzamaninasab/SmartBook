@@ -48,7 +48,8 @@ export async function openPdf(blob) {
 }
 
 export async function nativeText(pg, language = 'de') {
-  if (language === 'ja-vertical' || language === 'en-comic') return null;
+  if (pg.groups) return {page:pg.pageNumber,method:'epub-text',groups:pg.groups};
+  if (!pg.getTextContent || language === 'ja-vertical' || language === 'en-comic') return null;
   const vp = pg.getViewport({scale: 1});
   const content = await pg.getTextContent();
   const measure = document.createElement('canvas').getContext('2d');

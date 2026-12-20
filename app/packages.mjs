@@ -1,6 +1,6 @@
 import {bookOcr, targetNames} from './languages.mjs';
 import {all, get, mergeBook, storedPdf} from './storage.mjs';
-import {smartbookFromZip} from './zip.mjs';
+import {openArchive, unwrapBook} from './archives.mjs';
 
 export const magic = 'SBPKG001';
 export const textbookHash = 'c2425f3be07a9f6967e7ca8996261b3c31ed18bfbc15517bc64eddb2a717ea7f';
@@ -73,6 +73,7 @@ export function validateManifest(data) {
     typeof b.title === 'string' && b.title.length <= 240 && b.title.length > 0 &&
     Number.isInteger(b.pages) && b.pages > 0 && Number.isSafeInteger(pdfBytes) && pdfBytes >= 0);
   const book = {key: b.id, title: b.title, pages: b.pages, size: pdfBytes,
+    ...(['epub','cbz'].includes(b.format) && {format:b.format}),
     ...(b.language !== undefined && {language: bookOcr(b.language)}),
     ...(Object.hasOwn(targetNames,b.translationTarget) && {translationTarget:b.translationTarget}),
     start: Number.isInteger(b.start) && b.start <= b.pages && b.start >= 1 ? b.start : undefined,
@@ -101,7 +102,7 @@ export async function readPackage(file) {
   assert(file.size === 12 + length + manifest.pdfBytes);
   const pdf = manifest.pdfBytes ? file.slice(12 + length, file.size, 'application/pdf') : null;
   if (pdf) {
-    assert(utf8.decode(await pdf.slice(0, 5).arrayBuffer()) === '%PDF-');
+    if (!manifest.book.format) assert(utf8.decode(await pdf.slice(0, 5).arrayBuffer()) === '%PDF-');
     assert(await sha256(pdf) === manifest.book.key);
   }
   return {...manifest, pdf};
@@ -110,7 +111,7 @@ export async function readPackage(file) {
 export async function importPackage(file, openPdf) {
   const {book, pdf, backup} = await readPackage(file);
   if (pdf && !(await get('files', book.key))) {
-    const doc = await openPdf(pdf);
+    const doc = book.format ? await openArchive(pdf,book.format,book.language) : await openPdf(pdf);
     try { assert(doc.numPages === book.pages); } finally { await doc.destroy(); }
   } else {
     const existing = await get('books', book.key);
@@ -150,10 +151,22 @@ export async function importPdf(pdf, openPdf, language = 'de') {
 }
 
 export async function importData(file, current, openPdf, language) {
+  file = await unwrapBook(file);
   const lower = file.name.toLowerCase();
+  if (/\.(cbz|epub)$/.test(lower)) {
+    const format = lower.split('.').pop();
+    const key = await sha256(file);
+    if (await get('files',key)) return key;
+    const doc = await openArchive(file,format,language);
+    try {
+      await doc.getPage(1);
+      await mergeBook({key,format,title:file.name.replace(/\.[^.]+$/,'').slice(0,240) || 'Book',
+        size:file.size,language:bookOcr(language),pages:doc.numPages,toc:doc.toc,start:1},file,{});
+    } finally { await doc.destroy(); }
+    return key;
+  }
   if (lower.endsWith('.pdf')) return importPdf(file, openPdf, language);
   if (lower.endsWith('.smartbook')) return importPackage(file, openPdf);
-  if (lower.endsWith('.zip')) return importPackage(await smartbookFromZip(file), openPdf);
   if (!lower.endsWith('.json') || file.size > MAX_JSON) throw new Error('Unsupported file');
   const data = JSON.parse(await file.text());
   if (data.format === 'smartbook') {

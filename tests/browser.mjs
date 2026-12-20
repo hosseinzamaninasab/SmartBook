@@ -1,3 +1,4 @@
+import {archiveChecks} from './archive-browser.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
@@ -117,7 +118,7 @@ try {
     revision = 1;
     transportOffline = false;
     const type = browsers[name];
-    const browser = await type.launch();
+    const browser = await type.launch(name==='chromium' && process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {});
     try {
       const ctx = await browser.newContext({viewport:{width:1366,height:900}, deviceScaleFactor:2});
       const page = await ctx.newPage();
@@ -131,6 +132,7 @@ try {
       await page.reload();
       await page.locator('#welcome-title').waitFor();
       console.log(name, 'offline shell, manifest, and /SmartBook/');
+      if (!fixture) await archiveChecks(page);
       if (fixture) {
         await loadBook(page);
         await page.setViewportSize({width:1366,height:615});

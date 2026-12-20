@@ -1,3 +1,4 @@
+import {openArchive, unwrapBook} from './archives.mjs';
 import {createSpeaker} from './speech.mjs';
 import {addLine} from './comic-lines.mjs';
 import {adjacentWord, nearestWord, scanAround, selectableWord} from './hit-test.mjs';
@@ -37,9 +38,13 @@ function errorText(error) {
   if (error?.name === 'PasswordException') return 'This PDF is locked. Choose an unlocked copy.';
   if (error?.name === 'InvalidPDFException') return 'Could not open this PDF. Check the file and try again.';
   if (error?.message === 'Secure context required') return 'Open the app over HTTPS or localhost.';
-  if (error?.message === 'ZIP needs one SmartBook package') return 'Choose a ZIP containing one .smartbook file.';
+  if (error?.message === 'Multiple books') return 'This ZIP contains several books. Extract it and choose one book at a time.';
+  if (error?.message === 'Invalid EPUB') return 'Cannot read this EPUB. Choose a DRM-free EPUB with standard XHTML chapters.';
+  if (error?.message === 'No pages') return 'No readable pages found. Choose an image archive, an EPUB or a ZIP with one supported book.';
+  if (error?.message === 'Invalid image') return 'This image is damaged, too large or unsupported on this device.';
+  if (error?.message === 'Unsupported file') return 'Choose a PDF, CBZ, EPUB, ZIP or Book Worm backup.';
   if (error?.message === 'Invalid ZIP' || error?.message === 'ZIP decompression unavailable') {
-    return 'Extract the ZIP and open the .smartbook file inside.';
+    return 'Cannot open this archive. Check the file or extract an unencrypted copy.';
   }
   return 'Check the file and try again.';
 }
@@ -253,12 +258,12 @@ async function go(n) {
     paint(),
     get('pages', [book.key, n]).then(async row => {
       if (ticket !== state.pageTicket) return;
-      if (!row || (row.active === 'ocr' && row.ocr?.method === 'pdf-text')) {
+      if (!row || (row.active === 'ocr' && ['pdf-text','epub-text'].includes(row.ocr?.method))) {
         const pg = await pdf.getPage(n);
         const data = await nativeText(pg, bookOcr(book.language)).catch(() => null);
         if (ticket !== state.pageTicket) return;
         if (data) row = await change('pages', [book.key, n], current =>
-          current && (current.active !== 'ocr' || current.ocr?.method !== 'pdf-text') ? current :
+          current && (current.active !== 'ocr' || !['pdf-text','epub-text'].includes(current.ocr?.method)) ? current :
           {...current, key: [book.key, n], id: n, book: book.key, active: 'ocr', ocr: data});
       }
       if (ticket !== state.pageTicket) return;
@@ -370,7 +375,7 @@ async function openBook(id) {
   const ticket = ++state.openTicket;
   const [book, file, notes] = await Promise.all([get('books', id), storedPdf(id), all('learning', id)]);
   if (!book || !file) return;
-  const next = await openPdf(file);
+  const next = book.format ? await openArchive(file,book.format,book.language) : await openPdf(file);
   if (ticket !== state.openTicket) {
     await next.destroy();
     return;
@@ -789,19 +794,26 @@ function importFile(file, language, destination) {
     await openBook(id);
     toast('Import complete.');
   })();
-  void task.catch(error => toast(errorText(error))).finally(() => { state.pending = null; });
+  void task.catch(error => {closeDialog($('#library'));toast(errorText(error));}).finally(() => { state.pending = null; });
 }
 $('#import-target').replaceChildren(...Array.from($('#setup-target').options, option => option.cloneNode(true)));
-on('#import-file','change', e => {
-  const file = e.currentTarget.files[0];
+on('#import-file','change', async e => {
+  let file = e.currentTarget.files[0];
   e.currentTarget.value = '';
   if (!file || state.pending) return;
-  if (!/\.pdf$/i.test(file.name)) {
+  if (/\.zip$/i.test(file.name)) {
+    const task = state.pending = unwrapBook(file);
+    try { file = await task; }
+    catch (error) { closeDialog($('#library')); toast(errorText(error)); return; }
+    finally { state.pending = null; }
+  }
+  if (!/\.(pdf|epub|cbz)$/i.test(file.name)) {
     importFile(file);
     return;
   }
   pendingPdf = file;
-  $('#source-language').value = 'en';
+  $('#source-language').value = /\.cbz$/i.test(file.name) ? 'en-comic' : 'en';
+  set('#import-name',file.name);
   $('#import-target').value = state.defaultTarget;
   languageHint();
   dialog('#import-language');
@@ -1078,7 +1090,7 @@ on('#mobile-switch','click', e => {
   const pages = $('#pages');
   const showTranslation = pages.dataset.mobileFa !== 'true';
   pages.dataset.mobileFa = String(showTranslation);
-  e.currentTarget.textContent = showTranslation ? 'PDF' : 'Translation';
+  e.currentTarget.textContent = showTranslation ? 'Original' : 'Translation';
   if (!showTranslation) void paint().catch(error => toast(errorText(error)));
 });
 const speaker = createSpeaker(window);

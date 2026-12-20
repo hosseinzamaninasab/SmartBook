@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0 · Comics and e-books
+
+- Open CBZ and ZIP image collections in numeric order, with on-device OCR.
+- Read DRM-free EPUB chapters with selectable text, chapter navigation and raster images.
+- Import one supported book from a ZIP and restore archive-based books from offline backups.
+
 ## 1.6.0 · English reader
 
 - English interface, installation guide and first-run defaults. Existing language choices are preserved.
