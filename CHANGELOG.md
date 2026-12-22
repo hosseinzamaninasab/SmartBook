@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1 · Passage translation
+
+- Translate selected paragraphs across all supported source languages. Review the request count before sending long selections.
+- Flag number differences in translations, including saved results.
+
 ## 1.7.0 · Comics and e-books
 
 - Open CBZ and ZIP image collections in numeric order, with on-device OCR.

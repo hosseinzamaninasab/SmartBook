@@ -17,6 +17,7 @@ Book Worm is an installable multilingual reader for phones, tablets and computer
 1. [Open the reader](https://hosseinzamaninasab.github.io/SmartBook/) and choose **Enable translation** for online translation or **Stay offline** for local reading.
 2. Select **Import book** and choose a PDF, EPUB, CBZ or ZIP. Set **Book language** and **Translate to** together. For example, read a German textbook in English and a Japanese manga in German. Each book remembers its own destination.
 3. Tap a word or sentence. **Listen** uses your browser’s speech engine in the original language. Save words and notes, hide meanings during review, or export saved words for Anki.
+   Choose **Paragraph** to translate a longer passage. Book Worm shows the request count for split selections and flags differing numbers for review.
 4. On iPhone or iPad, open the site in Safari and choose **Share → Add to Home Screen**. On Android, use the browser’s install menu.
 
 | Reading a book | Choose |

@@ -4,7 +4,8 @@ import {addLine} from './comic-lines.mjs';
 import {adjacentWord, nearestWord, scanAround, selectableWord} from './hit-test.mjs';
 import {mergeRegion} from './ocr-region.mjs';
 import {bookLanguage, bookOcr, targetLanguage, targetNames, translationId} from './languages.mjs';
-import {translateAndCache} from './online.mjs';
+import {numbersDiffer} from './translation-quality.mjs';
+import {requestParts, translateAndCache} from './online.mjs';
 import {all, change, deleteBook, get, put, storedPdf} from './storage.mjs';
 import {checkPage, exportBook, importData} from './packages.mjs';
 import {nativeText, ocrJob, openPdf} from './pdf.mjs';
@@ -415,8 +416,8 @@ function fit(value, point) {
   }).catch(error => toast(errorText(error)));
 }
 
-function supportsOnline(mode, book) {
-  return mode === 'word' || mode === 'sentence' || mode === 'paragraph' && bookLanguage(book.language) === 'ja';
+function supportsOnline(mode) {
+  return mode === 'word' || mode === 'sentence' || mode === 'paragraph';
 }
 
 function verticalOcrIssue(selected, book) {
@@ -432,7 +433,7 @@ function verticalOcrIssue(selected, book) {
 function renderAnswer(result) {
   set('#term', result.source || result.original);
   $('#term').lang = bookLanguage(state.book.language);
-  set('#origin', result.label + (state.data.groups[state.selected.g].words[state.selected.w][5] < 75 ? ' · Check OCR' : ''));
+  set('#origin', result.label + (numbersDiffer(result.original, result.meaning) ? ' · Check numbers against original' : '') + (state.data.groups[state.selected.g].words[state.selected.w][5] < 75 ? ' · Check OCR' : ''));
   const issue = verticalOcrIssue(state.selected, state.book);
   set('#meaning', result.meaning || issue || result.message);
   $('#meaning').lang = result.meaning ? state.target : 'en';
@@ -872,11 +873,27 @@ on('#translation-setup','cancel', e => {
   e.preventDefault();
   finishTranslationSetup(false);
 });
-async function translateSelection() {
+async function translateSelection(confirmed = false) {
   const {book, selected, pickTicket, target} = state;
   if (!state.allowOnline || !book || !selected || state.answer?.meaning ||
       verticalOcrIssue(selected, book) || target === bookLanguage(book.language) ||
-      !supportsOnline(selected.requestedMode, book) || !/\p{L}/u.test(selected.original)) return;
+      !supportsOnline(selected.requestedMode) || !/\p{L}/u.test(selected.original)) return;
+  set('#translate-online', 'Try again');
+  let parts;
+  try {
+    parts = requestParts(selected, book.language);
+  } catch (error) {
+    set('#meaning', error.message);
+    show('#translate-online', false);
+    return;
+  }
+  if (!confirmed && (parts.length > 1 || selected.mode === 'paragraph' && bookLanguage(book.language) !== 'ja')) {
+    const count = parts.filter(part => /\p{L}/u.test(part)).length;
+    set('#meaning', 'Send this selection to MyMemory in ' + count + (count === 1 ? ' request?' : ' requests?'));
+    set('#translate-online', 'Translate selection');
+    show('#translate-online');
+    return;
+  }
   if (!navigator.onLine) {
     set('#meaning', 'Connect to the internet for new translations.');
     show('#translate-online');
@@ -887,7 +904,9 @@ async function translateSelection() {
   show('#translate-online', false);
   set('#meaning', 'Translating…');
   try {
-    const answer = await translateAndCache(book, selected, target, request.signal);
+    const answer = await translateAndCache(book, selected, target, request.signal, (index, total) => {
+      if (total > 1) set('#meaning', 'Translating part ' + index + ' of ' + total + '…');
+    });
     if (request.signal.aborted || pickTicket !== state.pickTicket) return;
     state.answer = answer;
     renderAnswer(answer);
@@ -900,7 +919,7 @@ async function translateSelection() {
     if (state.translationRequest === request) state.translationRequest = null;
   }
 }
-on('#translate-online','click', () => void translateSelection());
+on('#translate-online','click', () => void translateSelection(true));
 for (const [selector, include] of [['#export', true], ['#export-data', false]]) {
   on(selector,'click', () => handle(async () => {
     const book = state.book;

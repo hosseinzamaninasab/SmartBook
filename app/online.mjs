@@ -38,10 +38,56 @@ export async function fetchTranslation(text, language, target = 'en', fetcher = 
   return result;
 }
 
-export async function translateAndCache(book, selected, target, signal) {
+const size = text => new TextEncoder().encode(text).length;
+const tooLong = 'Text is too long. Select a shorter passage.';
+
+export function requestParts(selected, language) {
   const text = selected.mode === 'word'
     ? selected.original.replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '') : selected.original;
-  const meaning = await fetchTranslation(text, book.language, target, fetch, signal);
+  if (size(text) <= 500) return [text];
+  if (selected.mode === 'word' || size(text) > 4000) throw new Error(tooLong);
+  const source = bookLanguage(language);
+  const parts = [];
+  let current = '';
+  function add(unit) {
+    if (size(unit) > 500) throw new Error(tooLong);
+    if (size(current + unit) > 500) {
+      parts.push(current.trim());
+      current = '';
+    }
+    current += unit;
+  }
+  const split = granularity => new Intl.Segmenter(source, {granularity});
+  const sentences = typeof Intl.Segmenter === 'function' ? split('sentence').segment(text) : [{segment:text}];
+  for (const {segment} of sentences) {
+    if (size(segment) <= 500) add(segment);
+    else if (typeof Intl.Segmenter === 'function') {
+      for (const word of split('word').segment(segment)) add(word.segment);
+    } else {
+      for (const token of segment.split(/(\s+)/u)) add(token);
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+  if (parts.length > 8 || parts.some(p => !p)) throw new Error(tooLong);
+  return parts;
+}
+
+export async function translateParts(parts, language, target, signal, progress, fetcher = fetch) {
+  const results = [];
+  for (const part of parts) {
+    if (signal?.aborted) throw new DOMException('Translation cancelled', 'AbortError');
+    if (!/\p{L}/u.test(part)) {
+      results.push(part);
+      continue;
+    }
+    progress?.(results.length + 1, parts.length);
+    results.push(await fetchTranslation(part, language, target, fetcher, signal));
+  }
+  return results.join(target === 'ja' ? '' : ' ');
+}
+
+export async function translateAndCache(book, selected, target, signal, progress) {
+  const meaning = await translateParts(requestParts(selected, book.language), book.language, target, signal, progress);
   if (signal?.aborted) throw new DOMException('Translation cancelled', 'AbortError');
   const id = translationId(selected.batch, target);
   const key = [book.key, id];
