@@ -1,3 +1,4 @@
+import {chapterRange, inspectRange, runRange} from './range.mjs';
 import {openArchive, unwrapBook} from './archives.mjs';
 import {createSpeaker} from './speech.mjs';
 import {addLine} from './comic-lines.mjs';
@@ -9,7 +10,7 @@ import {requestParts, translateAndCache} from './online.mjs';
 import {all, change, deleteBook, get, put, storedPdf} from './storage.mjs';
 import {checkPage, exportBook, importData} from './packages.mjs';
 import {nativeText, ocrJob, openPdf} from './pdf.mjs';
-import {lookup, pageTranslations, selection} from './translation.mjs';
+import {lookup, pageTranslations, selection, termId} from './translation.mjs';
 
 const $ = query => document.querySelector(query);
 const $$ = query => [...document.querySelectorAll(query)];
@@ -774,6 +775,15 @@ function edit(note) {
   const item = state.annotations.find(x => x.id === selected.id && !x.deleted);
   $('#edit-value').value = note ? item?.note || '' : answer.meaning || '';
   $('#edit-value').required = !note;
+  show('#term-option',!note && selected.mode === 'word');
+  $('#term-share').checked = false;
+  const editing = state.editing;
+  if (!note && selected.mode === 'word') void handle(async () => {
+    const shared = await get('corrections',[book.key,await termId(selected.original,target)]);
+    if (state.editing !== editing) return;
+    editing.shared = Boolean(shared);
+    $('#term-share').checked = editing.shared;
+  });
   dialog('#editor');
 }
 
@@ -1140,6 +1150,14 @@ on('#editor form','submit', e => {
     if (note) await annotate(() => ({note: value}), selected, answer, book);
     else {
       const id = translationId(selected.id, target);
+      if (selected.mode === 'word' && $('#term-share').checked) {
+        const term = await termId(selected.original,target);
+        await put('corrections',{id:term,key:[book.key,term],book:book.key,meaning:value,source,updated:Date.now()});
+      }
+      else if (state.editing.shared) {
+        const term = await termId(selected.original,target);
+        await change('corrections',[book.key,term],()=>null);
+      }
       await put('corrections', {id, key: [book.key,id], book: book.key, meaning: value, source, updated: Date.now()});
     }
     closeDialog($('#editor'));
@@ -1327,4 +1345,96 @@ await handle(async () => {
   if (book) await openBook(book.key);
   if (!tapTranslation) showTranslationSetup();
   else $('#translation-setup').dataset.configured = 'true';
+});
+
+let job;
+function stopRange() {
+  job?.abort();
+  job = null;
+}
+on('#range-dialog','close',()=>{
+  stopRange();
+  $('#range-send').onclick=null;
+  rangeBusy(false);
+});
+on('#range-open','click', () => {
+  closeDialog($('#preferences'));
+  const {book,page,target} = state;
+  set('#range-target', 'Translate to ' + targetNames[target]);
+  for (const field of $$('#range-dialog input')) {
+    field.max = book.pages;
+    field.value = page;
+  }
+  show('#range-chapter', Boolean(book.toc.length));
+  show('#range-send',false);
+  show('#range-stop',false);
+  $('#range-check').disabled = false;
+  set('#range-status','Check the range locally before sending any text.');
+  dialog('#range-dialog');
+});
+on('#range-chapter','click', () => {
+  const [start,end] = chapterRange(state.book,state.page);
+  $('#range-from').value = start;
+  $('#range-to').value = end;
+  show('#range-send',false);
+});
+on('#range-dialog','input',()=>show('#range-send',false));
+on('#range-stop','click',()=> {
+  stopRange();
+  rangeBusy(false);
+  set('#range-status','Stopped. Check the range again to continue from saved sections.');
+});
+function rangeBusy(busy) {
+  for (const field of $$('#range-dialog input, #range-check, #range-chapter')) field.disabled=busy;
+  show('#range-stop',busy);
+  show('#range-send',false);
+}
+
+on('#range-check','click',async () => {
+  stopRange();
+  const controller = job = new AbortController();
+  const {signal} = controller;
+  const {book,pdf,target} = state;
+  const from = $('#range-from').valueAsNumber, to = $('#range-to').valueAsNumber;
+  const status = text => { if (!signal.aborted) set('#range-status',text); };
+  rangeBusy(true);
+  try {
+    const plan = await inspectRange(book,target,from,to,async n=>{
+      const row = await get('pages',[book.key,n]);
+      const data = row?.active === 'ocr' ? row.ocr || row.prepared : row?.prepared || row?.ocr;
+      if (data && !legacyComicOcr(book,data)) return data;
+      return nativeText(await pdf.getPage(n),bookOcr(book.language));
+    },signal,n=>status('Checking page '+n+'…'));
+    if (signal.aborted) return;
+    rangeBusy(false);
+    const skipped = plan.skipped ? ' Skipped '+plan.skipped+' pages or sections. Scan missing pages or select shorter passages.' : '';
+    status(plan.requests+' new requests · '+number.format(plan.characters)+' characters. MyMemory limits apply.'+skipped);
+    if (!plan.requests) return;
+    if (!state.allowOnline || target === bookLanguage(book.language)) {
+      status('Enable online translation and choose a different target language in Settings.'+skipped);
+      return;
+    }
+    show('#range-send');
+    $('#range-send').onclick=async () => {
+      if (signal.aborted || !state.allowOnline || job!==controller) return;
+      rangeBusy(true);
+      try {
+        await runRange(plan,book,target,signal,(n,i)=>status('Page '+n+' · Request '+i+' of '+plan.requests));
+        status('Saved. Choose Bilingual or Translation to read.'+skipped);
+        if (!signal.aborted) {
+          state.view='both';
+          renderView();
+        }
+      } catch (error) {
+        status(error.message+' Check the range again to resume.');
+      } finally {
+        if (!signal.aborted) rangeBusy(false);
+      }
+    };
+  } catch (error) {
+    if (!signal.aborted) {
+      rangeBusy(false);
+      status(error.message);
+    }
+  }
 });

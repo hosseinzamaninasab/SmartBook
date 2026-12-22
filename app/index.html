@@ -195,6 +195,7 @@
           <button data-view="both" title="Original and translation" aria-pressed="false">Bilingual</button>
           <button data-view="fa" title="Page translation" aria-pressed="false">Translation</button>
         </fieldset>
+        <button id="range-open">Translate pages</button>
         <button id="focus-reader" title="Focus mode" aria-label="Focus mode" aria-pressed="false">◫</button>
         <button id="contents" title="Contents" aria-label="Contents"><span >Contents</span><span aria-hidden="true">☰</span></button>
       </div>
@@ -207,11 +208,22 @@
     <p id="install-guide" hidden>Android users can install from the Chrome menu. On iPhone or iPad, open Safari, tap Share and select Add to Home Screen.</p>
     <a href="./guide.html" target="_blank" rel="noopener">Moving books between devices</a>
   </dialog>
+  <dialog id="range-dialog" aria-labelledby="range-target">
+    <div class="dialog-head"><h2 id="range-target"></h2><button data-close aria-label="Close">×</button></div>
+    <div class="range-fields"><label>From page<input type="number" id="range-from" min="1" required></label>
+      <label>To page<input type="number" id="range-to" min="1" required></label></div>
+    <div class="toolbar-group"><button id="range-chapter">Current chapter</button><button id="range-check">Check range</button></div>
+    <p>Only missing sections go to MyMemory. No images are sent. Keep this window open. Closing stops translation and keeps completed sections.</p>
+    <p id="range-status" role="status"></p>
+    <button id="range-send" class="primary" hidden>Translate with MyMemory</button>
+    <button id="range-stop" hidden>Stop</button>
+  </dialog>
   <dialog id="editor">
     <div class="dialog-head"><h2 id="editor-title"></h2><button data-close aria-label="Close">×</button></div>
     <form>
       <label id="source-label">Original text<textarea id="source" dir="ltr" maxlength="16000"></textarea></label>
       <label><span id="edit-label">Translation</span><textarea id="edit-value" dir="auto" maxlength="24000"></textarea></label>
+      <label id="term-option"><input id="term-share" type="checkbox"> Use for matching words in this book</label>
       <button class="primary">Save</button>
     </form>
   </dialog>

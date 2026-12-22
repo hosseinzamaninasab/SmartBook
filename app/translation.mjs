@@ -52,6 +52,11 @@ async function digest(value) {
   return Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2, '0')).join('');
 }
 
+export async function termId(text,target) {
+  const term = text.normalize('NFC').replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu,'');
+  return translationId('term:' + await digest(term || text),target);
+}
+
 export async function selection(groups, page, g, w, requestedMode, language = 'de') {
   const {unit, ids} = unitFor(groups, page, g, language);
   const si = ids.findIndex(indices => indices.includes(w));
@@ -141,6 +146,11 @@ export async function lookup(book, selected, stored, target = 'fa') {
   const batchId = translationId(batch, target);
   const correction = stored ? stored.corrections.get(correctionId) : await get('corrections', [book.key, correctionId]);
   if (correction) return entry(correction, 'Your correction', original);
+  if (mode === 'word') {
+    const term = await termId(original,target);
+    const shared = stored ? stored.corrections.get(term) : await get('corrections',[book.key,term]);
+    if (shared) return entry({meaning:shared.meaning}, 'Book glossary', original);
+  }
   const ready = target === 'fa' && prepared(book, selected);
   if (ready) return ready;
   const cached = stored ? stored.batches.get(batchId) : await get('batches', [book.key, batchId]);

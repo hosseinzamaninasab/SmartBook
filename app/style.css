@@ -284,3 +284,7 @@ input{accent-color:var(--accent)}
 
 #import-name{color:var(--soft);overflow-wrap:anywhere;min-width:0}
 #import-language form{grid-template-columns:minmax(0,1fr)}
+.range-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.range-fields input{display:block;width:100%;margin-top:5px}
+#range-dialog p{line-height:1.55}
+#range-status{font-weight:600}

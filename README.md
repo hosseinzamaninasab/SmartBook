@@ -12,6 +12,12 @@
 
 Book Worm is an installable multilingual reader for phones, tablets and computers. PDF pages retain their original layout. It also supports comics and manga. Speech bubbles, stylized lettering and vertical Japanese are active areas of development.
 
+### Translate pages and chapters
+
+In **Settings → Translate pages**, choose the current page, a range, or the current chapter if the book has a table of contents. **Check range** works locally. It shows how many new requests and approximately how many characters are needed. Scan image pages first. **Translate with MyMemory** sends missing text only after confirmation. Keep the dialog open. Stop and check again to skip completed sections. [Provider limits](https://mymemory.translated.net/doc/usagelimits.php) can interrupt longer jobs.
+
+For consistent word lookups, choose **Edit translation → Use for matching words in this book**. This rule matches capitalization and target language. A correction at a specific occurrence takes priority. Uncheck the option and save to remove the shared rule. It does not rewrite machine-translated paragraphs.
+
 ### Start reading
 
 1. [Open the reader](https://hosseinzamaninasab.github.io/SmartBook/) and choose **Enable translation** for online translation or **Stay offline** for local reading.
@@ -42,7 +48,7 @@ EPUB uses a reading layout with its own page numbers. Publisher styles, scripts,
 
 ### Privacy and offline reading
 
-- The book and OCR stay in your browser. Online translation sends selected text to MyMemory when no local translation is available. You can turn it off in Settings. Provider limits apply.
+- The book and OCR stay in your browser. Online translation sends selections or confirmed page ranges to MyMemory when no local translation is available. You can turn it off in Settings. Provider limits apply.
 - Once offline setup finishes, imported books, notes and cached translations remain available on this device. Speech depends on your browser and installed voices. A system voice may need a connection.
 - Back up your library before clearing browser data. **Library → Full backup** exports the original book and study data as a private `.smartbook` file. Existing SmartBook packages and single-package ZIPs still work.
 

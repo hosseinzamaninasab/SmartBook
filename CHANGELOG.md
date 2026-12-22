@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0 · Translate pages
+
+- Preview page and chapter ranges locally, translate missing sections, stop and resume from saved paragraphs.
+- Reuse an approved word translation across one book and target language. Specific corrections still win.
+
 ## 1.7.1 · Passage translation
 
 - Translate selected paragraphs across all supported source languages. Review the request count before sending long selections.
