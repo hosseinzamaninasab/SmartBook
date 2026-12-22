@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 · OCR review and optional private AI
+
+- Flag pages with many low-confidence words.
+- Add an optional loopback-only server for explicit AI translation and speech-bubble previews. Public Pages stays independent.
+
 ## 1.8.0 · Translate pages
 
 - Preview page and chapter ranges locally, translate missing sections, stop and resume from saved paragraphs.

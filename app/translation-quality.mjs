@@ -21,3 +21,14 @@ export function numbersDiffer(source, translation) {
   }
   return Boolean(translation) && digits(source) !== digits(translation);
 }
+
+// Confidence is a recognition signal, not a probability that the translation is correct.
+export function scanSummary(data) {
+  let total=0, uncertain=0;
+  for (const group of data?.groups || []) for (const word of group.words) {
+    if (!/\p{L}/u.test(word[0]) || !Number.isFinite(word[5])) continue;
+    total++;
+    if (word[5]<75) uncertain++;
+  }
+  return {total,uncertain,review:total>0 && uncertain/total>=.25};
+}

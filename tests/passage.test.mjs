@@ -42,3 +42,9 @@ test('number check allows Persian, Arabic and full-width equivalents and reorder
   assert.equal(numbersDiffer('page 17','صفحه ۱۸'),true);
   assert.equal(numbersDiffer('page 17',null),false);
 });
+
+test('scan review excludes punctuation and missing confidence',async()=>{
+  const {scanSummary}=await import('../app/translation-quality.mjs');
+  assert.deepEqual(scanSummary({groups:[{words:[['?',0,0,0,0,1],['abc'],['本',0,0,0,0,40],['Go',0,0,0,0,95]]}]}),
+    {total:2,uncertain:1,review:true});
+});

@@ -95,7 +95,7 @@
           <button id="translate-online" hidden>Try again</button>
           <div id="word-actions" hidden>
             <div class="toolbar-group">
-              <button id="speak">Listen</button><small id="speech-status" role="status"></small>
+              <button id="ai-word" hidden>AI translation</button><button id="speak">Listen</button><small id="speech-status" role="status"></small>
               <button id="save-word">Save word</button>
               <button id="correct">Edit translation</button>
               <button id="write-note">Note</button>
@@ -113,7 +113,7 @@
             <p id="ocr-status" role="status"></p>
             <button id="process">Scan page</button>
             <button id="comic-ocr" hidden>Scan as comic</button>
-            <button id="select-ocr">Scan a region</button>
+            <button id="ai-region" hidden>Read bubble with AI</button><button id="select-ocr">Scan a region</button>
             <button id="restore" hidden>Restore prepared text</button>
           </div>
         </aside>
@@ -207,6 +207,11 @@
     <p id="install-state" class="muted" role="status"></p>
     <p id="install-guide" hidden>Android users can install from the Chrome menu. On iPhone or iPad, open Safari, tap Share and select Add to Home Screen.</p>
     <a href="./guide.html" target="_blank" rel="noopener">Moving books between devices</a>
+  </dialog>
+  <dialog id="ai-dialog">
+    <div class="dialog-head"><h2>Private AI</h2><button data-close aria-label="Close">×</button></div>
+    <canvas id="ai-preview" hidden></canvas><p id="ai-text" dir="auto"></p>
+    <p id="ai-result" dir="auto" role="status"></p><button id="ai-send" class="primary">Send</button>
   </dialog>
   <dialog id="range-dialog" aria-labelledby="range-target">
     <div class="dialog-head"><h2 id="range-target"></h2><button data-close aria-label="Close">×</button></div>

@@ -12,6 +12,10 @@
 
 Book Worm is an installable multilingual reader for phones, tablets and computers. PDF pages retain their original layout. It also supports comics and manga. Speech bubbles, stylized lettering and vertical Japanese are active areas of development.
 
+### OCR review and optional AI
+
+When many words have low recognition confidence, scan a smaller region. For an optional second opinion on a text selection or speech bubble, the [private desktop server](server/README.md) supports OpenAI, Claude and Gemini. It requires your own credentials and may incur costs. It is disabled on GitHub Pages.
+
 ### Translate pages and chapters
 
 In **Settings → Translate pages**, choose the current page, a range, or the current chapter if the book has a table of contents. **Check range** works locally. It shows how many new requests and approximately how many characters are needed. Scan image pages first. **Translate with MyMemory** sends missing text only after confirmation. Keep the dialog open. Stop and check again to skip completed sections. [Provider limits](https://mymemory.translated.net/doc/usagelimits.php) can interrupt longer jobs.

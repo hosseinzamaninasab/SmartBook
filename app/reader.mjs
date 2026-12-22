@@ -5,7 +5,7 @@ import {addLine} from './comic-lines.mjs';
 import {adjacentWord, nearestWord, scanAround, selectableWord} from './hit-test.mjs';
 import {mergeRegion} from './ocr-region.mjs';
 import {bookLanguage, bookOcr, targetLanguage, targetNames, translationId} from './languages.mjs';
-import {numbersDiffer} from './translation-quality.mjs';
+import {numbersDiffer,scanSummary} from './translation-quality.mjs';
 import {requestParts, translateAndCache} from './online.mjs';
 import {all, change, deleteBook, get, put, storedPdf} from './storage.mjs';
 import {checkPage, exportBook, importData} from './packages.mjs';
@@ -208,8 +208,10 @@ function setData(row) {
   const stale = state.book && legacyComicOcr(state.book, data);
   state.data = stale ? null : data;
   const words = state.data?.groups.reduce((sum, group) => sum + group.words.length, 0) || 0;
+  const quality=scanSummary(state.data);
+  const review=quality.review ? ' · '+quality.uncertain+' uncertain. Scan a smaller region.' : '';
   set('#ocr-status', stale ? 'Scan this page again to update comic recognition.'
-    : words ? number.format(words) + ' selectable words' : 'Text is not ready yet.');
+    : words ? number.format(words) + ' selectable words' + review : 'Text is not ready yet.');
   set('#process', words ? 'Rescan page' : 'Scan page');
   show('#comic-ocr', state.book?.language === 'en');
   show('#restore', row?.active === 'ocr' && Boolean(row?.prepared));
@@ -1005,7 +1007,7 @@ on('#process','click', () => {
 const panelIcon = $('#open-panel svg');
 const regionLayer = $('#ocr-selection');
 const regionOutline = $('#ocr-outline');
-let regionStart;
+let regionStart, regionAI;
 function endRegionSelection() {
   regionLayer.hidden = true;
   regionOutline.hidden = true;
@@ -1027,6 +1029,7 @@ function dragRegion(event) {
 }
 on('#comic-ocr','click', () => void recognize(state.page, false, true, undefined, 'en-comic'));
 on('#select-ocr','click', () => {
+  regionAI=null;
   state.view = 'pdf';
   renderView();
   closePanel();
@@ -1062,6 +1065,7 @@ on('#ocr-selection','pointerup', e => {
   }
   suppressClick = performance.now() + 450;
   endRegionSelection();
+  if (regionAI) return regionAI(region);
   toast('Scanning selection…');
   void recognize(state.page, false, true, region);
 });
@@ -1438,3 +1442,56 @@ on('#range-check','click',async () => {
     }
   }
 });
+
+const aiProvider = $('meta[name="private-ai"]')?.content;
+if (aiProvider) {
+  const {previewCrop,askPrivateAI}=await import('./private-ai.mjs');
+  show('#ai-word');
+  show('#ai-region');
+  const preview=$('#ai-preview');
+  let payload, request;
+  function reviewAI(region) {
+    const source=bookLanguage(state.book.language),target=state.target;
+    if (source===target) return toast('Choose a different translation language first.');
+    show('#ai-preview',Boolean(region));
+    show('#ai-text',!region);
+    payload={source,target};
+    if (region) {
+      previewCrop(preview,sheet.querySelector('canvas'),region);
+      payload.image=preview.toDataURL('image/jpeg',.86).split(',')[1];
+    } else {
+      payload.text=state.selected.original;
+      set('#ai-text',payload.text);
+    }
+    set('#ai-send','Send to '+aiProvider+' · '+targetNames[target]);
+    $('#ai-send').disabled=false;
+    set('#ai-result','Review the selection. This request may incur a charge.');
+    dialog('#ai-dialog');
+  }
+  on('#ai-word','click',()=>reviewAI());
+  on('#ai-region','click',()=>{
+    $('#select-ocr').click();
+    regionAI=reviewAI;
+  });
+  on('#ai-dialog','close',()=>{
+    request?.abort();
+    request=payload=null;
+    preview.width=preview.height=0;
+    set('#ai-text','');
+    set('#ai-result','');
+  });
+  on('#ai-send','click',async ()=>{
+    const current=request=new AbortController();
+    $('#ai-send').disabled=true;
+    set('#ai-result','Translating…');
+    try {
+      const {result,calls,limit,tokens}=await askPrivateAI(payload,current.signal);
+      if(request===current) set('#ai-result',result+'\n\n'+calls+' / '+limit+' requests today · '+tokens+' tokens');
+    } catch (error) {
+      if(request===current) {
+        set('#ai-result',error.message);
+        $('#ai-send').disabled=false;
+      }
+    }
+  });
+}
