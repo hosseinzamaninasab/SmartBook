@@ -144,8 +144,9 @@ function textPage(number,blocks,language) {
       if (!token.trim()) {x+=w;continue;}
       if (x+w>width-margin) {x=margin;y+=line;}
       if (!w) continue;
-      runs.push({token,x,y,font,size,w});
-      words.push([token,x/width,y,w/width,size*1.18,100]);
+      const left=language==='ar'?width-x-w:x;
+      runs.push({token,x:left,y,font,size,w});
+      words.push([token,left/width,y,w/width,size*1.18,100]);
       x+=w;
     }
     if (words.length) groups.push({kind:block.heading?'heading':'paragraph',words});
@@ -183,6 +184,7 @@ export async function openArchive(source,format,language) {
     finally {URL.revokeObjectURL(url);}
   }
   return {numPages:pages.length,toc,
+    hasNativeText:n=>Array.isArray(pages[n-1]),
     getPage(n) {
       if (cached?.n!==n) cached={n,promise:load(n)};
       return cached.promise;

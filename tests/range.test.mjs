@@ -33,3 +33,8 @@ test('glossary entries respect target, capitalization and more specific correcti
   stored.corrections.set('en:'+pick.id,{meaning:'volume'});
   assert.equal((await lookup(book,pick,stored,'en')).meaning,'volume');
 });
+test('bilingual export preserves page order, missing sections and original text',async()=>{
+  const {bilingualText}=await import('../app/range.mjs');
+  const output=bilingualText({pages:[{n:2,items:[{pick:{original:'Un livre'},meaning:'كتاب'},{pick:{original:'Page'}}]},{n:3,items:[]}]});
+  assert.match(output,/Page 2.*Un livre\nكتاب.*Translation unavailable.*Page 3.*No recognized text/s);
+});

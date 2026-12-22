@@ -24,3 +24,9 @@ PDF اصلی ۲۸۴ صفحه دارد. هش بایت‌های PDF در بسته 
 - برای بیشتر صفحات ترجمهٔ آماده وجود ندارد. دقت OCR به کیفیت اسکن وابسته است و ساختار جدول و تمرین در صفحات عمومی باید بازبینی شود. راه‌انداز محلی در شبکهٔ LAN سرو نمی‌کند.
 - PDF دارای رمز باید پیش از وارد کردن بدون رمز ذخیره شود. پشتیبان شخصی رمزگذاری داخلی ندارد.
 - تولید ترجمهٔ AI، محاسبه و سقف هزینهٔ سرویس، همگام‌سازی، و پشتیبان ابری هنوز در نسخهٔ مرورگر فعال نشده‌اند.
+
+## Book Worm 2.0
+
+- Local Chromium at 390 CSS pixels with touch emulation. A two-page EPUB passed range preview, explicit send, reading during translation, bilingual text download and offline reload without resending saved text. Translation responses were mocked.
+- Local offline OCR on synthetic French and Arabic lines returned the expected words. Mixed-direction pages, decorative lettering and low-resolution comics need further testing.
+- Local private server tests covered access checks, request limits, persistent quota and mocked provider formats. Browser checks used simulated replies for text and selected image crops. No billable model call or physical iPhone test was performed.

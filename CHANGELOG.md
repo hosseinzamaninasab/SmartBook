@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0 · Multilingual reading
+
+- Read and scan French and Arabic books offline. Select French or Arabic for the main controls. English remains the default.
+- Preview a whole book, continue reading during translation and export bilingual text. Quotas, missing OCR and browser suspension may interrupt translation.
+
 ## 1.9.0 · OCR review and optional private AI
 
 - Flag pages with many low-confidence words.

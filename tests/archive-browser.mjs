@@ -33,4 +33,22 @@ export async function archiveChecks(page) {
   await page.locator('.hit[aria-label="Finish"]').waitFor();
   await page.reload();
   await page.locator('.hit[aria-label="Finish"]').waitFor();
+  await page.locator('#settings').click();
+  await page.locator('#interface-language').selectOption('fr');
+  assert.equal(await page.locator('#preferences h2').textContent(),'Paramètres');
+  await page.locator('#interface-language').selectOption('ar');
+  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
+  await page.locator('#range-open').click();
+  await page.locator('#range-all').click();
+  assert.equal(await page.locator('#range-from').inputValue(),'1');
+  assert.equal(await page.locator('#range-to').inputValue(),'2');
+  await page.locator('#range-check').click();
+  await page.locator('#range-export').waitFor();
+  assert.equal(await page.locator('#range-send').isVisible(),false);
+  await page.locator('#range-dialog [data-close]').click();
+  await page.reload();
+  await page.locator('html[lang=ar]').waitFor();
+  await page.locator('#settings').click();
+  await page.locator('#interface-language').selectOption('en');
+  await page.locator('#preferences [data-close]').click();
 }

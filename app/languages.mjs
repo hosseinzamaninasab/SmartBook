@@ -1,4 +1,4 @@
-export const languages = Object.freeze({de: 'deu', en: 'eng', 'en-comic': 'eng', ja: 'jpn', ru: 'rus', 'ja-vertical': 'jpn_vert'});
+export const languages = Object.freeze({fr:'fra', ar:'ara', de: 'deu', en: 'eng', 'en-comic': 'eng', ja: 'jpn', ru: 'rus', 'ja-vertical': 'jpn_vert'});
 export const bookOcr = code => Object.hasOwn(languages, code) ? code : 'de';
 export const bookLanguage = code => code === 'ja-vertical' ? 'ja' : code === 'en-comic' ? 'en' : bookOcr(code);
 export const joinTokens = (tokens, language) => tokens.join(language === 'ja' ? '' : ' ');
@@ -81,7 +81,7 @@ export function verticalJapaneseGroups(lines) {
   }));
 }
 
-export const targetNames = Object.freeze({en: 'English', de: 'Deutsch', ja: '日本語', ru: 'Русский', fa: 'Persian'});
+export const targetNames = Object.freeze({en: 'English', de: 'Deutsch', ja: '日本語', ru: 'Русский', fa: 'Persian', fr:'Français', ar:'العربية'});
 export const targetLanguage = code => Object.hasOwn(targetNames, code) ? code : 'en';
 
 // Unqualified IDs belong to the existing Persian data and backup format.

@@ -149,6 +149,8 @@
         <option value="de">German</option>
         <option value="ja">Japanese</option>
         <option value="ru">Russian</option>
+        <option value="fr">Français</option>
+        <option value="ar">العربية</option>
         <option value="fa">Persian</option>
       </select>
       <div class="toolbar-group">
@@ -169,6 +171,8 @@
         <option value="ja">Japanese · Horizontal</option>
         <option value="ja-vertical">Japanese · Vertical manga</option>
         <option value="ru">Russian</option>
+        <option value="fr">Français</option>
+        <option value="ar">العربية</option>
       </select>
       <label for="import-target">Translate to</label>
       <select id="import-target"></select>
@@ -188,6 +192,7 @@
   </dialog>
   <dialog id="preferences">
     <div class="dialog-head"><h2>Settings</h2><button data-close aria-label="Close">×</button></div>
+    <label for="interface-language">Interface · Interface utilisateur · الواجهة</label><select id="interface-language"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>
       <div id="book-options" hidden>
         <div class="book-name"><p id="book-title" dir="auto"></p><small id="book-progress"></small></div>
         <fieldset id="reading-mode" aria-label="Reading mode">
@@ -217,16 +222,18 @@
     <div class="dialog-head"><h2 id="range-target"></h2><button data-close aria-label="Close">×</button></div>
     <div class="range-fields"><label>From page<input type="number" id="range-from" min="1" required></label>
       <label>To page<input type="number" id="range-to" min="1" required></label></div>
-    <div class="toolbar-group"><button id="range-chapter">Current chapter</button><button id="range-check">Check range</button></div>
-    <p>Only missing sections go to MyMemory. No images are sent. Keep this window open. Closing stops translation and keeps completed sections.</p>
+    <div class="toolbar-group"><button id="range-all">Whole book</button><button id="range-chapter">Current chapter</button><button id="range-check">Check range</button></div>
+    <p>Only missing sections go to MyMemory. No images are sent. Keep the reader open. You can continue reading during translation. Browsers may pause inactive tabs.</p>
     <p id="range-status" role="status"></p>
     <button id="range-send" class="primary" hidden>Translate with MyMemory</button>
+    <button id="range-hide" hidden>Continue reading</button>
+    <button id="range-export" hidden>Export bilingual text</button>
     <button id="range-stop" hidden>Stop</button>
   </dialog>
   <dialog id="editor">
     <div class="dialog-head"><h2 id="editor-title"></h2><button data-close aria-label="Close">×</button></div>
     <form>
-      <label id="source-label">Original text<textarea id="source" dir="ltr" maxlength="16000"></textarea></label>
+      <label id="source-label">Original text<textarea id="source" dir="auto" maxlength="16000"></textarea></label>
       <label><span id="edit-label">Translation</span><textarea id="edit-value" dir="auto" maxlength="24000"></textarea></label>
       <label id="term-option"><input id="term-share" type="checkbox"> Use for matching words in this book</label>
       <button class="primary">Save</button>

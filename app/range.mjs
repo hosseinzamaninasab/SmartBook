@@ -48,3 +48,10 @@ export async function runRange(plan,book,target,signal,progress,translate=transl
     }
   }
 }
+
+export function bilingualText(plan) {
+  return plan.pages.map(({n,items})=>{
+    const lines=items.map(({pick,meaning})=>pick.original+'\n'+(meaning || '[Translation unavailable]'));
+    return ['Page '+n,...(lines.length?lines:['[No recognized text]'])].join('\n\n');
+  }).join('\n\n\n');
+}

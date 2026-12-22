@@ -187,3 +187,14 @@ test('fine selection skips punctuation and stops at speech bubble boundaries', a
   assert.equal(adjacentWord(data,{...selected,w:2},'en',1),undefined);
   assert.equal(adjacentWord(data,{...selected,mode:'sentence'},'en',1),undefined);
 });
+
+test('French and Arabic source and target languages keep their own IDs and scripts',async()=>{
+  const {languages,targetLanguage}=await import('../app/languages.mjs');
+  const {usableTranslation}=await import('../app/translation-quality.mjs');
+  for(const [code,model,term] of [['fr','fra','École'],['ar','ara','مدرسة']]) {
+    assert.equal(bookLanguage(code),code);
+    assert.equal(targetLanguage(code),code);
+    assert.equal(languages[code],model);
+    assert.ok(usableTranslation(term,'School',code));
+  }
+});

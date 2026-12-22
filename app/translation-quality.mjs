@@ -1,4 +1,6 @@
 const scripts = {
+  ar: /\p{Script=Arabic}/u,
+  fr: /\p{Script=Latin}/u,
   fa: /\p{Script=Arabic}/u,
   ru: /\p{Script=Cyrillic}/u,
   ja: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,

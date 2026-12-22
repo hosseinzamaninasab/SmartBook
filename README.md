@@ -6,7 +6,7 @@
 
 [Open Book Worm](https://hosseinzamaninasab.github.io/SmartBook/) · [Releases](https://github.com/hosseinzamaninasab/SmartBook/releases) · [Contribute](#contribute)
 
-<p dir="ltr"><a href="#english" lang="en">English</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#русский" lang="ru">Русский</a></p>
+<p dir="ltr"><a href="#english" lang="en">English</a> · <a href="#français" lang="fr">Français</a> · <a href="#العربية" lang="ar">العربية</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#русский" lang="ru">Русский</a></p>
 
 ## English
 
@@ -18,7 +18,9 @@ When many words have low recognition confidence, scan a smaller region. For an o
 
 ### Translate pages and chapters
 
-In **Settings → Translate pages**, choose the current page, a range, or the current chapter if the book has a table of contents. **Check range** works locally. It shows how many new requests and approximately how many characters are needed. Scan image pages first. **Translate with MyMemory** sends missing text only after confirmation. Keep the dialog open. Stop and check again to skip completed sections. [Provider limits](https://mymemory.translated.net/doc/usagelimits.php) can interrupt longer jobs.
+In **Settings → Translate pages**, choose the current page, a range, or the current chapter if the book has a table of contents. **Check range** works locally. It shows how many new requests and approximately how many characters are needed. Scan image pages first. **Translate with MyMemory** sends missing text only after confirmation. Choose **Whole book** to include all pages. **Continue reading** keeps the job running in the open reader. Browsers can suspend inactive tabs. Use Settings to reopen progress. Closing the dialog with × stops the job. Stop and check again to skip completed sections.
+
+**Export bilingual text** downloads a local UTF-8 text file with original paragraphs and available translations, including markers for missing pages or passages. It works offline after checking the range. Keep exported books private. [Provider limits](https://mymemory.translated.net/doc/usagelimits.php) can interrupt longer jobs.
 
 For consistent word lookups, choose **Edit translation → Use for matching words in this book**. This rule matches capitalization and target language. A correction at a specific occurrence takes priority. Uncheck the option and save to remove the shared rule. It does not rewrite machine-translated paragraphs.
 
@@ -32,12 +34,12 @@ For consistent word lookups, choose **Edit translation → Use for matching word
 
 | Reading a book | Choose |
 | --- | --- |
-| Textbook, novel or general nonfiction | German, English, Russian or Japanese · Horizontal |
+| Textbook, novel or general nonfiction | German, English, French, Arabic, Russian or Japanese · Horizontal |
 | English comic or webtoon | English · Comic / Manga |
 | Japanese manga with vertical dialogue | Japanese · Vertical manga |
-| Translation language | English, German, Japanese, Russian or Persian |
+| Translation language | English, German, French, Arabic, Japanese, Russian or Persian |
 
-Book Worm opens in English. New books default to English as the translation language unless you have saved a different preference. Use the arrows beside a selected word to move one word at a time within its block. A missed word can be scanned by tapping nearby or drawing a box around a speech bubble. Check uncertain OCR against the page before saving it.
+Book Worm opens in English. In Settings, switch the main reader controls to French or Arabic. Some status messages and advanced dialogs are still in English. New books default to English as the translation language unless you have saved a different preference. Use the arrows beside a selected word to move one word at a time within its block. A missed word can be scanned by tapping nearby or drawing a box around a speech bubble. Check uncertain OCR against the page before saving it.
 
 ### Supported files
 
@@ -52,7 +54,7 @@ EPUB uses a reading layout with its own page numbers. Publisher styles, scripts,
 
 ### Privacy and offline reading
 
-- The book and OCR stay in your browser. Online translation sends selections or confirmed page ranges to MyMemory when no local translation is available. You can turn it off in Settings. Provider limits apply.
+- On GitHub Pages, the original file and OCR processing stay in your browser. Online translation sends selections or confirmed page ranges to MyMemory when no local translation is available. You can turn it off in Settings. Provider limits apply.
 - Once offline setup finishes, imported books, notes and cached translations remain available on this device. Speech depends on your browser and installed voices. A system voice may need a connection.
 - Back up your library before clearing browser data. **Library → Full backup** exports the original book and study data as a private `.smartbook` file. Existing SmartBook packages and single-package ZIPs still work.
 
@@ -126,3 +128,11 @@ Book Worm — приложение для чтения учебников, ху�
 При импорте книги выберите язык книги и язык перевода. Нажмите на слово, чтобы услышать произношение или увидеть перевод. Сохранённые слова и заметки доступны без интернета. Если онлайн-перевод включён и локального перевода нет, выделенный текст отправляется в MyMemory.
 
 Будем рады сообщениям об ошибках, переводам интерфейса и предложениям по улучшению кода.
+
+## Français
+
+[Ouvrir Book Worm](https://hosseinzamaninasab.github.io/SmartBook/) · Importez un PDF, EPUB, CBZ ou ZIP. Choisissez la langue du livre et la langue de traduction. La reconnaissance du texte fonctionne sur votre appareil. Vérifiez la plage de pages avant de transmettre du texte à MyMemory. Vous pouvez exporter un fichier texte bilingue.
+
+## العربية
+
+<p dir="rtl" lang="ar">افتح كتابًا بصيغة PDF أو EPUB أو CBZ أو ZIP واختر لغة الكتاب ولغة الترجمة. يعمل التعرف على النصوص على جهازك. راجع نطاق الصفحات قبل إرسال النص إلى MyMemory. يمكنك متابعة القراءة أثناء الترجمة وتصدير النص باللغتين.</p>

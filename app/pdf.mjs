@@ -84,7 +84,7 @@ export async function nativeText(pg, language = 'de') {
       const start = cursor;
       cursor += advance;
       if (!text.trim()) continue;
-      const x = Math.max(0, (left + width * start / total) / vp.width);
+      const x = Math.max(0, (left + width * (item.dir === "rtl" ? total-cursor : start) / total) / vp.width);
       const w = Math.min(1 - x, width * advance / total / vp.width);
       const h = Math.min(1 - y, size / vp.height);
       if (w > 0 && h > 0) tokens.push([text, x, y, w, h, 85]);

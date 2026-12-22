@@ -1,4 +1,5 @@
-import {chapterRange, inspectRange, runRange} from './range.mjs';
+import {rangeLabel,setInterface} from "./interface.mjs";
+import {bilingualText, chapterRange, inspectRange, runRange} from './range.mjs';
 import {openArchive, unwrapBook} from './archives.mjs';
 import {createSpeaker} from './speech.mjs';
 import {addLine} from './comic-lines.mjs';
@@ -22,6 +23,7 @@ const scroll = $('#scroll'), sheet = $('#sheet'), layer = $('#layer'), layout = 
 const compact = matchMedia('(max-width:920px)');
 const viewport = window.visualViewport;
 const panel = $('#panel');
+let job, minimized=false;
 const state = {
   book: null, pdf: null, page: 1, data: null, row: null, annotations: [], selected: null,
   answer: null, target: 'en', mode: 'word', view: 'pdf', zoom: 1, fitPage: false, pageTicket: 0, paintTicket: 0, pickTicket: 0,
@@ -376,6 +378,7 @@ async function recognize(n, background = false, force = false, region, ocrOverri
 }
 
 async function openBook(id) {
+  stopRange();
   const ticket = ++state.openTicket;
   const [book, file, notes] = await Promise.all([get('books', id), storedPdf(id), all('learning', id)]);
   if (!book || !file) return;
@@ -641,6 +644,7 @@ async function library() {
         await state.navigation.catch(() => {});
         await put('prefs', {key: 'active', value: null});
       }
+      stopRange();
       await deleteBook(book.key);
       await library();
     })));
@@ -845,6 +849,7 @@ on('#import-language form','submit', e => {
   importFile(file, $('#source-language').value, $('#import-target').value);
 });
 function saveTranslationPreference(target, enabled) {
+  stopRange();
   state.target = targetLanguage(target);
   state.allowOnline = enabled;
   $('#online-permission').checked = enabled;
@@ -1334,8 +1339,15 @@ async function serviceWorker() {
 }
 
 show('#review', false);
+on('#interface-language','change',e=>{
+  const value=e.target.value;
+  setInterface(value);
+  rangeLabel(minimized);
+  void handle(()=>put('prefs',{key:'interfaceLanguage',value}));
+});
 void serviceWorker().catch(() => set('#install-state', 'Offline setup failed. Reload while online.'));
 await handle(async () => {
+  setInterface((await get('prefs','interfaceLanguage'))?.value || 'en');
   const [active, dark, ocr, books, target, tapTranslation, direction] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books'), get('prefs','translationTarget'), get('prefs','tapTranslation'), get('prefs','rtlPages')]);
   $('#online-permission').checked = state.allowOnline = tapTranslation?.value?.enabled === true;
   readingDirection(direction?.value === true);
@@ -1351,18 +1363,41 @@ await handle(async () => {
   else $('#translation-setup').dataset.configured = 'true';
 });
 
-let job;
 function stopRange() {
   job?.abort();
   job = null;
+  minimized=false;
+  rangeLabel(false);
+  $('#range-export').onclick=null;
+  $('#range-send').onclick=null;
+  show('#range-export',false);
+  rangeBusy(false);
 }
 on('#range-dialog','close',()=>{
-  stopRange();
-  $('#range-send').onclick=null;
-  rangeBusy(false);
+  if (!minimized) stopRange();
 });
+on('#range-hide','click',()=>{
+  minimized=true;
+  rangeLabel(true);
+  closeDialog($('#range-dialog'));
+  toast('Translation continues. Open Settings to check progress or stop.');
+});
+on('#range-all','click',()=>{
+  $('#range-from').value=1;
+  $('#range-to').value=state.book.pages;
+  invalidatePreview();
+});
+function invalidatePreview() {
+  stopRange();
+  set('#range-status','Check the new range before sending.');
+}
 on('#range-open','click', () => {
   closeDialog($('#preferences'));
+  if (minimized) {
+    minimized=false;
+    dialog('#range-dialog');
+    return;
+  }
   const {book,page,target} = state;
   set('#range-target', 'Translate to ' + targetNames[target]);
   for (const field of $$('#range-dialog input')) {
@@ -1380,17 +1415,18 @@ on('#range-chapter','click', () => {
   const [start,end] = chapterRange(state.book,state.page);
   $('#range-from').value = start;
   $('#range-to').value = end;
-  show('#range-send',false);
+  invalidatePreview();
 });
-on('#range-dialog','input',()=>show('#range-send',false));
+on('#range-dialog','input',invalidatePreview);
 on('#range-stop','click',()=> {
   stopRange();
   rangeBusy(false);
   set('#range-status','Stopped. Check the range again to continue from saved sections.');
 });
 function rangeBusy(busy) {
-  for (const field of $$('#range-dialog input, #range-check, #range-chapter')) field.disabled=busy;
+  for (const field of $$('#range-dialog input, #range-check, #range-all, #range-chapter')) field.disabled=busy;
   show('#range-stop',busy);
+  show('#range-hide',busy);
   show('#range-send',false);
 }
 
@@ -1407,12 +1443,15 @@ on('#range-check','click',async () => {
       const row = await get('pages',[book.key,n]);
       const data = row?.active === 'ocr' ? row.ocr || row.prepared : row?.prepared || row?.ocr;
       if (data && !legacyComicOcr(book,data)) return data;
+      if (pdf.hasNativeText?.(n)===false) return null;
       return nativeText(await pdf.getPage(n),bookOcr(book.language));
     },signal,n=>status('Checking page '+n+'…'));
     if (signal.aborted) return;
     rangeBusy(false);
     const skipped = plan.skipped ? ' Skipped '+plan.skipped+' pages or sections. Scan missing pages or select shorter passages.' : '';
     status(plan.requests+' new requests · '+number.format(plan.characters)+' characters. MyMemory limits apply.'+skipped);
+    show('#range-export',plan.pages.some(page=>page.items.length));
+    $('#range-export').onclick=()=>download(new Blob([bilingualText(plan)],{type:'text/plain;charset=utf-8'}),'Book-Worm-'+from+'-'+to+'-'+target+'.txt');
     if (!plan.requests) return;
     if (!state.allowOnline || target === bookLanguage(book.language)) {
       status('Enable online translation and choose a different target language in Settings.'+skipped);
@@ -1426,8 +1465,13 @@ on('#range-check','click',async () => {
         await runRange(plan,book,target,signal,(n,i)=>status('Page '+n+' · Request '+i+' of '+plan.requests));
         status('Saved. Choose Bilingual or Translation to read.'+skipped);
         if (!signal.aborted) {
-          state.view='both';
-          renderView();
+          if (minimized) {
+            toast('Translations saved. Open Settings to view or export.');
+            void renderPageTranslation().catch(error=>toast(errorText(error)));
+          } else {
+            state.view='both';
+            renderView();
+          }
         }
       } catch (error) {
         status(error.message+' Check the range again to resume.');
