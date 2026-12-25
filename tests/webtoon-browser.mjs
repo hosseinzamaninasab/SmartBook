@@ -63,7 +63,7 @@ export async function webtoonChecks(page){
   await page.locator('#comic-deck .page-tile canvas').first().waitFor({timeout:30000});
   assert.ok(await page.evaluate(()=>document.querySelector('#scroll').scrollTop>1000),'reading position returned');
   assert.ok(await page.locator('#comic-deck .page-tile canvas').count()<=6,'bounded resident tiles');
-  assert.equal(await page.evaluate(async()=>{const {get,storedPdf}=await import('./storage.mjs');const {sha256}=await import('./packages.mjs');const key=(await get('prefs','active')).value;return await sha256(await storedPdf(key))===key;}),true);
+  assert.equal(await page.evaluate(async()=>{const {get,storedPdf}=await import('./storage.mjs');const {sha256}=await import('./packages.mjs');const key=(await get('prefs','active')).value;const source=await storedPdf(key);return await sha256(source.toBlob?await source.toBlob():source)===key;}),true);
   await page.setViewportSize({width:1366,height:900});
   console.log('long image-only PDF: auto layout, HiDPI bands, mid-strip tap OCR, position, source integrity passed');
 }
