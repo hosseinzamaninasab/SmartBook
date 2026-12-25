@@ -1,6 +1,8 @@
 import {rangeLabel,setInterface} from "./interface.mjs";
 import {bilingualText, chapterRange, inspectRange, runRange} from './range.mjs';
 import {openArchive, unwrapBook} from './archives.mjs';
+import {ComicDeck} from './comic-deck.mjs';
+import {comicPresets, readingSettings, normalizedOffset} from './comic-layout.mjs';
 import {createSpeaker} from './speech.mjs';
 import {addLine} from './comic-lines.mjs';
 import {adjacentWord, nearestWord, scanAround, selectableWord} from './hit-test.mjs';
@@ -23,13 +25,110 @@ const scroll = $('#scroll'), sheet = $('#sheet'), layer = $('#layer'), layout = 
 const compact = matchMedia('(max-width:920px)');
 const viewport = window.visualViewport;
 const panel = $('#panel');
-let job, minimized=false;
+let job, minimized=false, comicSaveTimer, comicPending;
 const state = {
   book: null, pdf: null, page: 1, data: null, row: null, annotations: [], selected: null,
   answer: null, target: 'en', mode: 'word', view: 'pdf', zoom: 1, fitPage: false, pageTicket: 0, paintTicket: 0, pickTicket: 0,
   openTicket: 0, flash: false, pending: null, drawing: null, installPrompt: null,
-  allowOnline: false, translationRequest: null, rtlPages: false, ocr: null, prefetch: null, editing: null, toast: null, autoOcr: true, navigation: Promise.resolve()
+  allowOnline: false, translationRequest: null, rtlPages: false, defaultRtl: false, comic: readingSettings(), comicOffset:0, ocr: null, prefetch: null, editing: null, toast: null, autoOcr: true, navigation: Promise.resolve()
 };
+const deck = new ComicDeck(scroll, $('#comic-deck'), comicMoved);
+const comicActive = () => state.comic.mode !== 'study' && Boolean(state.book);
+const comicModeNames = {paged:'Single page', spread:'Double page', strip:'Webtoon'};
+function comicMoved(n, offset, last) {
+  if (!comicActive()) return;
+  state.page=n;state.comicOffset=normalizedOffset(offset);
+  if(document.activeElement!==$('#page'))$('#page').value=n;
+  $('#prev').disabled=n<=1;$('#next').disabled=last>=state.book.pages;
+  if(document.activeElement!==$('#comic-progress'))$('#comic-progress').value=n;
+  set('#comic-position',(last>n?n+'–'+last:n)+' / '+state.book.pages);
+  $('#comic-bookmark').setAttribute('aria-pressed',String(state.comic.bookmarks.includes(n)));
+  set('#comic-bookmark',state.comic.bookmarks.includes(n)?'★':'☆');
+  // Persist the most recent logical page and offset; throttle scrolling writes.
+  const key=state.book.key;
+  const visited=comicPending?.key===key?comicPending.visited:new Set();
+  for(let i=n;i<=last;i++)visited.add(i);
+  comicPending={key,page:n,offset:state.comicOffset,visited};
+  clearTimeout(comicSaveTimer);
+  comicSaveTimer=setTimeout(()=>void flushComicProgress(),220);
+}
+function flushComicProgress() {
+  clearTimeout(comicSaveTimer);
+  const pending=comicPending;comicPending=null;
+  if(!pending)return state.navigation;
+  const {key,page,offset,visited}=pending;
+  state.navigation=state.navigation.catch(()=>{}).then(async()=>{
+    const updated=await change('books',key,current=>{
+      if(!current)return null;
+      const seen=new Set([...(current.progress?.visited||[]),...visited]);
+      return {...current,updated:Date.now(),progress:{page,offset,visited:[...seen],updated:Date.now()}};
+    });
+    if(updated&&state.book?.key===key){state.book=updated;progress(updated);}
+  });
+  return state.navigation;
+}
+function syncComicUi() {
+  const active=comicActive();
+  layout.classList.toggle('comic-active',active);
+  show('#comic-tools',active);show('#comic-deck',active);
+  show('#comic-launch',!active&&Boolean(state.book)&&(state.book.format==='cbz'||state.book.language==='en-comic'||state.book.language==='ja-vertical'));
+  sheet.hidden=active;
+  if(active){
+    state.view='pdf';layout.dataset.view='pdf';$('#pages').dataset.mobileFa='false';
+    show('#page-fa',false);show('#mobile-switch',false);closePanel();
+    press('[data-view]','view','pdf');
+    readingDirection(state.comic.direction==='rtl');
+    $('#comic-progress').max=state.book.pages;$('#comic-progress').value=state.page;
+    set('#comic-mode-label',comicModeNames[state.comic.mode]);
+    $('#open-panel').title='Study this page';
+  } else {
+    comicFocus(false);
+    readingDirection(state.defaultRtl);
+    $('#open-panel').title='Study panel';
+    deck.close();
+  }
+}
+async function setComic(settings, bookmarkOnly=false) {
+  if(!state.book)return;
+  const key=state.book.key, page=state.page, offset=state.comicOffset;
+  const previous=state.comic.mode;
+  await flushComicProgress();
+  if(state.book?.key!==key)return;
+  state.comic=readingSettings({...state.comic,...settings},state.book.pages);
+  const snapshot=structuredClone(state.comic);
+  state.navigation=state.navigation.catch(()=>{}).then(async()=>{
+    const updated=await change('books',key,current=>current?{...current,comic:snapshot}:null);
+    if(updated&&state.book?.key===key)state.book=updated;
+  });
+  await state.navigation;
+  if(state.book?.key!==key)return;
+  if(bookmarkOnly){comicMoved(page,offset,deck.last||page);return;}
+  if(previous!=='study'&&state.comic.mode==='study')state.view='pdf';
+  syncComicUi();syncZoom();
+  await go(page,previous==='strip'&&state.comic.mode==='strip'?offset:0);
+}
+function comicDialog() {
+  if(!state.book)return;
+  for(const name of ['mode','direction','fit','tone'])$('#comic-'+name).value=state.comic[name];
+  $('#comic-cover').checked=state.comic.cover;$('#comic-tap').checked=state.comic.tap;
+  const list=$('#comic-bookmarks');list.replaceChildren();
+  for(const n of state.comic.bookmarks){
+    list.append(button('Page '+n,()=>handle(async()=>{closeDialog($('#comic-preferences'));await go(n); })));
+  }
+  if(!list.children.length)list.textContent='No bookmarked pages yet.';
+  dialog('#comic-preferences');
+}
+async function stepPage(step) {
+  if(!comicActive())return go(state.page+step);
+  if(step>0)return go(deck.last+1);
+  return go(await deck.previous());
+}
+function toggleComicBookmark() {
+  if(!comicActive())return;
+  const bookmarks=new Set(state.comic.bookmarks);
+  if(bookmarks.has(state.page))bookmarks.delete(state.page);else bookmarks.add(state.page);
+  return setComic({bookmarks:[...bookmarks]},true);
+}
 const readNames = {
   lemma: 'Base form', article: 'Article', plural: 'Plural', infinitive: 'Infinitive',
   principalForms: 'Verb forms', grammar: 'Grammar', prepositions: 'Preposition',
@@ -128,6 +227,7 @@ function clearDrawing() {
 
 async function paint() {
   if (!state.pdf || scroll.clientWidth < 1) return;
+  if(comicActive()){deck.setDocument(state.pdf,state.book.pages);await deck.reflow();return;}
   clearDrawing();
   const ticket = state.paintTicket;
   const pg = await state.pdf.getPage(state.page);
@@ -233,12 +333,19 @@ function progress(book) {
   set('#book-progress', number.format(book.progress?.visited?.length || 0) + ' of ' + number.format(book.pages) + ' pages read');
 }
 
-async function go(n) {
+async function go(n,offset=0) {
   clearTimeout(pendingScan);
   endRegionSelection();
   const {book, pdf} = state;
   if (!book || !pdf || !Number.isInteger(n) || n < 1 || n > book.pages) {
     $('#page').value = state.page;
+    return;
+  }
+  if(comicActive()){
+    ++state.pageTicket;stopOcr();clearDrawing();resetSelection();
+    state.page=n;state.comicOffset=normalizedOffset(offset);$('#page').value=n;$('#comic-progress').value=n;
+    deck.setDocument(pdf,book.pages);await deck.open(n,state.comic,state.comicOffset);
+    await flushComicProgress();
     return;
   }
   const ticket = ++state.pageTicket;
@@ -297,7 +404,7 @@ async function go(n) {
 function scheduleNext() {
   clearTimeout(state.prefetch);
   const n = state.page + 1, book = state.book;
-  if (!state.autoOcr || !book || n > book.pages) return;
+  if (comicActive() || !state.autoOcr || !book || n > book.pages) return;
   state.prefetch = setTimeout(async () => {
     try {
       if (state.book?.key !== book.key || state.page !== n - 1 || state.ocr || await get('pages', [book.key, n])) return;
@@ -378,6 +485,7 @@ async function recognize(n, background = false, force = false, region, ocrOverri
 }
 
 async function openBook(id) {
+  await flushComicProgress();
   stopRange();
   const ticket = ++state.openTicket;
   const [book, file, notes] = await Promise.all([get('books', id), storedPdf(id), all('learning', id)]);
@@ -390,7 +498,8 @@ async function openBook(id) {
   stopOcr();
   clearDrawing();
   const previous = state.pdf;
-  Object.assign(state, {book, pdf: next, annotations: notes, target:targetLanguage(book.translationTarget ?? state.defaultTarget)});
+  deck.close();
+  Object.assign(state, {book, pdf: next, annotations: notes, comic:readingSettings(book.comic,book.pages),comicOffset:0,target:targetLanguage(book.translationTarget ?? state.defaultTarget)});
   if (previous) void previous.destroy().catch(() => {});
   set('#book-title', book.title);
   set('#total', '/ '+book.pages);
@@ -399,17 +508,20 @@ async function openBook(id) {
   show('#welcome', false);
   show('#reader');
   show('#review');
+  syncComicUi();syncZoom();
   await put('prefs', {key: 'active', value: id});
-  if (ticket === state.openTicket) await go(book.progress?.page || book.start || 1);
+  if (ticket === state.openTicket) await go(book.progress?.page || book.start || 1,book.progress?.offset);
 }
 
 function syncZoom() {
-  set('#fit', Math.round(state.zoom * 100) + '%');
-  scroll.classList.toggle('can-pan', state.zoom > 1);
-  $('#fit-page').setAttribute('aria-pressed', String(state.fitPage));
+  const zoom=comicActive()?state.comic.zoom:state.zoom;
+  set('#fit', Math.round(zoom * 100) + '%');
+  scroll.classList.toggle('can-pan', zoom > 1);
+  $('#fit-page').setAttribute('aria-pressed', String(comicActive()?state.comic.fit==='page':state.fitPage));
 }
 
 function fit(value, point) {
+  if(comicActive()){void handle(()=>setComic({zoom:value})).then(syncZoom);return;}
   const width = sheet.offsetWidth;
   const relative = point && width ? {x: (point.x - sheet.getBoundingClientRect().left) / width,
     y: (point.y - sheet.getBoundingClientRect().top) / sheet.offsetHeight} : null;
@@ -634,8 +746,11 @@ async function library() {
         ++state.pageTicket;
         stopOcr();
         clearDrawing();
+        await flushComicProgress();
+        deck.close();
         const pdf = state.pdf;
         state.pdf = state.book = null;
+        state.comic=readingSettings();syncComicUi();
         resetSelection();
         show('#reader', false);
         show('#review', false);
@@ -801,12 +916,13 @@ on('#start-import','click', () => $('#import-file').click());
 on('#import','click', () => $('#import-file').click());
 on('#shelf','click', () => handle(async () => { await library(); dialog('#library'); }));
 let pendingPdf;
-function importFile(file, language, destination) {
+function importFile(file, language, destination, initialLayout) {
   if (!file || state.pending) return;
   const task = state.pending = (async () => {
     toast('Importing on this device…', 0);
     const id = await importData(file, state.book, openPdf, language);
-    if (destination) await change('books', id, book => ({...book, translationTarget:targetLanguage(destination)}));
+    if (destination || initialLayout) await change('books', id, book => ({...book, ...(destination&&{translationTarget:targetLanguage(destination)}),
+      ...(initialLayout && !book.comic && {comic:readingSettings(comicPresets[initialLayout],book.pages)})}));
     closeDialog($('#library'));
     await openBook(id);
     toast('Import complete.');
@@ -829,7 +945,9 @@ on('#import-file','change', async e => {
     return;
   }
   pendingPdf = file;
-  $('#source-language').value = /\.cbz$/i.test(file.name) ? 'en-comic' : 'en';
+  const comic=/\.cbz$/i.test(file.name);
+  $('#source-language').value = comic ? 'en-comic' : 'en';
+  $('#import-layout').value=comic?'manga':'study';
   set('#import-name',file.name);
   $('#import-target').value = state.defaultTarget;
   languageHint();
@@ -846,7 +964,7 @@ on('#import-language form','submit', e => {
   const file = pendingPdf;
   pendingPdf = undefined;
   closeDialog($('#import-language'));
-  importFile(file, $('#source-language').value, $('#import-target').value);
+  importFile(file, $('#source-language').value, $('#import-target').value, $('#import-layout').value);
 });
 function saveTranslationPreference(target, enabled) {
   stopRange();
@@ -941,6 +1059,7 @@ for (const [selector, include] of [['#export', true], ['#export-data', false]]) 
   on(selector,'click', () => handle(async () => {
     const book = state.book;
     if (!book) return;
+    await flushComicProgress();
     const blob = await exportBook(book, include);
     const title = book.title.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 100);
     download(blob, title + (include ? '' : '-data') + '.smartbook');
@@ -951,8 +1070,32 @@ on('#persist','click', () => handle(async () => {
   await storageInfo();
   toast(granted ? 'Persistent storage enabled.' : 'Storage request declined. Keep a backup on your device.');
 }));
-on('#prev','click', () => handle(() => go(state.page - 1)));
-on('#next','click', () => handle(() => go(state.page + 1)));
+on('#prev','click', () => handle(() => stepPage(-1)));
+on('#next','click', () => handle(() => stepPage(1)));
+on('#comic-launch','click',comicDialog);
+on('#comic-layout-open','click',comicDialog);
+on('#comic-options','click',()=>{closeDialog($('#preferences'));comicDialog();});
+on('#comic-progress','input',e=>set('#comic-position',e.target.value+' / '+state.book.pages));
+on('#comic-progress','change',e=>handle(()=>go(Number(e.target.value))));
+on('#comic-bookmark','click',()=>handle(toggleComicBookmark));
+on('#comic-study','click',()=>handle(async()=>{await setComic({mode:'study'});openPanel();}));
+for(const btn of $$('[data-comic-preset]'))btn.addEventListener('click',()=>{closeDialog($('#comic-preferences'));void handle(()=>setComic(comicPresets[btn.dataset.comicPreset]));});
+on('#comic-apply','click',()=>{const p={};for(const name of ['mode','direction','fit','tone'])p[name]=$('#comic-'+name).value;p.cover=$('#comic-cover').checked;p.tap=$('#comic-tap').checked;closeDialog($('#comic-preferences'));void handle(()=>setComic(p));});
+function comicFocus(on) {
+  document.documentElement.classList.toggle('comic-immersive',on);
+  show('#comic-exit-focus',on);
+  if(on)scroll.focus({preventScroll:true});
+}
+on('#comic-exit-focus','click',()=>comicFocus(false));
+on('#comic-deck','click',e=>{
+  if(!comicActive()||e.target.closest('button')||performance.now()<suppressClick)return;
+  const rect=scroll.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width;
+  if(document.documentElement.classList.contains('comic-immersive')&&(deck.strip||(x>=.25&&x<=.75))){comicFocus(false);return;}
+  if(deck.strip||!state.comic.tap||state.comic.zoom>1)return;
+  if(x<.25||x>.75)void handle(()=>stepPage((x>.75?1:-1)*(state.rtlPages?-1:1)));
+});
+window.addEventListener('pagehide',()=>{void flushComicProgress();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)void flushComicProgress();});
 on('#page','change', e => handle(() => go(Number(e.target.value))));
 on('#page','keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 on('#contents','click', () => { closeDialog($('#preferences')); contents(); });
@@ -964,6 +1107,7 @@ for (const [selector,step] of [['#word-back',-1],['#word-forward',1]]) {
 }
 on('#dismiss','click', () => { closePanel(); $('#open-panel').focus({preventScroll:true}); });
 on('#open-panel','click', () => {
+  if(comicActive()){void handle(async()=>{await setComic({mode:'study'});openPanel();});return;}
   if (!$('#ocr-selection').hidden) {
     endRegionSelection();
     openPanel();
@@ -973,13 +1117,15 @@ on('#open-panel','click', () => {
   if (open) closePanel();
   else openPanel(true);
 });
-on('#minus','click', () => fit(state.zoom - .2));
-on('#plus','click', () => fit(state.zoom + .2));
+on('#minus','click', () => fit((comicActive()?state.comic.zoom:state.zoom) - .2));
+on('#plus','click', () => fit((comicActive()?state.comic.zoom:state.zoom) + .2));
 on('#fit','click', () => {
+  if(comicActive()){void handle(()=>setComic({fit:'width',zoom:1})).then(syncZoom);return;}
   state.fitPage = false;
   fit(1);
 });
 on('#fit-page','click', () => {
+  if(comicActive()){void handle(()=>setComic({fit:state.comic.fit==='page'?'width':'page',zoom:1})).then(syncZoom);return;}
   state.fitPage = !state.fitPage;
   fit(1);
 });
@@ -992,6 +1138,7 @@ function focusReader(enabled) {
 }
 on('#focus-reader','click', () => { closeDialog($('#preferences')); focusReader(true); });
 on('#full','click', () => handle(async () => {
+  if(comicActive()){comicFocus(!document.documentElement.classList.contains('comic-immersive'));return;}
   if (document.documentElement.classList.contains('reader-only')) return focusReader(false);
   if (document.fullscreenElement) return document.exitFullscreen();
   if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
@@ -1121,7 +1268,9 @@ for (const btn of $$('button[data-mode]')) btn.addEventListener('click', () => {
 });
 for (const btn of $$('button[data-view]')) btn.addEventListener('click', () => {
   closeDialog($('#preferences'));
-  state.view = btn.dataset.view;
+  const requested=btn.dataset.view;
+  if(comicActive()){void handle(async()=>{await setComic({mode:'study'});state.view=requested;renderView();});return;}
+  state.view = requested;
   renderView();
 });
 on('#mobile-switch','click', e => {
@@ -1201,8 +1350,9 @@ function readingDirection(rtl) {
   set('#next', rtl ? '‹' : '›');
 }
 on('#rtl-pages','change', e => {
-  readingDirection(e.currentTarget.checked);
-  void handle(() => put('prefs', {key:'rtlPages', value:state.rtlPages}));
+  if(comicActive()){void handle(()=>setComic({direction:e.currentTarget.checked?'rtl':'ltr'}));return;}
+  state.defaultRtl=e.currentTarget.checked;readingDirection(state.defaultRtl);
+  void handle(() => put('prefs', {key:'rtlPages', value:state.defaultRtl}));
 });
 on('#online-permission','change', e => {
   state.translationRequest?.abort();
@@ -1230,8 +1380,8 @@ on('#auto-ocr','change', e => handle(async () => {
   await put('prefs', {key:'autoOCR',value:state.autoOcr});
   if (!state.autoOcr) {
     stopOcr();
-    if (state.book) setData(state.row);
-  } else if (state.book && !state.row) void recognize(state.page);
+    if (state.book && !comicActive()) setData(state.row);
+  } else if (state.book && !state.row && !comicActive()) void recognize(state.page);
   else scheduleNext();
 }));
 on('#install','click', () => handle(async () => {
@@ -1245,6 +1395,7 @@ on('#install','click', () => handle(async () => {
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.installPrompt = e; });
 window.addEventListener('appinstalled', () => set('#install-state', 'App installed.'));
 window.addEventListener('keydown', e => {
+  if(e.key==='Escape'&&document.documentElement.classList.contains('comic-immersive')){comicFocus(false);return;}
   if (e.key === 'Escape' && !$('#ocr-selection').hidden) {
     endRegionSelection();
     return;
@@ -1255,7 +1406,13 @@ window.addEventListener('keydown', e => {
       e.target.matches('input, textarea, select, button')) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault();
-    handle(() => go(state.page + (e.key === 'ArrowRight' ? 1 : -1) * (state.rtlPages ? -1 : 1)));
+    handle(() => stepPage((e.key === 'ArrowRight' ? 1 : -1) * (state.rtlPages ? -1 : 1)));
+  } else if(comicActive()&&['PageDown','PageUp','Home','End','b','B'].includes(e.key)){
+    e.preventDefault();
+    if(e.key==='Home'||e.key==='End')void handle(()=>go(e.key==='Home'?1:state.book.pages));
+    else if(e.key.toLowerCase()==='b')void handle(toggleComicBookmark);
+    else if(deck.strip)scroll.scrollBy(0,(e.key==='PageDown'?1:-1)*scroll.clientHeight*.85);
+    else void handle(()=>stepPage(e.key==='PageDown'?1:-1));
   }
 });
 
@@ -1273,10 +1430,10 @@ on('#scroll','pointerup', e => {
   touch = null;
   if (start.multi) { suppressClick = performance.now() + 400; return; }
   const dx = e.clientX - start.x, dy = e.clientY - start.y;
-  if (Math.abs(dx) > 85 && Math.abs(dx) > 2.4 * Math.abs(dy) && state.zoom <= 1 &&
+  if ((!comicActive()||!deck.strip) && Math.abs(dx) > 85 && Math.abs(dx) > 2.4 * Math.abs(dy) && (comicActive()?state.comic.zoom:state.zoom) <= 1 &&
       scroll.scrollWidth <= scroll.clientWidth + 3 && (window.visualViewport?.scale || 1) <= 1.03) {
     suppressClick = performance.now() + 400;
-    handle(() => go(state.page + (dx < 0 ? 1 : -1) * (state.rtlPages ? -1 : 1)));
+    handle(() => stepPage((dx < 0 ? 1 : -1) * (state.rtlPages ? -1 : 1)));
     return;
   }
   if (Math.hypot(dx,dy) > 12) { suppressClick = performance.now() + 250; return; }
@@ -1285,11 +1442,11 @@ on('#scroll','pointerup', e => {
     lastTap = null;
     suppressClick = now + 450;
     if (compact.matches) closePanel();
-    fit(state.zoom > 1 ? 1 : 1.85, {x:e.clientX,y:e.clientY});
+    fit((comicActive()?state.comic.zoom:state.zoom) > 1 ? 1 : 1.85, {x:e.clientX,y:e.clientY});
   } else lastTap = {t: now,x:e.clientX,y:e.clientY};
 });
 on('#scroll','dblclick', e => {
-  if (!e.sourceCapabilities?.firesTouchEvents && !e.target.matches('.hit')) fit(state.zoom > 1 ? 1 : 1.8, {x:e.clientX,y:e.clientY});
+  if (!e.sourceCapabilities?.firesTouchEvents && !e.target.matches('.hit')) fit((comicActive()?state.comic.zoom:state.zoom) > 1 ? 1 : 1.8, {x:e.clientX,y:e.clientY});
 });
 
 let resize;
@@ -1330,6 +1487,7 @@ async function serviceWorker() {
       toast('Finish importing or editing first.');
       return;
     }
+    await flushComicProgress().catch(() => {});
     await state.navigation.catch(() => {});
     reload = true;
     registration.waiting?.postMessage({type:'ACTIVATE'});
@@ -1350,7 +1508,7 @@ await handle(async () => {
   setInterface((await get('prefs','interfaceLanguage'))?.value || 'en');
   const [active, dark, ocr, books, target, tapTranslation, direction] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books'), get('prefs','translationTarget'), get('prefs','tapTranslation'), get('prefs','rtlPages')]);
   $('#online-permission').checked = state.allowOnline = tapTranslation?.value?.enabled === true;
-  readingDirection(direction?.value === true);
+  state.defaultRtl=direction?.value===true;readingDirection(state.defaultRtl);
   state.defaultTarget = state.target = targetLanguage(tapTranslation?.value?.target ?? target?.value ?? 'en');
   state.autoOcr = ocr?.value ?? true;
   $('#auto-ocr').checked = state.autoOcr;

@@ -8,6 +8,19 @@
 
 <p dir="ltr"><a href="#english" lang="en">English</a> · <a href="#français" lang="fr">Français</a> · <a href="#العربية" lang="ar">العربية</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#русский" lang="ru">Русский</a></p>
 
+## Comic, manga and webtoon reader (2.1)
+
+Import a local CBZ, image ZIP, PDF or EPUB, then choose a reading layout. Existing books keep their previous Study layout until you select a new one in Settings → Comic reader layouts.
+
+- **Manga:** single-page right-to-left, with reversible arrow keys, swipes and optional page-edge taps.
+- **Western comics:** double-page spreads with an optional separate cover. Wide pages stay whole; compact screens automatically use a single page.
+- **Manhwa / Manhua:** seamless vertical scrolling with width fitting, no gaps between image pages, and bounded image loading. The last visible page and its vertical offset are restored.
+- Per-book reading direction, layout, sizing, zoom, dim/grayscale/sepia filters and bookmarked pages. Jump via the progress slider, number input, or chapter folder contents. The full-screen button hides the chrome in comic mode; tap the center, the exit button, or press Escape to return.
+- Select **Study** to return to the same original page and use the existing translation, region OCR and vocabulary features. Comic presentation does not automatically scan surrounding pages.
+- A full Book Worm backup carries the book's comic preferences, bookmarks and last position. No new cloud service, catalog scraper, or copyrighted sample artwork is included.
+
+This is a local reader for user-provided files. CBR/RAR and animated donghua/video playback are not supported.
+
 ## English
 
 Book Worm is an installable multilingual reader for phones, tablets and computers. PDF pages retain their original layout. It also supports comics and manga. Speech bubbles, stylized lettering and vertical Japanese are active areas of development.

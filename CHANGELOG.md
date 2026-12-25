@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 — Comic reader
+- Dedicated Manga, Comics and Manhwa/Manhua layouts; RTL/LTR navigation, cover-aware spreads, narrow-screen fallback, and continuous vertical scrolling.
+- Page sizing, zoom, color filters, immersive mode, chapter-folder contents, bookmarks and exact scroll-position restore.
+- Bounded image rendering for long archives; Study mode returns to the current page with OCR/translation preserved.
+- Compatible backup and import of comic settings; new unit and synthetic browser fixtures.
+
 ## 2.0.0 · Multilingual reading
 
 - Read and scan French and Arabic books offline. Select French or Arabic for the main controls. English remains the default.

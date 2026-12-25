@@ -291,3 +291,47 @@ input{accent-color:var(--accent)}
 #ai-preview{max-width:100%;max-height:36dvh}
 #ai-result,#ai-text{white-space:pre-wrap;overflow-wrap:anywhere}
 html[lang=ar] .panel,html[lang=ar] dialog{direction:rtl;text-align:start}
+
+/* Comic presentation: an ink-dark theatre within the existing local reader. */
+.comic-tools{display:flex;align-items:center;gap:7px;flex:none;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));background:var(--paper);border-bottom:1px solid var(--line);direction:ltr}
+.comic-tools button{white-space:nowrap;min-height:36px;font-size:13px;font-weight:650}
+#comic-progress{flex:1;min-width:40px;padding:0;accent-color:var(--accent)}
+#comic-position{font-variant-numeric:tabular-nums;font-size:12px;color:var(--soft);white-space:nowrap}
+#comic-bookmark{font-size:21px;padding:0 10px}
+#comic-bookmark[aria-pressed=true]{color:#e6aa49}
+.layout.comic-active{display:flex}
+.layout.comic-active .page-region{flex:1;background:#101215}
+.layout.comic-active .panel{display:none}
+.layout.comic-active #scroll{padding:8px;scrollbar-gutter:auto;overflow-anchor:none;background:#101215}
+#comic-deck{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:4px;width:max-content;min-width:100%;margin-inline:auto;direction:ltr;overflow-anchor:none}
+#comic-deck[data-direction=rtl]:not([data-mode=strip]){flex-direction:row-reverse}
+#comic-deck[data-mode=strip]{flex-direction:column;align-items:center;gap:0}
+.comic-page{position:relative;flex:none;margin:0;background:#25272c;overflow:hidden;isolation:isolate;min-width:1px;min-height:1px}
+.comic-page canvas{display:block;width:100%;height:100%;object-fit:fill}
+#comic-deck[data-tone=gray] canvas{filter:grayscale(1)}
+#comic-deck[data-tone=dim] canvas{filter:brightness(.7) contrast(.96)}
+#comic-deck[data-tone=sepia] canvas{filter:sepia(.55)}
+.comic-page-number{position:absolute;inset:auto 5px 5px auto;pointer-events:none;color:#eee;background:#181b20bb;border-radius:4px;padding:2px 6px;font-size:11px;opacity:.82}
+#comic-deck[data-mode=strip] .comic-page-number{opacity:0}
+#comic-deck[data-mode=strip] .comic-page:focus-within .comic-page-number,#comic-deck[data-mode=strip] .comic-page:hover .comic-page-number{opacity:.82}
+.comic-retry{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap}
+.comic-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.comic-presets button{display:grid;gap:3px;text-align:start;padding:12px;min-height:98px;background:var(--bg);border-radius:12px}
+.comic-presets b{font-size:24px;color:var(--accent)}
+.comic-presets span{font-weight:700}
+.comic-presets small{color:var(--soft)}
+.comic-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.comic-fields label{font-size:13px;font-weight:650}
+.comic-fields select{display:block;width:100%;min-width:0;margin-top:3px;font-size:14px}
+#comic-apply{width:100%;margin:12px 0}
+#comic-bookmarks-heading{font-size:15px;margin-top:10px}
+#comic-bookmarks{margin-block:8px}
+@media(max-width:650px){.comic-tools{gap:4px;padding-inline:5px}.comic-tools button{padding-inline:7px;min-width:32px}.comic-tools #comic-mode-label{font-size:12px}.comic-tools #comic-study{font-size:12px}.layout.comic-active #scroll{padding:0}.controls:has(#comic-launch:not([hidden])) .zoom #minus,.controls:has(#comic-launch:not([hidden])) .zoom #plus{display:none}}
+@media(max-width:360px){.comic-tools #comic-mode-label{display:none}.comic-tools #comic-position{font-size:11px}.comic-presets button{padding:8px}}
+
+#comic-bookmarks{max-height:180px;overflow:auto;align-content:flex-start}
+.comic-immersive .topbar,.comic-immersive #comic-tools,.comic-immersive .controls{display:none}
+#comic-exit-focus{position:fixed;z-index:5;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));min-height:36px;width:36px;background:#171c23c9;color:#fff;border:1px solid #6b727b;border-radius:11px;font-size:19px}
+#comic-exit-focus:focus-visible,#comic-exit-focus:hover{opacity:1;background:#27323b}
+
+@media(max-width:650px){.comic-presets button{padding:9px;min-height:82px;gap:2px}.comic-presets b{font-size:21px}.comic-presets small{font-size:11px}.comic-fields{gap:7px}.comic-fields select{min-height:40px}.comic-tools #comic-position{font-size:12px}}

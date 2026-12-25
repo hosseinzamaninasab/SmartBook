@@ -1,6 +1,7 @@
 import {bookOcr, targetNames} from './languages.mjs';
 import {all, get, mergeBook, storedPdf} from './storage.mjs';
 import {openArchive, unwrapBook} from './archives.mjs';
+import {readingSettings,normalizedOffset} from './comic-layout.mjs';
 
 export const magic = 'SBPKG001';
 export const textbookHash = 'c2425f3be07a9f6967e7ca8996261b3c31ed18bfbc15517bc64eddb2a717ea7f';
@@ -75,6 +76,7 @@ export function validateManifest(data) {
   const book = {key: b.id, title: b.title, pages: b.pages, size: pdfBytes,
     ...(['epub','cbz'].includes(b.format) && {format:b.format}),
     ...(b.language !== undefined && {language: bookOcr(b.language)}),
+    ...(b.comic && {comic:readingSettings(b.comic,b.pages)}),
     ...(Object.hasOwn(targetNames,b.translationTarget) && {translationTarget:b.translationTarget}),
     start: Number.isInteger(b.start) && b.start <= b.pages && b.start >= 1 ? b.start : undefined,
     toc: Array.isArray(b.toc) ? b.toc.filter(x => Array.isArray(x) && Number.isInteger(x[0]) &&
@@ -86,7 +88,7 @@ export function validateManifest(data) {
   }
   const progress = data.progress;
   if (progress && Number.isInteger(progress.page) && progress.page > 0 && progress.page <= b.pages) {
-    backup.progress = {page: progress.page, updated: Number(progress.updated) || 0,
+    backup.progress = {page: progress.page, ...(Number.isFinite(progress.offset)&&{offset:normalizedOffset(progress.offset)}), updated: Number(progress.updated) || 0,
       visited: Array.isArray(progress.visited) ? [...new Set(progress.visited.filter(n =>
         Number.isInteger(n) && n > 0 && n <= b.pages))] : []};
   }
