@@ -4,9 +4,19 @@ import {bookLanguage} from './languages.mjs';
 const imagePattern = /\.(?:png|jpe?g|webp|gif|avif)$/i;
 const order = new Intl.Collator('en',{numeric:true,sensitivity:'base'});
 export function imageNames(entries) {
-  return [...entries.keys()].filter(name=>imagePattern.test(name)).sort(order.compare);
+  return [...entries.keys()].filter(name=>imagePattern.test(name))
+    .sort((a,b)=>order.compare(a,b)||(a<b?-1:a>b?1:0));
 }
 
+// Group naturally sorted image folders into table-of-contents entries.
+export function imageToc(pages) {
+  const chapters=[];let previous;
+  for(let i=0;i<pages.length;i++){
+    const parent=pages[i].split('/').slice(0,-1).join('/');
+    if(parent!==previous){chapters.push([i+1,parent.split('/').filter(Boolean).join(' / ').slice(0,120)||'First page']);previous=parent;}
+  }
+  return chapters.length>1?chapters.slice(0,1000):[];
+}
 export async function unwrapBook(file) {
   if (!/\.zip$/i.test(file.name)) return file;
   const entries = await zipEntries(file);
@@ -163,7 +173,8 @@ function textPage(number,blocks,language) {
 export async function openArchive(source,format,language) {
   const file=source.toBlob ? await source.toBlob() : source;
   const entries=await zipEntries(file);
-  const {pages,toc}=format==='epub' ? await epubIndex(file,entries) : {pages:imageNames(entries),toc:[]};
+  const names=format==='epub'?null:imageNames(entries);
+  const {pages,toc}=format==='epub' ? await epubIndex(file,entries) : {pages:names,toc:imageToc(names)};
   if (!pages.length) throw new Error('No pages');
   let cached, closed=false;
   async function load(n) {

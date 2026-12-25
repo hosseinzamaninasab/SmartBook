@@ -30,3 +30,7 @@ PDF اصلی ۲۸۴ صفحه دارد. هش بایت‌های PDF در بسته 
 - Local Chromium at 390 CSS pixels with touch emulation. A two-page EPUB passed range preview, explicit send, reading during translation, bilingual text download and offline reload without resending saved text. Translation responses were mocked.
 - Local offline OCR on synthetic French and Arabic lines returned the expected words. Mixed-direction pages, decorative lettering and low-resolution comics need further testing.
 - Local private server tests covered access checks, request limits, persistent quota and mocked provider formats. Browser checks used simulated replies for text and selected image crops. No billable model call or physical iPhone test was performed.
+
+## Book Worm 2.1 — Comic reader
+
+Synthetic 26-page CBZ fixture covers right-to-left paging, cover-aware spreads, landscape pages, compact view, vertical positioning, bounded canvas count, offline reload, bookmark and backup round-trip, immersive mode and Study return. Additional unit tests check settings validation, page-size bounds and folder-based contents. No copyrighted sample was added.

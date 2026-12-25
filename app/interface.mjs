@@ -1,5 +1,11 @@
 // Only static reader controls are translated. Never modify user content or book text.
 const labels = {
+  '#comic-title':['Disposition de lecture','تخطيط القراءة'],
+  '#comic-options':['Lecture de BD et manga','تخطيطات القصص المصورة'],
+  '#comic-study':['Étude','دراسة'],
+  '#comic-apply':['Appliquer','تطبيق'],
+  '#comic-bookmarks-heading':['Pages favorites','الصفحات المرجعية'],
+  '#import-layout-label':['Disposition de lecture','تخطيط القراءة'],
   '#welcome-title':['Votre bibliothèque','ابدأ مكتبتك'],
   '.welcome-card p':['Ouvrez un livre, un roman ou une BD. Touchez les mots pour les traduire et les enregistrer.','افتح كتابًا أو رواية أو قصة مصورة. اضغط على الكلمات لترجمتها وحفظها.'],
   '#start-import':['Importer un livre','استيراد كتاب'],

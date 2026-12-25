@@ -1,4 +1,5 @@
 import {archiveChecks} from './archive-browser.mjs';
+import {comicChecks} from './comic-browser.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
@@ -132,7 +133,7 @@ try {
       await page.reload();
       await page.locator('#welcome-title').waitFor();
       console.log(name, 'offline shell, manifest, and /SmartBook/');
-      if (!fixture) await archiveChecks(page);
+      if (!fixture) { await archiveChecks(page); await comicChecks(page); }
       if (fixture) {
         await loadBook(page);
         await page.setViewportSize({width:1366,height:615});

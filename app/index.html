@@ -12,12 +12,12 @@
   <link rel="stylesheet" href="./style.css">
   <meta name="apple-mobile-web-app-title" content="Book Worm">
   <title>Book Worm</title>
-  <meta name="description" content="Read PDF, EPUB and CBZ books, comics and manga. Tap to translate, listen to words and review saved vocabulary offline.">
+  <meta name="description" content="Read PDF, EPUB and CBZ books, manga, manhwa and comics. Tap to translate, listen to words and review saved vocabulary offline.">
   <link rel="canonical" href="https://hosseinzamaninasab.github.io/SmartBook/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Book Worm">
   <meta property="og:title" content="Book Worm — Read and learn languages">
-  <meta property="og:description" content="Read PDF, EPUB and CBZ books, comics and manga. Tap to translate, listen to words and review saved vocabulary offline.">
+  <meta property="og:description" content="Read PDF, EPUB and CBZ books, manga, manhwa and comics. Tap to translate, listen to words and review saved vocabulary offline.">
   <meta property="og:url" content="https://hosseinzamaninasab.github.io/SmartBook/">
   <meta property="og:image" content="https://hosseinzamaninasab.github.io/SmartBook/assets/book-worm-cover.png">
   <meta property="og:image:type" content="image/png">
@@ -26,7 +26,7 @@
   <meta property="og:image:alt" content="Oversized yellow glasses on an open book beneath the Book Worm title on a green background.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Book Worm — Read and learn languages">
-  <meta name="twitter:description" content="Read PDF, EPUB and CBZ books, comics and manga. Tap to translate, listen to words and review saved vocabulary offline.">
+  <meta name="twitter:description" content="Read PDF, EPUB and CBZ books, manga, manhwa and comics. Tap to translate, listen to words and review saved vocabulary offline.">
   <meta name="twitter:image" content="https://hosseinzamaninasab.github.io/SmartBook/assets/book-worm-cover.png">
   <meta name="twitter:image:alt" content="Yellow glasses resting on an open book against a green background.">
 </head>
@@ -66,9 +66,18 @@
       </div>
     </section>
     <section id="reader" hidden aria-label="Reader">
+      <button id="comic-exit-focus" hidden aria-label="Exit immersive reading" title="Exit immersive reading">⤢</button>
+      <div id="comic-tools" class="comic-tools" hidden aria-label="Comic reader">
+        <button id="comic-layout-open" title="Reading layout"><span aria-hidden="true">▤</span> <span id="comic-mode-label">Layout</span></button>
+        <input id="comic-progress" type="range" min="1" value="1" aria-label="Jump to page">
+        <output id="comic-position">1</output>
+        <button id="comic-bookmark" aria-label="Bookmark page" title="Bookmark page" aria-pressed="false">☆</button>
+        <button id="comic-study" title="Return to translation and OCR">Study</button>
+      </div>
       <div id="layout" class="layout" data-view="pdf">
         <div id="pages" class="page-region">
           <div id="scroll" tabindex="0" dir="ltr" aria-label="Book page">
+            <div id="comic-deck" hidden aria-label="Comic pages"></div>
             <div id="sheet"><canvas aria-label="Original page"></canvas><div id="layer" aria-label="Selectable words"></div><div id="ocr-selection" hidden><div id="ocr-outline"></div></div></div>
           </div>
           <section id="page-fa" class="page-fa" aria-label="Page translation" hidden></section>
@@ -131,6 +140,7 @@
           <button id="plus" aria-label="Zoom in">+</button>
           <button id="fit-page" title="Fit page" aria-label="Fit page" aria-pressed="false">▣</button>
         </div>
+        <button id="comic-launch" title="Comic reading layouts" aria-label="Comic reading layouts" hidden>▤</button>
         <button id="mobile-switch" class="page-switch" hidden>Translation</button>
         <button id="open-panel" title="Study panel" aria-label="Study panel"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3ZM14 4v16M6 8h5M6 12h4"/></svg></button>
         <button id="full" title="Full screen" aria-label="Full screen"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
@@ -163,6 +173,8 @@
     <div class="dialog-head"><h2>Book languages</h2><button data-close aria-label="Close">×</button></div>
     <form>
       <small id="import-name" dir="auto"></small>
+      <label id="import-layout-label" for="import-layout">Reading layout</label>
+      <select id="import-layout"><option value="study">Study / Textbook</option><option value="manga">Manga · right to left</option><option value="comic">Comics · double-page</option><option value="webtoon">Manhwa / Manhua · vertical</option></select>
       <label for="source-language">Book language</label>
       <select id="source-language">
         <option value="en">English</option>
@@ -190,6 +202,27 @@
     <div class="dialog-head"><h2>Contents</h2><button data-close aria-label="Close">×</button></div>
     <ol id="chapters" class="plain-list"></ol>
   </dialog>
+  <dialog id="comic-preferences" aria-labelledby="comic-title">
+    <div class="dialog-head"><h2 id="comic-title">Reading layout</h2><button data-close aria-label="Close">×</button></div>
+    <p class="muted" id="comic-intro">Choose the layout for this book. Switch back to Study whenever you need translation, OCR or vocabulary.</p>
+    <div class="comic-presets">
+      <button data-comic-preset="manga"><b>マンガ</b><span>Manga</span><small>Single page · RTL</small></button>
+      <button data-comic-preset="comic"><b>▥</b><span>Western comics</span><small>Double page · LTR</small></button>
+      <button data-comic-preset="webtoon"><b>▤</b><span>Manhwa / Manhua</span><small>Continuous webtoon</small></button>
+      <button data-comic-preset="study"><b>文</b><span>Study</span><small>OCR &amp; translation</small></button>
+    </div>
+    <div class="comic-fields">
+      <label id="comic-mode-label-field">Layout<select id="comic-mode"><option value="study">Study</option><option value="paged">Single page</option><option value="spread">Double page</option><option value="strip">Continuous vertical</option></select></label>
+      <label id="comic-direction-label">Reading direction<select id="comic-direction"><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></label>
+      <label id="comic-fit-label">Page sizing<select id="comic-fit"><option value="page">Fit page</option><option value="width">Fit width</option><option value="height">Fit height</option></select></label>
+      <label id="comic-tone-label">Page colors<select id="comic-tone"><option value="original">Original</option><option value="dim">Night dim</option><option value="gray">Grayscale</option><option value="sepia">Sepia</option></select></label>
+    </div>
+    <label class="ocr-preference"><input id="comic-cover" type="checkbox" checked> Keep the first page separate in double-page mode</label>
+    <label class="ocr-preference"><input id="comic-tap" type="checkbox" checked> Tap page edges to turn pages</label>
+    <p class="muted" id="comic-hint">Double-page mode becomes single-page on narrow screens. Wide spreads remain intact. Vertical mode fits width. Use the full-screen button for immersive reading; tap the center or press Escape to return.</p>
+    <button class="primary" id="comic-apply">Apply layout</button>
+    <h3 id="comic-bookmarks-heading">Bookmarked pages</h3><div id="comic-bookmarks" class="toolbar-group"></div>
+  </dialog>
   <dialog id="preferences">
     <div class="dialog-head"><h2>Settings</h2><button data-close aria-label="Close">×</button></div>
     <label for="interface-language">Interface · Interface utilisateur · الواجهة</label><select id="interface-language"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>
@@ -200,6 +233,7 @@
           <button data-view="both" title="Original and translation" aria-pressed="false">Bilingual</button>
           <button data-view="fa" title="Page translation" aria-pressed="false">Translation</button>
         </fieldset>
+        <button id="comic-options">Comic reader layouts</button>
         <button id="range-open">Translate pages</button>
         <button id="focus-reader" title="Focus mode" aria-label="Focus mode" aria-pressed="false">◫</button>
         <button id="contents" title="Contents" aria-label="Contents"><span >Contents</span><span aria-hidden="true">☰</span></button>

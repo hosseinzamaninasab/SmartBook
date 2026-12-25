@@ -10,6 +10,7 @@ export async function archiveChecks(page) {
   const cbz=zip({'pages/10.png':png,'pages/2.png':png});
   for (const [name,buffer] of [['Pages.cbz',cbz],['Archive.zip',zip({'one.png':png})],['Story.epub',epub]]) {
     await page.locator('#import-file').setInputFiles({name,buffer,mimeType:'application/zip'});
+    await page.locator('#import-layout').selectOption('study');
     await page.locator('#import-language .primary').click();
     await page.locator('#notice').filter({hasText:'Import complete.'}).waitFor();
     assert.equal(await page.locator('#total').textContent(),name==='Archive.zip'?'/ 1':'/ 2');
