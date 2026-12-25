@@ -335,3 +335,11 @@ html[lang=ar] .panel,html[lang=ar] dialog{direction:rtl;text-align:start}
 #comic-exit-focus:focus-visible,#comic-exit-focus:hover{opacity:1;background:#27323b}
 
 @media(max-width:650px){.comic-presets button{padding:9px;min-height:82px;gap:2px}.comic-presets b{font-size:21px}.comic-presets small{font-size:11px}.comic-fields{gap:7px}.comic-fields select{min-height:40px}.comic-tools #comic-position{font-size:12px}}
+
+/* Large image strips keep their source resolution in independent bands. */
+.page-tiles{position:absolute;inset:0;overflow:hidden;background:inherit}
+.page-tile{position:absolute;left:0;right:0;overflow:hidden}
+.page-tile canvas{display:block;width:100%;height:100%}
+.tile-retry{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#sheet>canvas[hidden]{display:none}
+#comic-return{align-self:flex-start;margin:5px 12px}

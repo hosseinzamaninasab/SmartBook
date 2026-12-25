@@ -72,8 +72,9 @@
         <input id="comic-progress" type="range" min="1" value="1" aria-label="Jump to page">
         <output id="comic-position">1</output>
         <button id="comic-bookmark" aria-label="Bookmark page" title="Bookmark page" aria-pressed="false">☆</button>
-        <button id="comic-study" title="Return to translation and OCR">Study</button>
+        <button id="comic-study" title="Tap text on the page, or open Study for OCR">Study</button>
       </div>
+      <button id="comic-return" hidden title="Return to your reading layout">← Back to reading</button>
       <div id="layout" class="layout" data-view="pdf">
         <div id="pages" class="page-region">
           <div id="scroll" tabindex="0" dir="ltr" aria-label="Book page">
@@ -182,6 +183,9 @@
         <option value="en-comic">English · Comic / Manga</option>
         <option value="ja">Japanese · Horizontal</option>
         <option value="ja-vertical">Japanese · Vertical manga</option>
+        <option value="ko">한국어 · Korean</option>
+        <option value="zh">简体中文 · Chinese (Simplified)</option>
+        <option value="zh-trad">繁體中文 · Chinese (Traditional)</option>
         <option value="ru">Russian</option>
         <option value="fr">Français</option>
         <option value="ar">العربية</option>
@@ -218,7 +222,7 @@
       <label id="comic-tone-label">Page colors<select id="comic-tone"><option value="original">Original</option><option value="dim">Night dim</option><option value="gray">Grayscale</option><option value="sepia">Sepia</option></select></label>
     </div>
     <label class="ocr-preference"><input id="comic-cover" type="checkbox" checked> Keep the first page separate in double-page mode</label>
-    <label class="ocr-preference"><input id="comic-tap" type="checkbox" checked> Tap page edges to turn pages</label>
+    <label class="ocr-preference"><input id="comic-tap" type="checkbox" checked> Tap outer margins to turn pages</label>
     <p class="muted" id="comic-hint">Double-page mode becomes single-page on narrow screens. Wide spreads remain intact. Vertical mode fits width. Use the full-screen button for immersive reading; tap the center or press Escape to return.</p>
     <button class="primary" id="comic-apply">Apply layout</button>
     <h3 id="comic-bookmarks-heading">Bookmarked pages</h3><div id="comic-bookmarks" class="toolbar-group"></div>

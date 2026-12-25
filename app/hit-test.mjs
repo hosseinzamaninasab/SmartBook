@@ -31,9 +31,10 @@ export function nearestWord(data, point, language, radius) {
   return nearest;
 }
 
-export function scanAround(point, vertical) {
-  const w = Math.min(1, (vertical ? 115 : 210) / point.width);
-  const h = Math.min(1, (vertical ? 205 : 130) / point.height);
+export function scanAround(point, vertical, comic=false) {
+  // A speech bubble can span half the image; don't cut long words at a tap.
+  const w = Math.min(1, (vertical ? 115 : comic ? Math.max(360,point.width*.62) : 210) / point.width);
+  const h = Math.min(1, (vertical ? 205 : comic ? Math.max(220,point.width*.32) : 130) / point.height);
   const x = Math.max(0, Math.min(1-w, point.x-w/2));
   const y = Math.max(0, Math.min(1-h, point.y-h/2));
   return {x,y,w,h};

@@ -1,3 +1,4 @@
+import {isTallPage,TiledPage} from './page-tiles.mjs';
 import {rangeLabel,setInterface} from "./interface.mjs";
 import {bilingualText, chapterRange, inspectRange, runRange} from './range.mjs';
 import {openArchive, unwrapBook} from './archives.mjs';
@@ -70,7 +71,7 @@ function flushComicProgress() {
 function syncComicUi() {
   const active=comicActive();
   layout.classList.toggle('comic-active',active);
-  show('#comic-tools',active);show('#comic-deck',active);
+  show('#comic-tools',active);show('#comic-deck',active);show('#comic-return',!active&&Boolean(state.returnComic));
   show('#comic-launch',!active&&Boolean(state.book)&&(state.book.format==='cbz'||state.book.language==='en-comic'||state.book.language==='ja-vertical'));
   sheet.hidden=active;
   if(active){
@@ -88,9 +89,9 @@ function syncComicUi() {
     deck.close();
   }
 }
-async function setComic(settings, bookmarkOnly=false) {
+async function setComic(settings, bookmarkOnly=false, target) {
   if(!state.book)return;
-  const key=state.book.key, page=state.page, offset=state.comicOffset;
+  const key=state.book.key, page=target?.n??state.page, offset=state.comicOffset;
   const previous=state.comic.mode;
   await flushComicProgress();
   if(state.book?.key!==key)return;
@@ -103,9 +104,10 @@ async function setComic(settings, bookmarkOnly=false) {
   await state.navigation;
   if(state.book?.key!==key)return;
   if(bookmarkOnly){comicMoved(page,offset,deck.last||page);return;}
-  if(previous!=='study'&&state.comic.mode==='study')state.view='pdf';
+  if(previous!=='study'&&state.comic.mode==='study'){state.view='pdf';state.fitPage=false;}
+  if(state.comic.mode!=='study')state.returnComic=null;
   syncComicUi();syncZoom();
-  await go(page,previous==='strip'&&state.comic.mode==='strip'?offset:0);
+  await go(page,target?.offset??(previous==='strip'?offset:0),target?.point);
 }
 function comicDialog() {
   if(!state.book)return;
@@ -223,6 +225,7 @@ function clearDrawing() {
   state.paintTicket++;
   state.drawing?.cancel();
   state.drawing = null;
+  state.studyTiles?.destroy();state.studyTiles=null;
 }
 
 async function paint() {
@@ -239,6 +242,14 @@ async function paint() {
   const maxWidth = state.fitPage && !compact.matches ? availableHeight * base.width / base.height : 920;
   const width = Math.max(100, Math.min(available, maxWidth) * state.zoom);
   const density = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(7_500_000 / (width * width * base.height / base.width)));
+  const height=width*base.height/base.width;
+  if(isTallPage(base)&&height>2000){
+    sheet.style.width=width+'px';sheet.style.height=height+'px';
+    const old=sheet.querySelector(':scope > canvas');old.hidden=true;old.width=old.height=0;
+    sheet.dataset.page=String(pg.pageNumber);sheet.style.visibility='visible';
+    state.studyTiles=new TiledPage(pg,base,sheet,scroll,width,height);
+    return;
+  }
   const vp = pg.getViewport({scale: width / base.width * density});
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-label', 'Original page');
@@ -250,7 +261,7 @@ async function paint() {
     if (ticket !== state.paintTicket) return;
     sheet.style.width = width + 'px';
     sheet.style.height = (width * base.height / base.width) + 'px';
-    const old = sheet.querySelector('canvas');
+    const old = sheet.querySelector(':scope > canvas');
     old.replaceWith(canvas);
     sheet.dataset.page = String(pg.pageNumber);
     old.width = old.height = 0;
@@ -333,7 +344,7 @@ function progress(book) {
   set('#book-progress', number.format(book.progress?.visited?.length || 0) + ' of ' + number.format(book.pages) + ' pages read');
 }
 
-async function go(n,offset=0) {
+async function go(n,offset=0,tapPoint) {
   clearTimeout(pendingScan);
   endRegionSelection();
   const {book, pdf} = state;
@@ -381,10 +392,13 @@ async function go(n,offset=0) {
       }
       if (ticket !== state.pageTicket) return;
       setData(row);
+      const pg=await pdf.getPage(n);if(ticket!==state.pageTicket)return;
+      const tall=isTallPage(pg.getViewport({scale:1}));state.tallCurrent=tall;
+      if(tall&&!state.data)set('#ocr-status','Tap text or scan a speech bubble. Full scans may take longer.');
       const needsUpdate = row?.active === 'ocr' && (legacyComicOcr(book, row.ocr) ||
         (book.language === 'en-comic' && /^eng-comic-ocr-v[23]$/.test(row.ocr?.method)));
-      if ((!row || needsUpdate) && state.autoOcr) void recognize(n, false, needsUpdate);
-      else scheduleNext();
+      if (!tall && !tapPoint && (!row || needsUpdate) && state.autoOcr) void recognize(n, false, needsUpdate);
+      else if(!tall&&!tapPoint)scheduleNext();
     }),
     (state.navigation = state.navigation.catch(() => {}).then(async () => {
       const updated = await change('books', book.key, current => {
@@ -399,15 +413,29 @@ async function go(n,offset=0) {
       }
     }))
   ]);
+  if(ticket!==state.pageTicket)return;
+  if(offset||tapPoint){
+    const rect=sheet.getBoundingClientRect(),root=scroll.getBoundingClientRect();
+    scroll.scrollTop+=rect.top-root.top+rect.height*normalizedOffset(offset);
+    state.studyTiles?.refresh();
+  }
+  if(tapPoint){
+    const rect=sheet.getBoundingClientRect();
+    const point={...tapPoint,width:rect.width,height:rect.height,scale:viewport?.scale||1};
+    const near=nearestWord(state.data,point,book.language,9);
+    if(near)await pick(near.g,near.w);
+    else {toast('Reading text near your tap…');await recognize(n,false,true,scanAround(point,book.language==='ja-vertical',state.tallCurrent||book.language==='en-comic'||['ko','zh'].includes(bookLanguage(book.language))),undefined,point);}
+  }
 }
 
 function scheduleNext() {
   clearTimeout(state.prefetch);
   const n = state.page + 1, book = state.book;
-  if (comicActive() || !state.autoOcr || !book || n > book.pages) return;
+  if (comicActive() || state.tallCurrent || !state.autoOcr || !book || n > book.pages) return;
   state.prefetch = setTimeout(async () => {
     try {
       if (state.book?.key !== book.key || state.page !== n - 1 || state.ocr || await get('pages', [book.key, n])) return;
+      if(isTallPage((await state.pdf.getPage(n)).getViewport({scale:1})))return;
       if (state.book?.key === book.key && state.page === n - 1 && !state.ocr) void recognize(n, true, false);
     } catch { /* The book stays open if prefetch fails. */ }
   }, 3000);
@@ -499,7 +527,7 @@ async function openBook(id) {
   clearDrawing();
   const previous = state.pdf;
   deck.close();
-  Object.assign(state, {book, pdf: next, annotations: notes, comic:readingSettings(book.comic,book.pages),comicOffset:0,target:targetLanguage(book.translationTarget ?? state.defaultTarget)});
+  Object.assign(state, {book, pdf: next, annotations: notes, comic:readingSettings(book.comic,book.pages),comicOffset:0,returnComic:null,target:targetLanguage(book.translationTarget ?? state.defaultTarget)});
   if (previous) void previous.destroy().catch(() => {});
   set('#book-title', book.title);
   set('#total', '/ '+book.pages);
@@ -750,7 +778,7 @@ async function library() {
         deck.close();
         const pdf = state.pdf;
         state.pdf = state.book = null;
-        state.comic=readingSettings();syncComicUi();
+        state.comic=readingSettings();state.returnComic=null;syncComicUi();
         resetSelection();
         show('#reader', false);
         show('#review', false);
@@ -946,8 +974,16 @@ on('#import-file','change', async e => {
   }
   pendingPdf = file;
   const comic=/\.cbz$/i.test(file.name);
-  $('#source-language').value = comic ? 'en-comic' : 'en';
-  $('#import-layout').value=comic?'manga':'study';
+  let strip=false;
+  if(comic||/\.pdf$/i.test(file.name)){
+    const task=state.pending=(async()=>{let doc;try{doc=comic?await openArchive(file,'cbz','en-comic'):await openPdf(file);
+      for(let n=1;n<=Math.min(4,doc.numPages);n++)if(isTallPage((await doc.getPage(n)).getViewport({scale:1})))return true;
+    }catch{}finally{await doc?.destroy();}return false;})();
+    try{strip=await task;}finally{state.pending=null;}
+  }
+  if(pendingPdf!==file)return;
+  $('#source-language').value = comic||strip ? 'en-comic' : 'en';
+  $('#import-layout').value=strip?'webtoon':comic?'manga':'study';
   set('#import-name',file.name);
   $('#import-target').value = state.defaultTarget;
   languageHint();
@@ -1078,7 +1114,18 @@ on('#comic-options','click',()=>{closeDialog($('#preferences'));comicDialog();})
 on('#comic-progress','input',e=>set('#comic-position',e.target.value+' / '+state.book.pages));
 on('#comic-progress','change',e=>handle(()=>go(Number(e.target.value))));
 on('#comic-bookmark','click',()=>handle(toggleComicBookmark));
-on('#comic-study','click',()=>handle(async()=>{await setComic({mode:'study'});openPanel();}));
+function studyReading(target){
+  if(!comicActive())return;
+  state.returnComic=structuredClone(state.comic);
+  return setComic({mode:'study'},false,target);
+}
+on('#comic-study','click',()=>handle(async()=>{await studyReading();openPanel();}));
+on('#comic-return','click',()=>handle(async()=>{
+  if(!state.returnComic)return;
+  const rect=sheet.getBoundingClientRect(),root=scroll.getBoundingClientRect();
+  const offset=normalizedOffset((root.top-rect.top)/Math.max(1,rect.height));
+  await setComic(state.returnComic,false,{offset});
+}));
 for(const btn of $$('[data-comic-preset]'))btn.addEventListener('click',()=>{closeDialog($('#comic-preferences'));void handle(()=>setComic(comicPresets[btn.dataset.comicPreset]));});
 on('#comic-apply','click',()=>{const p={};for(const name of ['mode','direction','fit','tone'])p[name]=$('#comic-'+name).value;p.cover=$('#comic-cover').checked;p.tap=$('#comic-tap').checked;closeDialog($('#comic-preferences'));void handle(()=>setComic(p));});
 function comicFocus(on) {
@@ -1091,8 +1138,21 @@ on('#comic-deck','click',e=>{
   if(!comicActive()||e.target.closest('button')||performance.now()<suppressClick)return;
   const rect=scroll.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width;
   if(document.documentElement.classList.contains('comic-immersive')&&(deck.strip||(x>=.25&&x<=.75))){comicFocus(false);return;}
-  if(deck.strip||!state.comic.tap||state.comic.zoom>1)return;
-  if(x<.25||x>.75)void handle(()=>stepPage((x>.75?1:-1)*(state.rtlPages?-1:1)));
+  const frame=e.target.closest('.comic-page');
+  // A bubble near an image edge is still text, not a navigation gesture.
+  // Optional edge taps work in the outer margins; swipe/arrow still turn pages.
+  if(!frame){
+    if(!deck.strip&&state.comic.tap&&state.comic.zoom<=1&&(x<.25||x>.75))
+      void handle(()=>stepPage((x>.75?1:-1)*(state.rtlPages?-1:1)));
+    return;
+  }
+  const r=frame.getBoundingClientRect();
+  const point={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};
+  const offset=normalizedOffset(point.y-Math.min(.12,scroll.clientHeight/(r.height*2)));
+  clearTimeout(pendingScan);
+  const key=state.book.key;
+  pendingScan=setTimeout(()=>{if(comicActive()&&state.book.key===key&&frame.isConnected&&performance.now()>=suppressClick)
+    void handle(()=>studyReading({n:Number(frame.dataset.page),offset,point}));},300);
 });
 window.addEventListener('pagehide',()=>{void flushComicProgress();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)void flushComicProgress();});
@@ -1107,7 +1167,7 @@ for (const [selector,step] of [['#word-back',-1],['#word-forward',1]]) {
 }
 on('#dismiss','click', () => { closePanel(); $('#open-panel').focus({preventScroll:true}); });
 on('#open-panel','click', () => {
-  if(comicActive()){void handle(async()=>{await setComic({mode:'study'});openPanel();});return;}
+  if(comicActive()){void handle(async()=>{await studyReading();openPanel();});return;}
   if (!$('#ocr-selection').hidden) {
     endRegionSelection();
     openPanel();
@@ -1210,14 +1270,14 @@ on('#ocr-selection','pointerup', e => {
   if (regionStart?.id !== e.pointerId) return;
   e.stopPropagation();
   const region = dragRegion(e);
-  if (region.w < .01 || region.h < .01) {
+  if (region.w * regionLayer.clientWidth < 7 || region.h * regionLayer.clientHeight < 7) {
     regionStart = null;
     regionOutline.hidden = true;
     return;
   }
   suppressClick = performance.now() + 450;
   endRegionSelection();
-  if (regionAI) return regionAI(region);
+  if (regionAI) return void handle(()=>regionAI(region));
   toast('Scanning selection…');
   void recognize(state.page, false, true, region);
 });
@@ -1258,7 +1318,7 @@ on('#sheet','click', e => {
     decorateBoxes();
     toast('Reading text near your tap…');
     const vertical = state.book.language === 'ja-vertical';
-    void recognize(state.page, false, true, scanAround(point, vertical), undefined, point);
+    void recognize(state.page, false, true, scanAround(point, vertical,state.tallCurrent||state.book.language==='en-comic'||['ko','zh'].includes(bookLanguage(state.book.language))), undefined, point);
   }, 300);
 });
 for (const btn of $$('button[data-mode]')) btn.addEventListener('click', () => {
@@ -1269,7 +1329,7 @@ for (const btn of $$('button[data-mode]')) btn.addEventListener('click', () => {
 for (const btn of $$('button[data-view]')) btn.addEventListener('click', () => {
   closeDialog($('#preferences'));
   const requested=btn.dataset.view;
-  if(comicActive()){void handle(async()=>{await setComic({mode:'study'});state.view=requested;renderView();});return;}
+  if(comicActive()){void handle(async()=>{await studyReading();state.view=requested;renderView();});return;}
   state.view = requested;
   renderView();
 });
@@ -1446,6 +1506,7 @@ on('#scroll','pointerup', e => {
   } else lastTap = {t: now,x:e.clientX,y:e.clientY};
 });
 on('#scroll','dblclick', e => {
+  clearTimeout(pendingScan);
   if (!e.sourceCapabilities?.firesTouchEvents && !e.target.matches('.hit')) fit((comicActive()?state.comic.zoom:state.zoom) > 1 ? 1 : 1.8, {x:e.clientX,y:e.clientY});
 });
 
@@ -1453,7 +1514,10 @@ let resize;
 function repaint() {
   clearTimeout(resize);
   resize = setTimeout(() => handle(async () => {
+    const rect=sheet.getBoundingClientRect(),root=scroll.getBoundingClientRect();
+    const offset=!comicActive()&&state.tallCurrent?normalizedOffset((root.top-rect.top)/Math.max(1,rect.height)):null;
     await paint();
+    if(offset!==null){const next=sheet.getBoundingClientRect();scroll.scrollTop+=next.top-root.top+offset*next.height;state.studyTiles?.refresh();}
     if (state.selected) keepWordVisible(state.selected.g, state.selected.w);
   }), 110);
 }
@@ -1652,14 +1716,20 @@ if (aiProvider) {
   show('#ai-region');
   const preview=$('#ai-preview');
   let payload, request;
-  function reviewAI(region) {
+  async function reviewAI(region) {
     const source=bookLanguage(state.book.language),target=state.target;
     if (source===target) return toast('Choose a different translation language first.');
     show('#ai-preview',Boolean(region));
     show('#ai-text',!region);
     payload={source,target};
     if (region) {
-      previewCrop(preview,sheet.querySelector('canvas'),region);
+      if(state.studyTiles){
+        const pg=await state.pdf.getPage(state.page),base=pg.getViewport({scale:1});
+        const scale=Math.min(3,1000/Math.max(base.width*region.w,base.height*region.h));
+        const vp=pg.getViewport({scale});
+        preview.width=Math.max(1,Math.ceil(vp.width*region.w));preview.height=Math.max(1,Math.ceil(vp.height*region.h));
+        await pg.render({canvasContext:preview.getContext('2d'),viewport:vp,transform:[1,0,0,1,-vp.width*region.x,-vp.height*region.y]}).promise;
+      }else previewCrop(preview,sheet.querySelector('canvas'),region);
       payload.image=preview.toDataURL('image/jpeg',.86).split(',')[1];
     } else {
       payload.text=state.selected.original;

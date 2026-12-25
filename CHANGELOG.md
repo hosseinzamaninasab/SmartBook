@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1 — Sharp webtoon strips and tap OCR
+- Recognize very tall image-only PDFs at import and suggest the Webtoon layout.
+- Render long strips at source-width/HiDPI resolution in bounded viewport bands in both reading and Study modes; original source bytes are unchanged.
+- Tap lettering to enter Study at the selected position, scan a wider local bubble, and return to reading without resetting the strip.
+- Scale full-page OCR by strip length, allow small region selections and retry sparse text. Bundle Korean and Simplified/Traditional Chinese offline OCR models; detect unusually tall CBZ images as webtoon layouts. Add synthetic image-only PDF tests for pixel fidelity, mobile tap OCR and source integrity.
+
 ## 2.1.0 — Comic reader
 - Dedicated Manga, Comics and Manhwa/Manhua layouts; RTL/LTR navigation, cover-aware spreads, narrow-screen fallback, and continuous vertical scrolling.
 - Page sizing, zoom, color filters, immersive mode, chapter-folder contents, bookmarks and exact scroll-position restore.

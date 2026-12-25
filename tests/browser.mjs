@@ -1,3 +1,4 @@
+import {webtoonChecks} from './webtoon-browser.mjs';
 import {archiveChecks} from './archive-browser.mjs';
 import {comicChecks} from './comic-browser.mjs';
 import assert from 'node:assert/strict';
@@ -133,7 +134,7 @@ try {
       await page.reload();
       await page.locator('#welcome-title').waitFor();
       console.log(name, 'offline shell, manifest, and /SmartBook/');
-      if (!fixture) { await archiveChecks(page); await comicChecks(page); }
+      if (!fixture) { await archiveChecks(page); await comicChecks(page); await webtoonChecks(page); }
       if (fixture) {
         await loadBook(page);
         await page.setViewportSize({width:1366,height:615});

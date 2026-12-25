@@ -1,3 +1,4 @@
+import {isTallPage,TiledPage} from './page-tiles.mjs';
 import {canPair, displaySize, isWide, normalizedOffset, stripWindow} from './comic-layout.mjs';
 
 // A read-only presentation layer over the existing local PDF/CBZ/EPUB adapter.
@@ -12,6 +13,7 @@ export class ComicDeck {
     cancelAnimationFrame(this.raf);this.raf=0;this.busy=false;
     for(const task of this.tasks.values()) task.cancel?.();
     this.tasks.clear();
+    for(const frame of this.frames.values())frame._tiles?.destroy();
     for(const canvas of this.host.querySelectorAll('canvas')) canvas.width=canvas.height=0;
     this.host.replaceChildren();this.frames.clear();
   }
@@ -129,11 +131,12 @@ export class ComicDeck {
     // is capped by both pixel count and the maximum side length.
     for(const [i,frame] of this.frames)if(Math.abs(i-n)>3){
       this.tasks.get(i)?.cancel?.();this.tasks.delete(i);
+      frame._tiles?.destroy();frame._tiles=null;
       const canvas=frame.querySelector('canvas');if(canvas){canvas.width=canvas.height=0;canvas.remove();}
     }
     for(const i of [n,n+1,n-1,n+2,n-2,n+3,n-3]){
       if(this.tasks.size>=2)break;
-      if(this.frames.has(i)&&!this.tasks.has(i)&&!this.frames.get(i).querySelector('canvas,.comic-retry'))
+      if(this.frames.has(i)&&!this.tasks.has(i)&&!this.frames.get(i).querySelector('canvas,.page-tiles,.comic-retry'))
         void this.draw(i,this.epoch).finally(()=>{if(this.active&&this.strip)this.queueScroll();});
     }
   }
@@ -151,7 +154,11 @@ export class ComicDeck {
         this.resizeFrame(frame,base,this.stripWidth(),this.dimensions().height,true);
         this.restore(anchor.n,anchor.offset);
       }
-      const {width,density}=frame._size;
+      const {width,height,density}=frame._size;
+      if(isTallPage(base)&&height>2000){
+        frame._tiles=new TiledPage(pg,base,frame,this.scroll,width,height);
+        return;
+      }
       const vp=pg.getViewport({scale:width/base.width*density});
       canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.floor(vp.width));canvas.height=Math.max(1,Math.floor(vp.height));
       canvas.setAttribute('aria-label','Original page '+n);

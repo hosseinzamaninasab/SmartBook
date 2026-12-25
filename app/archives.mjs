@@ -137,8 +137,8 @@ function page(number,width,height,draw,groups) {
 function textPage(number,blocks,language) {
   const width=700, margin=44, runs=[], groups=[];
   const ctx=document.createElement('canvas').getContext('2d');
-  const ja=bookLanguage(language)==='ja';
-  const segmenter=ja && globalThis.Intl?.Segmenter && new Intl.Segmenter('ja',{granularity:'word'});
+  const locale=bookLanguage(language),ja=['ja','zh'].includes(locale);
+  const segmenter=ja && globalThis.Intl?.Segmenter && new Intl.Segmenter(locale,{granularity:'word'});
   let y=margin;
   for (const block of blocks) {
     const size=block.heading?40:30, line=size*1.52;

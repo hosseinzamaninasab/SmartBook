@@ -1,7 +1,7 @@
 import {timingSafeEqual} from 'node:crypto';
 
 const providers = ['openai','claude','gemini'];
-const languages = new Set(['en','ja','de','ru','fa','fr','ar']);
+const languages = new Set(['en','ja','de','ru','fa','fr','ar','ko','zh']);
 export function adapter(provider,model,key,prompt,image) {
   const headers={'content-type':'application/json'};
   if(provider==='openai') return {

@@ -1,7 +1,7 @@
 import {addLine, detectLines, missedLines} from './comic-lines.mjs';
 import {boostComicContrast, comicDetailRegion, comicPageRegions, comicTextScore, comicWords,
   joinComicParagraphs, mergeComicRegions, sameComicWord} from './comic-ocr.mjs';
-import {japaneseWords, languages, verticalJapaneseGroups} from './languages.mjs';
+import {bookLanguage,japaneseWords, languages, verticalJapaneseGroups} from './languages.mjs';
 import {getDocument, GlobalWorkerOptions, PDFDataRangeTransport, Util} from './vendor/pdf.min.mjs';
 
 const vendor = new URL('./vendor/', import.meta.url);
@@ -89,7 +89,7 @@ export async function nativeText(pg, language = 'de') {
       const h = Math.min(1 - y, size / vp.height);
       if (w > 0 && h > 0) tokens.push([text, x, y, w, h, 85]);
     }
-    words.push(...(language === 'ja' ? japaneseWords(tokens) : tokens));
+    words.push(...(['ja','zh'].includes(bookLanguage(language)) ? japaneseWords(tokens,false,bookLanguage(language)) : tokens));
     if (language === 'de' && item.hasEOL) flush();
   }
   flush();
@@ -119,8 +119,10 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
     await engineScript;
     requireActive();
     const base = pg.getViewport({scale: 1});
-    const comic = language === 'en-comic' || Boolean(region && language === 'en');
+    const comic = language === 'en-comic' || (language === 'en' && (Boolean(region) || base.height/base.width>=5));
     const vertical = language === 'ja-vertical';
+    const locale=bookLanguage(language),cjk=['ja','zh','ko'].includes(locale);
+    const tall=base.height/base.width>=5;
     worker = await globalThis.Tesseract.createWorker(languages[language], 1, {
       workerPath: new URL('worker.min.js', vendor).href,
       corePath: new URL('tesseract-core-lstm.wasm.js', vendor).href,
@@ -193,10 +195,14 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
           ? verticalJapaneseGroups(block.paragraphs.flatMap(paragraph => paragraph.lines.map(lineBoxes)))
           : block.paragraphs.map(paragraph => ({kind:'paragraph', words: paragraph.lines.flatMap(line => {
             const boxes = lineBoxes(line);
-            return language === 'ja' ? japaneseWords(boxes) : boxes;
+            return ['ja','zh'].includes(locale) ? japaneseWords(boxes,false,locale) : boxes;
           })}))).filter(group => group.words.length);
       }
       let groups = contrastOnly ? [] : await readGroups();
+      if((comic||cjk) && focused && !singleLine && !groups.length){
+        await worker.setParameters({tessedit_pageseg_mode:'11'});
+        groups=await readGroups();
+      }
       const usedContrast = comic && (contrastOnly || (focused && !singleLine) || !groups.length);
       if (usedContrast) {
         boostComicContrast(context, canvas.width, canvas.height);
@@ -206,7 +212,7 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
       return {groups, usedContrast, retries:missedLines(detection.regions,groups), borders:detection.borders};
     }
 
-    const areas = comic && !region ? comicPageRegions(base.width, base.height) : [region];
+    const areas = (comic||tall) && !region ? comicPageRegions(base.width, base.height) : [region];
     let groups = [];
     for (const area of areas) {
       let {groups: found, usedContrast, retries, borders} = await scan(area, Boolean(region));
@@ -226,7 +232,7 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
       if (comic) found.sort((a,b)=>a.words[0][2]-b.words[0][2]);
       groups = mergeComicRegions(groups, found);
     }
-    const method = comic ? 'eng-comic-ocr-v4' : languages[language] + '-ocr';
+    const method = comic ? 'eng-comic-ocr-v5' : languages[language] + '-ocr';
     return {page: pg.pageNumber, method, groups: comic ? joinComicParagraphs(groups) : groups};
   })().finally(() => {
     canvas.width = canvas.height = 0;
