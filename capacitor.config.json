@@ -1,7 +1,7 @@
 {
   "appId": "io.github.hosseinzamaninasab.bookworm.beta",
   "appName": "Book Worm Beta",
-  "webDir": "dist",
+  "webDir": "work/android-web",
   "server": {
     "hostname": "localhost",
     "androidScheme": "https",

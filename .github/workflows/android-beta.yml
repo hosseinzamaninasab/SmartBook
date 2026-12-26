@@ -51,14 +51,22 @@ jobs:
           grep -q "package: name='io.github.hosseinzamaninasab.bookworm.beta'" beta-artifacts/badging.txt
           grep -q "versionName='2.3.0-beta.1'" beta-artifacts/badging.txt
           python - <<'PY'
-          import json, zipfile
+          import json, gzip, hashlib, zipfile
+          from pathlib import Path
           with zipfile.ZipFile('beta-artifacts/Book-Worm-2.3.0-beta.1.apk') as apk:
               names=set(apk.namelist())
-              required={'assets/public/index.html','assets/public/reader.mjs','assets/public/native-android.mjs','assets/public/vendor/eng.traineddata.gz','assets/public/vendor/fas.traineddata.gz','assets/public/assets/book-worm-cover.png','assets/capacitor.config.json'}
+              required={'assets/public/index.html','assets/public/reader.mjs','assets/public/native-android.mjs','assets/public/vendor/eng.traineddata','assets/public/vendor/fas.traineddata','assets/public/assets/book-worm-cover.png','assets/capacitor.config.json'}
               assert required <= names, required-names
               cfg=json.loads(apk.read('assets/capacitor.config.json'))
               assert cfg['appId']=='io.github.hosseinzamaninasab.bookworm.beta'
               assert cfg['server'].get('url') is None and cfg['server']['androidScheme']=='https'
+              models=list(Path('app/vendor').glob('*.traineddata.gz'))
+              assert len(models)==11
+              for original in models:
+                  model_name='assets/public/vendor/'+original.name.removesuffix('.gz')
+                  assert model_name in names, model_name
+                  assert hashlib.sha256(apk.read(model_name)).digest()==hashlib.sha256(gzip.decompress(original.read_bytes())).digest(), model_name
+              assert 'assets/public/sw.js' not in names
               assert not [n for n in names if n.lower().endswith(('.pdf','.epub','.cbz','.smartbook','.keystore','.jks'))]
               print('Packaged original reader, local OCR and private-by-default native container verified.')
           PY

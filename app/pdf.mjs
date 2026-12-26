@@ -1,4 +1,5 @@
 import {addLine, detectLines, missedLines} from './comic-lines.mjs';
+import {isAndroidNative} from './native-android.mjs';
 import {boostComicContrast, comicDetailRegion, comicPageRegions, comicTextScore, comicWords,
   joinComicParagraphs, mergeComicRegions, recoverShortLine, sameComicWord} from './comic-ocr.mjs';
 import {bookLanguage,japaneseWords, languages, verticalJapaneseGroups} from './languages.mjs';
@@ -127,7 +128,9 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
       workerPath: new URL('worker.min.js', vendor).href,
       corePath: new URL('tesseract-core-lstm.wasm.js', vendor).href,
       langPath: vendor.href.replace(/\/$/, ''),
-      workerBlobURL: false, cacheMethod: 'none',
+      // Android AAPT can normalize .gz asset names; the native-only build
+      // packages the verified models uncompressed under .traineddata.
+      gzip: !isAndroidNative(), workerBlobURL: false, cacheMethod: 'none',
       logger: event => {
         if (!cancelled && event.status === 'recognizing text') onProgress(event.progress);
       }
