@@ -165,7 +165,14 @@ jobs:
           timeout 20s adb shell svc data disable
           test "$(timeout 20s adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
           test "$(timeout 20s adb shell settings get global wifi_on | tr -d '\r')" = 0
-          test "$(timeout 20s adb shell settings get global mobile_data | tr -d '\r')" = 0
+          # Android keeps the user's mobile-data preference even in airplane mode.
+          # Confirm that the device actually has no usable default network instead.
+          for n in $(seq 1 15); do
+            timeout 15s adb shell dumpsys connectivity > connectivity.txt
+            if grep -Eq '^[[:space:]]*Active default network: none[[:space:]]*$' connectivity.txt; then break; fi
+            sleep 2
+          done
+          grep -E '^[[:space:]]*Active default network: none[[:space:]]*$' connectivity.txt
           timeout --kill-after=15s 600s adb shell am instrument -w -r io.github.hosseinzamaninasab.bookworm.beta.test/androidx.test.runner.AndroidJUnitRunner | tee smoke-result.txt
           grep -q 'OK (1 test)' smoke-result.txt
       - name: Collect diagnostics
@@ -186,6 +193,7 @@ jobs:
             avd-create.log
             emulator.log
             webview.txt
+            connectivity.txt
             adb-devices.txt
             android-logcat.txt
             smoke-result.txt
