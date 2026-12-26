@@ -10,6 +10,9 @@ Created and developed by [Hossein Zamaninasab](https://github.com/hosseinzamanin
 
 <p dir="ltr"><a href="#english" lang="en">English</a> · <a href="#فارسی" lang="fa">فارسی</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#français" lang="fr">Français</a> · <a href="#العربية" lang="ar">العربية</a> · <a href="#русский" lang="ru">Русский</a> · <a href="#한국어" lang="ko">한국어</a> · <a href="#简体中文" lang="zh-Hans">简体中文</a> · <a href="#繁體中文" lang="zh-Hant">繁體中文</a></p>
 
+
+> Android development beta: see [Android build and phone-test guide](ANDROID-BETA.md). The public web release is separate.
+
 ## Comic, manga and webtoon reader (2.1)
 
 Import a local CBZ, image ZIP, PDF or EPUB, then choose a reading layout. Existing books keep their previous Study layout until you select a new one in Settings → Comic reader layouts.

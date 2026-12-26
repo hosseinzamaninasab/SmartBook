@@ -1,0 +1,28 @@
+{
+  "appId": "io.github.hosseinzamaninasab.bookworm.beta",
+  "appName": "Book Worm Beta",
+  "webDir": "dist",
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https",
+    "cleartext": false,
+    "errorPath": "android-webview.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#01431E",
+    "zoomEnabled": true,
+    "loggingBehavior": "none",
+    "minWebViewVersion": 120
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

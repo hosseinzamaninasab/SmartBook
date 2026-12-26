@@ -6,6 +6,7 @@ import {openArchive, unwrapBook} from './archives.mjs';
 import {ComicDeck} from './comic-deck.mjs';
 import {comicPresets, readingSettings, normalizedOffset} from './comic-layout.mjs';
 import {createSpeaker} from './speech.mjs';
+import {isAndroidNative, androidPlugin, saveAndroidExport, createAndroidSpeaker} from './native-android.mjs';
 import {addLine} from './comic-lines.mjs';
 import {joinComicParagraphs} from './comic-ocr.mjs';
 import {adjacentWord, nearestWord, scanAround, selectableWord} from './hit-test.mjs';
@@ -18,6 +19,8 @@ import {checkPage, exportBook, importData} from './packages.mjs';
 import {nativeText, ocrJob, openPdf} from './pdf.mjs';
 import {lookup, pageTranslations, selection, termId} from './translation.mjs';
 
+const nativeAndroid=isAndroidNative();
+const nativeDevice=androidPlugin();
 const $ = query => document.querySelector(query);
 const $$ = query => [...document.querySelectorAll(query)];
 const set = (query, value) => { $(query).textContent = value; };
@@ -903,7 +906,21 @@ function renderVocabulary() {
   }
 }
 
-function download(blob, name) {
+let nativeExportBusy=false;
+async function download(blob, name) {
+  if(nativeAndroid){
+    if(nativeExportBusy){toast('An export is already being saved.');return;}
+    nativeExportBusy=true;
+    try{
+      toast('Preparing export on this device…',0);
+      const saved=await saveAndroidExport(blob,name,nativeDevice,(written,total)=>{
+        toast('Preparing export · '+Math.round(100*written/Math.max(1,total))+'%',0);
+      });
+      toast(saved?'Export saved.':'Export cancelled.');
+    }catch(error){toast(error?.message||'Unable to export this file.');}
+    finally{nativeExportBusy=false;}
+    return;
+  }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = name;
@@ -1101,7 +1118,7 @@ for (const [selector, include] of [['#export', true], ['#export-data', false]]) 
     await flushComicProgress();
     const blob = await exportBook(book, include);
     const title = book.title.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 100);
-    download(blob, title + (include ? '' : '-data') + '.smartbook');
+    await download(blob, title + (include ? '' : '-data') + '.smartbook');
   }));
 }
 on('#persist','click', () => handle(async () => {
@@ -1343,7 +1360,7 @@ on('#mobile-switch','click', e => {
   e.currentTarget.textContent = showTranslation ? 'Original' : 'Translation';
   if (!showTranslation) void paint().catch(error => toast(errorText(error)));
 });
-const speaker = createSpeaker(window);
+const speaker = nativeAndroid ? createAndroidSpeaker(nativeDevice) : createSpeaker(window);
 on('#speak','click', () => {
   if (state.answer) speaker.play(state.answer.source || state.answer.original, state.book.language,
     message => set('#speech-status',message));
@@ -1552,6 +1569,23 @@ function connection() {
   $('#connection').classList.toggle('online', navigator.onLine);
   set('#connection span', navigator.onLine ? 'Online' : 'Offline');
 }
+if(nativeAndroid){
+  window.bookWormNativeBack=()=>{
+    if(state.pending || nativeExportBusy){toast('Finish importing or exporting first.');return true;}
+    const modal=[...document.querySelectorAll('dialog[open]')].at(-1);
+    if(modal){closeDialog(modal);return true;}
+    if(!$('#ocr-selection').hidden){endRegionSelection();return true;}
+    if(document.documentElement.classList.contains('comic-immersive')){comicFocus(false);return true;}
+    if(document.documentElement.classList.contains('reader-only')){focusReader(false);return true;}
+    if(layout.classList.contains('sheet-open')){closePanel();return true;}
+    if(state.returnComic){$('#comic-return').click();return true;}
+    void flushComicProgress().catch(()=>{});
+    return false;
+  };
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='hidden')void flushComicProgress().catch(()=>{});
+  });
+}
 window.addEventListener('online',connection);
 window.addEventListener('offline',connection);
 connection();
@@ -1560,6 +1594,16 @@ viewport?.addEventListener('resize',syncTranslationViewport);
 viewport?.addEventListener('scroll',syncTranslationViewport);
 
 async function serviceWorker() {
+  if(nativeAndroid){
+    // The APK already contains every reader/OCR asset; a service worker is
+    // unnecessary and can pin stale assets across native app upgrades.
+    show('#install',false); show('#install-guide',false); show('#update',false);
+    show('#persist',false);
+    $('#settings-guide').removeAttribute('target');
+    if(nativeDevice)void nativeDevice.info().then(info=>{if(info.version)set('#about-version',info.version);}).catch(()=>{});
+    setInstallStatus('ready');
+    return;
+  }
   if (!navigator.serviceWorker || !isSecureContext) {
     setInstallStatus('secure');
     return;

@@ -3,12 +3,23 @@
   "version": "2.3.0",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=22"},
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "android:prepare": "npm run build && node scripts/prepare-android-assets.mjs && cap sync android",
+    "android:debug": "npm run android:prepare && cd android && ./gradlew --no-daemon :app:assembleDebug"
   },
-  "devDependencies": {"playwright": "1.58.2"}
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2",
+    "playwright": "1.58.2"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/core": "8.7.2"
+  }
 }
