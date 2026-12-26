@@ -198,3 +198,10 @@ test('French and Arabic source and target languages keep their own IDs and scrip
     assert.ok(usableTranslation(term,'School',code));
   }
 });
+
+import {languages as ocrModels,bookLanguage as sourceLanguage,joinTokens as combineTokens} from '../app/languages.mjs';
+test('Korean and Chinese source language models and spacing',()=>{
+  assert.equal(ocrModels.ko,'kor');assert.equal(ocrModels.zh,'chi_sim');assert.equal(ocrModels['zh-trad'],'chi_tra');
+  assert.equal(sourceLanguage('zh-trad'),'zh');assert.equal(combineTokens(['今','天','。'],'zh'),'今天。');
+  assert.equal(combineTokens(['안녕','친구'],'ko'),'안녕 친구');
+});

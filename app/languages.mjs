@@ -1,18 +1,18 @@
-export const languages = Object.freeze({fr:'fra', ar:'ara', de: 'deu', en: 'eng', 'en-comic': 'eng', ja: 'jpn', ru: 'rus', 'ja-vertical': 'jpn_vert'});
+export const languages = Object.freeze({fr:'fra', ar:'ara', de: 'deu', en: 'eng', 'en-comic': 'eng', ja: 'jpn', ru: 'rus', 'ja-vertical': 'jpn_vert', ko:'kor', zh:'chi_sim', 'zh-trad':'chi_tra'});
 export const bookOcr = code => Object.hasOwn(languages, code) ? code : 'de';
-export const bookLanguage = code => code === 'ja-vertical' ? 'ja' : code === 'en-comic' ? 'en' : bookOcr(code);
-export const joinTokens = (tokens, language) => tokens.join(language === 'ja' ? '' : ' ');
+export const bookLanguage = code => code === 'ja-vertical' ? 'ja' : code==='zh-trad'?'zh': code === 'en-comic' ? 'en' : bookOcr(code);
+export const joinTokens = (tokens, language) => tokens.join(['ja','zh'].includes(language) ? '' : ' ');
 
-export function japaneseWords(boxes, vertical = false) {
-  return segmentJapanese([boxes], vertical);
+export function japaneseWords(boxes, vertical = false, locale='ja') {
+  return segmentJapanese([boxes], vertical,locale);
 }
 
-function segmentJapanese(lines, vertical) {
+function segmentJapanese(lines, vertical, locale='ja') {
   const boxes = lines.flatMap((line, column) => line.map(box => [box, column]));
   if (typeof Intl.Segmenter !== 'function') return boxes.map(([box]) => box);
   const text = boxes.map(([box]) => box[0]).join('');
   let cursor = 0, offset = 0;
-  return Array.from(new Intl.Segmenter('ja', {granularity: 'word'}).segment(text), ({segment, index}) => {
+  return Array.from(new Intl.Segmenter(locale, {granularity: 'word'}).segment(text), ({segment, index}) => {
     const end = index + segment.length, byColumn = new Map();
     let confidence = 100;
     while (cursor < boxes.length && offset < end) {

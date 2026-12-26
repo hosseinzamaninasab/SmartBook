@@ -58,7 +58,7 @@ export function joinComicParagraphs(groups) {
 export function comicPageRegions(width, height) {
   const ratio = height / width;
   if (ratio <= 2.2) return [undefined];
-  const count = Math.min(5, Math.ceil(ratio / 1.8));
+  const count = Math.min(128, Math.ceil(ratio / 1.65));
   const step = 1 / count, overlap = step * .12;
   return Array.from({length:count}, (_, index) => {
     const y = Math.max(0, index * step - overlap);

@@ -17,6 +17,7 @@ Import a local CBZ, image ZIP, PDF or EPUB, then choose a reading layout. Existi
 - **Manhwa / Manhua:** seamless vertical scrolling with width fitting, no gaps between image pages, and bounded image loading. The last visible page and its vertical offset are restored.
 - Per-book reading direction, layout, sizing, zoom, dim/grayscale/sepia filters and bookmarked pages. Jump via the progress slider, number input, or chapter folder contents. The full-screen button hides the chrome in comic mode; tap the center, the exit button, or press Escape to return.
 - Select **Study** to return to the same original page and use the existing translation, region OCR and vocabulary features. Comic presentation does not automatically scan surrounding pages.
+- **Long image-only PDFs:** webtoon layout is suggested when a very tall page is detected near the beginning. Sharp viewport bands preserve the original file and avoid scaling a whole strip to a tiny canvas. Tap lettering to OCR the local speech-bubble region in Study, then use **Back to reading** to return near the same spot. Stylized lettering may still need a manual region scan. Offline OCR also supports original Korean and Simplified/Traditional Chinese lettering; select the source language at import.
 - A full Book Worm backup carries the book's comic preferences, bookmarks and last position. No new cloud service, catalog scraper, or copyrighted sample artwork is included.
 
 This is a local reader for user-provided files. CBR/RAR and animated donghua/video playback are not supported.

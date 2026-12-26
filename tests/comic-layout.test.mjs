@@ -26,3 +26,22 @@ test('nested archive folders create navigable chapter starts',()=>{
   assert.deepEqual(imageToc(['Vol/Chapter 1/001.png','Vol/Chapter 1/002.png','Vol/Chapter 2/001.png']),[[1,'Vol / Chapter 1'],[3,'Vol / Chapter 2']]);
   assert.deepEqual(imageToc(['1.png','2.png']),[]);
 });
+
+import {tilePlan,isTallPage} from '../app/page-tiles.mjs';
+import {comicPageRegions} from '../app/comic-ocr.mjs';
+import {scanAround} from '../app/hit-test.mjs';
+test('long strips use bounded source-width bands and OCR covers the whole image',()=>{
+  const base={width:800,height:15000};assert.ok(isTallPage(base));
+  for (const w of [360,880,1760]){
+    const p=tilePlan(base,w,w*15000/800,2);
+    assert.ok(p.pixels>=800&&p.pixels<=4096);
+    assert.ok(p.step*p.pixels<=2400000&&p.step<=1200);
+    assert.ok((p.count-1)*p.step<p.total&&p.count*p.step>=p.total);
+  }
+  assert.ok(tilePlan({width:1200,height:14597},360,4379,1).pixels>=1200);
+  const regions=comicPageRegions(800,15000);
+  assert.ok(regions.length>=10&&regions.every(x=>x.h*15000/800<2.1));
+  assert.equal(regions[0].y,0);assert.ok(Math.abs(regions.at(-1).y+regions.at(-1).h-1)<1e-10);
+  const a=scanAround({x:.5,y:.5,width:880,height:16500},false,true);
+  assert.ok(a.w>.6&&a.h>0&&a.h<.03);
+});

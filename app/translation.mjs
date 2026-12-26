@@ -18,7 +18,7 @@ export function segments(words, language = 'de') {
       const indices = [];
       while (cursor < tokens.length && offset < part.index + part.segment.length) {
         indices.push(cursor);
-        offset += tokens[cursor++].length + (language === 'ja' ? 0 : 1);
+        offset += tokens[cursor++].length + (['ja','zh'].includes(language) ? 0 : 1);
       }
       return indices;
     }).filter(indices => indices.length);

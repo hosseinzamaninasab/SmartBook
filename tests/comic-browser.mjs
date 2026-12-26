@@ -18,6 +18,7 @@ export async function comicChecks(page) {
   for(let n=1;n<=26;n++)files[(n<=13?'Chapter 1/':'Chapter 2/')+String(n).padStart(2,'0')+'.png']=Buffer.from(images[n===4?1:n>=9?2:0],'base64');
   const buffer=zip(files);
   await page.locator('#import-file').setInputFiles({name:'Synthetic comic.cbz',buffer,mimeType:'application/zip'});
+  await page.locator('#import-layout').waitFor();
   assert.equal(await page.locator('#import-layout').inputValue(),'manga');
   await page.locator('#import-language .primary').click();
   await page.locator('#comic-deck .comic-page[data-page="1"] canvas').waitFor();
