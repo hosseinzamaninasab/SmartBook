@@ -109,8 +109,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-bookworm-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          timeout 30 emulator -accel-check
-          timeout --kill-after=20s 720s sdkmanager --install "system-images;android-35;google_apis;x86_64" 2>&1 | tee sdk-image.log
+          # The hosted runner image may not contain the emulator package.
+          timeout --kill-after=20s 720s sdkmanager --install "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64" 2>&1 | tee sdk-image.log
+          test -x "$ANDROID_HOME/emulator/emulator"
+          timeout 30 "$ANDROID_HOME/emulator/emulator" -accel-check
           timeout --kill-after=10s 60s avdmanager create avd --force --name bookworm_ci --package "system-images;android-35;google_apis;x86_64" <<< no
       - name: Boot the Android emulator (API 35)
         timeout-minutes: 10
