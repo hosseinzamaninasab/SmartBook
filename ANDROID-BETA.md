@@ -2,7 +2,14 @@
 
 The Android wrapper is developed only on `feature/android-beta`, based on the verified Book Worm web reader 2.3.0. The stable `main` and GitHub Pages deployment remain independent.
 
-## Beta 3
+## Beta 4
+
+- The online service remains MyMemory. When online translation is enabled, opening a book or beginning a tap OCR may warm its HTTPS connection with a header-only request: no book text, language pair or document identity is transmitted. This is nonblocking and rate limited.
+- Repeating the same successful translation within the active reading session uses a bounded volatile cache, cleared on app background, book switch or online-translation disablement. Permanent offline storage still requires the existing explicit option. Identical pending taps do not restart the request. Status distinguishes OCR from waiting for the translation service; the 12-second timeout is identified clearly.
+- Version `2.3.0-beta.4` (23004), application ID `io.github.hosseinzamaninasab.bookworm.beta.online`. Installs alongside earlier test packages. No provider switch or additional permissions.
+- Cold HTTPS and external translation response times depend on the user's actual network. The device smoke test verifies the cache and request behavior with synthetic mocked translations, not the live provider's latency.
+
+## Beta 3 (previous)
 
 - Native English comic region OCR uses the Apache-2.0 [Tesseract4Android 4.9.0](https://github.com/adaptech-cz/Tesseract4Android) OpenMP library, pinned in Gradle and verified by SHA-256 in CI. It uses the bundled English model locally; no external OCR service or telemetry. The closed-bubble isolation approach is inspired by [Seeneva](https://github.com/Seeneva/seeneva-reader-android) (no code or models copied).
 - One PDF region render, light/dark bubble normalization, word geometry, and bounded missing-line retries; the existing local WebAssembly engine remains the fallback for other layouts and languages. OCR timing is measured separately from network translation.

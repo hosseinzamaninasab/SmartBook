@@ -16,6 +16,24 @@ window.__bwSmoke=null;
     const {ocrJob,openPdf,nativeOcrStats,releaseNativeOcr}=await import(local('./pdf.mjs'));
     const {scanAround,nearestWord}=await import(local('./hit-test.mjs'));
     const {nativeComicStats}=await import(local('./native-comic-ocr.mjs'));
+    const {createSessionTranslationCache,createTranslationConnection,translateParts}=await import(local('./online.mjs'));
+    let requests=0,heads=0;
+    const cache=createSessionTranslationCache();
+    const warm=createTranslationConnection(async (url,options)=>{
+      if(url==='https://api.mymemory.translated.net/get'&&options.method==='HEAD'&&!options.body)heads++;
+      return new Response(null);
+    });
+    await warm.warm();await warm.warm();
+    const mocked=async()=>{requests++;await new Promise(r=>setTimeout(r,200));return Response.json({responseStatus:200,responseData:{translatedText:'کتاب'}});};
+    const coldStart=performance.now();
+    const firstTranslation=await translateParts(['Book'],'en','fa',null,null,mocked,cache);
+    const coldTranslationMs=Math.round(performance.now()-coldStart);
+    const warmStart=performance.now();
+    const repeatedTranslation=await translateParts(['Book'],'en','fa',null,null,mocked,cache);
+    const repeatedTranslationMs=Math.round(performance.now()-warmStart);
+    cache.clear();
+    const cacheWorks=heads===1&&requests===1&&firstTranslation==='کتاب'&&repeatedTranslation==='کتاب'&&cache.size()===0;
+
     await document.fonts.load('50px Vazirmatn');
     const canvas=document.createElement('canvas');
     canvas.width=800;canvas.height=15000;
@@ -109,9 +127,9 @@ window.__bwSmoke=null;
     const persianStart=performance.now(),fa=await ocrJob(pageFor,()=>{},'fa').promise;
     const faText=fa.groups.flatMap(g=>g.words.map(w=>w[0])).join(' ');
     const stats=nativeOcrStats();releaseNativeOcr();
-    window.__bwSmokeText=JSON.stringify({openMs,reads,baseline,themes,changeWorks,backLocated,persian:faText,persianMs:Math.round(performance.now()-persianStart),beforePersian,stats});
-    window.__bwSmoke=Boolean(info.version==='2.3.0-beta.3' && staged.written===3 && model.ok &&
-      isSecureContext && stored.value==='ok' && !navigator.serviceWorker?.controller &&
+    window.__bwSmokeText=JSON.stringify({openMs,reads,baseline,themes,changeWorks,backLocated,cacheWorks,coldTranslationMs,repeatedTranslationMs,persian:faText,persianMs:Math.round(performance.now()-persianStart),beforePersian,stats});
+    window.__bwSmoke=Boolean(info.version==='2.3.0-beta.4' && staged.written===3 && model.ok &&
+      isSecureContext && cacheWorks && stored.value==='ok' && !navigator.serviceWorker?.controller &&
       size.width===800 && size.height===15000 &&
       /HELLO WORLD/i.test(reads[0].selected) && /I['’]M READY NOW/i.test(reads[1].selected) &&
       !/GO/i.test(reads[1].selected) && /ANOTHER LEVEL/i.test(reads[2].selected) &&

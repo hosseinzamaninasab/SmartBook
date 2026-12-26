@@ -2,6 +2,44 @@ import {usableTranslation} from './translation-quality.mjs';
 import {change} from './storage.mjs';
 import {bookLanguage, targetLanguage, translationId, translationSource, providerLanguage} from './languages.mjs';
 
+const endpoint='https://api.mymemory.translated.net/get';
+const requestPolicy={credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'};
+
+// Warm only the already-selected MyMemory connection. No source text, target
+// language, book name, identifier, or translation is sent. Never block a tap.
+export function createTranslationConnection(fetcher=fetch,now=()=>Date.now(),cooldown=45000){
+  let last=-Infinity,active=null;
+  return {warm(){
+    if(active||now()-last<cooldown)return active?.promise;
+    last=now();
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),12000);
+    const job={controller};
+    active=job;
+    job.promise=Promise.resolve().then(()=>fetcher(endpoint,{...requestPolicy,method:'HEAD',signal:controller.signal}))
+      .then(()=>true,()=>false).finally(()=>{clearTimeout(timer);if(active===job)active=null;});
+    return job.promise;
+  },used(){last=now();},cancel(){active?.controller.abort();},reset(){active?.controller.abort();active=null;last=-Infinity;}};
+}
+
+// An in-memory LRU only; never saved to IndexedDB or exported. The caller
+// clears it on a book switch/background or when online translation is disabled.
+export function createSessionTranslationCache(limit=128,ttl=20*60*1000,now=()=>Date.now()){
+  const items=new Map();let generation=0;
+  const key=(text,source,target)=>JSON.stringify([source,target,text]);
+  return {get(text,source,target){
+    const id=key(text,source,target),entry=items.get(id);
+    if(!entry)return;
+    items.delete(id);
+    if(now()-entry.time>=ttl)return;
+    items.set(id,entry);return entry.meaning;
+  },set(text,source,target,meaning,epoch=generation){
+    if(epoch!==generation||!meaning)return;
+    const id=key(text,source,target);items.delete(id);items.set(id,{meaning,time:now()});
+    while(items.size>limit)items.delete(items.keys().next().value);
+  },epoch(){return generation;},clear(){items.clear();generation++;},size(){return items.size;}};
+}
+
 export async function fetchTranslation(text, language, target = 'en', fetcher = fetch, signal) {
   if (!text.trim() || new TextEncoder().encode(text).length > 500) {
     throw new Error('Text is too long. Select a shorter passage.');
@@ -9,20 +47,22 @@ export async function fetchTranslation(text, language, target = 'en', fetcher = 
   const source = translationSource(language);
   const destination = targetLanguage(target);
   if (source === destination) throw new Error('Source and target are the same. Choose another language.');
-  const url = new URL('https://api.mymemory.translated.net/get');
+  const url = new URL(endpoint);
   url.search = new URLSearchParams({q: text, langpair: providerLanguage(source) + '|' + providerLanguage(destination)});
   let payload;
   const request = new AbortController();
   const cancel = () => request.abort();
   if (signal?.aborted) cancel();
   signal?.addEventListener('abort', cancel, {once:true});
-  const timeout = setTimeout(cancel, 12000);
+  let timedOut=false;
+  const timeout = setTimeout(()=>{timedOut=true;cancel();}, 12000);
   try {
-    const response = await fetcher(url, {credentials: 'omit', cache: 'no-store',
-      referrerPolicy: 'no-referrer', signal: request.signal});
+    const response = await fetcher(url, {...requestPolicy,signal:request.signal});
     payload = await response.json();
     if (!response.ok && response.status !== 429) throw new Error();
   } catch {
+    if(signal?.aborted)throw new DOMException('Translation cancelled','AbortError');
+    if(timedOut)throw new Error('MyMemory did not respond within 12 seconds. Try again.');
     throw new Error('Could not reach the translation service. Check your connection and try again.');
   } finally {
     clearTimeout(timeout);
@@ -72,8 +112,10 @@ export function requestParts(selected, language) {
   return parts;
 }
 
-export async function translateParts(parts, language, target, signal, progress, fetcher = fetch) {
+export async function translateParts(parts, language, target, signal, progress, fetcher = fetch, sessionCache) {
   const results = [];
+  const source=translationSource(language),destination=targetLanguage(target);
+  const epoch=sessionCache?.epoch();
   for (const part of parts) {
     if (signal?.aborted) throw new DOMException('Translation cancelled', 'AbortError');
     if (!/\p{L}/u.test(part)) {
@@ -81,13 +123,18 @@ export async function translateParts(parts, language, target, signal, progress, 
       continue;
     }
     progress?.(results.length + 1, parts.length);
-    results.push(await fetchTranslation(part, language, target, fetcher, signal));
+    const cached=sessionCache?.get(part,source,destination);
+    if(cached!==undefined){results.push(cached);continue;}
+    const meaning=await fetchTranslation(part,language,target,fetcher,signal);
+    if(signal?.aborted)throw new DOMException('Translation cancelled','AbortError');
+    sessionCache?.set(part,source,destination,meaning,epoch);
+    results.push(meaning);
   }
   return results.join(target === 'ja' ? '' : ' ');
 }
 
-export async function translateOnline(book, selected, target, signal, progress, saveOffline = false) {
-  const meaning = await translateParts(requestParts(selected, book.language), book.language, target, signal, progress);
+export async function translateOnline(book, selected, target, signal, progress, saveOffline = false, sessionCache) {
+  const meaning = await translateParts(requestParts(selected, book.language), book.language, target, signal, progress, fetch, sessionCache);
   if (signal?.aborted) throw new DOMException('Translation cancelled', 'AbortError');
   if (!saveOffline) return {original: selected.original, meaning, label: 'Online · MyMemory'};
   const id = translationId(selected.batch, target);

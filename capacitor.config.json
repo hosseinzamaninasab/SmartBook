@@ -1,6 +1,6 @@
 {
-  "appId": "io.github.hosseinzamaninasab.bookworm.beta.comic",
-  "appName": "Book Worm Beta 3",
+  "appId": "io.github.hosseinzamaninasab.bookworm.beta.online",
+  "appName": "Book Worm Beta 4",
   "webDir": "work/android-web",
   "server": {
     "hostname": "localhost",

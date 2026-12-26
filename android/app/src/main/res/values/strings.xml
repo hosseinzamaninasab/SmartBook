@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Book Worm Beta 3</string>
-    <string name="title_activity_main">Book Worm Beta 3</string>
-    <string name="package_name">io.github.hosseinzamaninasab.bookworm.beta.comic</string>
-    <string name="custom_url_scheme">io.github.hosseinzamaninasab.bookworm.beta.comic</string>
+    <string name="app_name">Book Worm Beta 4</string>
+    <string name="title_activity_main">Book Worm Beta 4</string>
+    <string name="package_name">io.github.hosseinzamaninasab.bookworm.beta.online</string>
+    <string name="custom_url_scheme">io.github.hosseinzamaninasab.bookworm.beta.online</string>
 </resources>
