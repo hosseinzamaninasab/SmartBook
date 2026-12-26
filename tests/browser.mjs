@@ -1,3 +1,4 @@
+import {settingsChecks} from './settings-browser.mjs';
 import {webtoonChecks} from './webtoon-browser.mjs';
 import {archiveChecks} from './archive-browser.mjs';
 import {comicChecks} from './comic-browser.mjs';
@@ -134,7 +135,7 @@ try {
       await page.reload();
       await page.locator('#welcome-title').waitFor();
       console.log(name, 'offline shell, manifest, and /SmartBook/');
-      if (!fixture) { await archiveChecks(page); await comicChecks(page); await webtoonChecks(page); }
+      if (!fixture) { await settingsChecks(page); await archiveChecks(page); await comicChecks(page); await webtoonChecks(page); }
       if (fixture) {
         await loadBook(page);
         await page.setViewportSize({width:1366,height:615});
@@ -174,12 +175,15 @@ try {
         await page.locator('#editor form button').click();
         await page.locator('#meaning').filter({hasText:'اصلاح آفلاین'}).waitFor();
         await page.locator('#settings').click();
+        await page.locator('[data-settings-page=reading]').click();
         await page.locator('button[data-view=both]').click();
         await page.locator('#page-fa').filter({hasText:expectedParagraph}).waitFor();
         await page.locator('#settings').click();
+        await page.locator('[data-settings-page=reading]').click();
         await page.locator('button[data-view=fa]').click();
         await page.locator('#scroll').waitFor({state:'hidden'});
         await page.locator('#settings').click();
+        await page.locator('[data-settings-page=reading]').click();
         await page.locator('button[data-view=pdf]').click();
         await page.reload();
         await word(page).click();
@@ -227,6 +231,7 @@ try {
           const restoredPage = await restored.newPage();
           await open(restoredPage);
           await restoredPage.locator('#settings').click();
+          await restoredPage.locator('[data-settings-page=translation]').click();
           await restoredPage.locator('#auto-ocr').uncheck();
           await restoredPage.locator('#preferences [data-close]').click();
           await restoredPage.locator('#import-file').setInputFiles(pdfFile);

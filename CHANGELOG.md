@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0 — Settings and appearance
+- Organize settings into General, Appearance, Reading, Translation & OCR, and Offline & data, with responsive navigation.
+- Localize settings controls in English, French and Arabic without mixed-language labels.
+- Add six persistent palettes and System, Light and Dark modes; preserve legacy dark-mode preferences and book page colors.
+- Add a Library & backups shortcut plus browser tests for settings navigation, contrast, localization, viewport fit and preference persistence.
+
 ## 2.1.1 — Sharp webtoon strips and tap OCR
 - Recognize very tall image-only PDFs at import and suggest the Webtoon layout.
 - Render long strips at source-width/HiDPI resolution in bounded viewport bands in both reading and Study modes; original source bytes are unchanged.

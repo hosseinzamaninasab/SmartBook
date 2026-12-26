@@ -1,5 +1,6 @@
 import {isTallPage,TiledPage} from './page-tiles.mjs';
-import {rangeLabel,setInterface} from "./interface.mjs";
+import {rangeLabel,setInterface,settingsStatus,readingProgress} from "./interface.mjs";
+import {appearanceSettings,applyAppearance} from "./appearance.mjs";
 import {bilingualText, chapterRange, inspectRange, runRange} from './range.mjs';
 import {openArchive, unwrapBook} from './archives.mjs';
 import {ComicDeck} from './comic-deck.mjs';
@@ -24,6 +25,9 @@ const on = (query, event, handler) => $(query).addEventListener(event, handler);
 const number = new Intl.NumberFormat('en-US');
 const scroll = $('#scroll'), sheet = $('#sheet'), layer = $('#layer'), layout = $('#layout');
 const compact = matchMedia('(max-width:920px)');
+const systemColor=matchMedia('(prefers-color-scheme:dark)');
+let appearance=appearanceSettings(), installStatusKey='';
+function setInstallStatus(key){installStatusKey=key;set('#install-state',settingsStatus(key));}
 const viewport = window.visualViewport;
 const panel = $('#panel');
 let job, minimized=false, comicSaveTimer, comicPending;
@@ -341,7 +345,7 @@ function stopOcr() {
 }
 
 function progress(book) {
-  set('#book-progress', number.format(book.progress?.visited?.length || 0) + ' of ' + number.format(book.pages) + ' pages read');
+  set('#book-progress', readingProgress(book.progress?.visited?.length || 0,book.pages));
 }
 
 async function go(n,offset=0,tapPoint) {
@@ -1426,15 +1430,30 @@ on('#setup-translation','click', () => {
   closeDialog($('#preferences'));
   showTranslationSetup();
 });
+function settingsPage(name) {
+  for(const button of $$('[data-settings-page]')) {
+    const active=button.dataset.settingsPage===name;
+    button.setAttribute('aria-pressed',String(active));
+    document.getElementById(button.getAttribute('aria-controls')).hidden=!active;
+  }
+  $('.settings-body').scrollTop=0;
+}
+for(const button of $$('[data-settings-page]')) button.addEventListener('click',()=>settingsPage(button.dataset.settingsPage));
 on('#settings','click', () => {
-  $('#book-options').hidden = !state.book || $('#reader').hidden;
+  const hasBook=Boolean(state.book && !$('#reader').hidden);
+  for(const id of ['#book-summary','#book-options','#book-translation-options'])show(id,hasBook);
+  show('#no-book-reading',!hasBook);
+  settingsPage('general');
   dialog('#preferences');
 });
-on('#theme','click', () => handle(async () => {
-  const dark = document.documentElement.classList.toggle('dark');
-  set('#theme', dark ? 'Light mode' : 'Dark mode');
-  await put('prefs', {key: 'dark', value: dark});
-}));
+function setAppearance(patch) {
+  appearance=applyAppearance({...appearance,...patch},systemColor.matches);
+  return put('prefs',{key:'appearance',value:appearance});
+}
+on('#appearance-mode','change',e=>{const mode=e.target.value;void handle(()=>setAppearance({mode}));});
+for(const button of $$('.theme-card'))button.addEventListener('click',()=>void handle(()=>setAppearance({palette:button.dataset.palette})));
+systemColor.addEventListener('change',()=>{if(appearance.mode==='system')applyAppearance(appearance,systemColor.matches);});
+on('#settings-library','click',()=>{closeDialog($('#preferences'));void handle(async()=>{await library();dialog('#library');});});
 on('#auto-ocr','change', e => handle(async () => {
   state.autoOcr = e.target.checked;
   await put('prefs', {key:'autoOCR',value:state.autoOcr});
@@ -1450,10 +1469,10 @@ on('#install','click', () => handle(async () => {
   state.installPrompt = null;
   await prompt.prompt();
   const result = await prompt.userChoice;
-  if (result.outcome === 'accepted') set('#install-state', 'Installation requested.');
+  if (result.outcome === 'accepted') setInstallStatus('requested');
 }));
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.installPrompt = e; });
-window.addEventListener('appinstalled', () => set('#install-state', 'App installed.'));
+window.addEventListener('appinstalled', () => setInstallStatus('installed'));
 window.addEventListener('keydown', e => {
   if(e.key==='Escape'&&document.documentElement.classList.contains('comic-immersive')){comicFocus(false);return;}
   if (e.key === 'Escape' && !$('#ocr-selection').hidden) {
@@ -1537,7 +1556,7 @@ viewport?.addEventListener('scroll',syncTranslationViewport);
 
 async function serviceWorker() {
   if (!navigator.serviceWorker || !isSecureContext) {
-    set('#install-state', 'Open the app over HTTPS or localhost for offline access.');
+    setInstallStatus('secure');
     return;
   }
   let reload = false;
@@ -1557,28 +1576,29 @@ async function serviceWorker() {
     registration.waiting?.postMessage({type:'ACTIVATE'});
   });
   await navigator.serviceWorker.ready;
-  set('#install-state', 'Ready for offline reading.');
+  setInstallStatus('ready');
 }
 
 show('#review', false);
 on('#interface-language','change',e=>{
   const value=e.target.value;
   setInterface(value);
+  if(state.book)progress(state.book);
+  if(installStatusKey)setInstallStatus(installStatusKey);
   rangeLabel(minimized);
   void handle(()=>put('prefs',{key:'interfaceLanguage',value}));
 });
-void serviceWorker().catch(() => set('#install-state', 'Offline setup failed. Reload while online.'));
+void serviceWorker().catch(() => setInstallStatus('failed'));
 await handle(async () => {
   setInterface((await get('prefs','interfaceLanguage'))?.value || 'en');
-  const [active, dark, ocr, books, target, tapTranslation, direction] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books'), get('prefs','translationTarget'), get('prefs','tapTranslation'), get('prefs','rtlPages')]);
+  if(installStatusKey)setInstallStatus(installStatusKey);
+  const [active, dark, ocr, books, target, tapTranslation, direction, savedAppearance] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books'), get('prefs','translationTarget'), get('prefs','tapTranslation'), get('prefs','rtlPages'), get('prefs','appearance')]);
   $('#online-permission').checked = state.allowOnline = tapTranslation?.value?.enabled === true;
   state.defaultRtl=direction?.value===true;readingDirection(state.defaultRtl);
   state.defaultTarget = state.target = targetLanguage(tapTranslation?.value?.target ?? target?.value ?? 'en');
   state.autoOcr = ocr?.value ?? true;
   $('#auto-ocr').checked = state.autoOcr;
-  const theme = dark?.value ?? matchMedia('(prefers-color-scheme:dark)').matches;
-  document.documentElement.classList.toggle('dark', theme);
-  set('#theme', theme ? 'Light mode' : 'Dark mode');
+  appearance=applyAppearance(appearanceSettings(savedAppearance?.value,dark?.value),systemColor.matches);
   const book = books.find(row => row.key === active?.value) || books.sort((a,b) => b.updated-a.updated)[0];
   if (book) await openBook(book.key);
   if (!tapTranslation) showTranslationSetup();

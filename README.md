@@ -55,6 +55,10 @@ For consistent word lookups, choose **Edit translation → Use for matching word
 
 Book Worm opens in English. In Settings, switch the main reader controls to French or Arabic. Some status messages and advanced dialogs are still in English. New books default to English as the translation language unless you have saved a different preference. Use the arrows beside a selected word to move one word at a time within its block. A missed word can be scanned by tapping nearby or drawing a box around a speech bubble. Check uncertain OCR against the page before saving it.
 
+### Settings and appearance
+
+Settings are organized into General, Appearance, Reading, Translation & OCR, and Offline & data. Choose a palette (Emerald & Gold, Terracotta, Neon Circuit, Amber Orange, Midnight Ocean or Velvet Plum) and System, Light or Dark mode. Choices stay on this device and never recolor original book pages. Library & backups is accessible under Offline & data.
+
 ### Supported files
 
 | Format | How it opens |
