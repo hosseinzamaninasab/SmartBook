@@ -55,6 +55,8 @@ const open = async page => {
   if(fixture) {
     await page.locator('#settings').click();
     await page.locator('[data-settings-page=translation]').click();
+    // Private fixtures must not send text to a real online service.
+    await page.locator('#online-permission').uncheck();
     await page.locator('#setup-translation').click();
     await page.locator('#setup-target').selectOption('fa');
     await page.locator('#translation-setup .primary').click();
@@ -138,7 +140,7 @@ try {
       await page.reload();
       await page.locator('#welcome-title').waitFor();
       console.log(name, 'offline shell, manifest, and /SmartBook/');
-      if (!fixture) { await settingsChecks(page); await archiveChecks(page); await persianOcrChecks(page); await comicChecks(page); await webtoonChecks(page); }
+      if (!fixture) { await settingsChecks(page); await page.locator('#settings').click(); await page.locator('[data-settings-page=translation]').click(); await page.locator('#online-permission').uncheck(); await page.locator('#preferences [data-close]').click(); await archiveChecks(page); await persianOcrChecks(page); await comicChecks(page); await webtoonChecks(page); }
       if (fixture) {
         await loadBook(page);
         await page.setViewportSize({width:1366,height:615});

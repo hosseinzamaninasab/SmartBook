@@ -137,7 +137,7 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
     async function scan(area, focused = false, contrastOnly = false, singleLine = false, borders = []) {
       const {x, y, w, h} = area || {x: 0, y: 0, w: 1, h: 1};
       const maxPixels = comic ? (focused ? 1450 : 2800) : 1950;
-      const scale = Math.min(singleLine ? 56/(base.height*h) : area ? 9 : comic ? 4 : 2.5,
+      const scale = Math.min(singleLine ? (area?.short ? 88 : 64)/(base.height*h) : area ? 9 : comic ? 4 : 2.5,
         maxPixels / Math.max(base.width * w, base.height * h));
       const vp = pg.getViewport({scale});
       const pad = area ? 12 : 0;
@@ -177,7 +177,7 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
           right - left, bottom - top, Math.max(0, Math.round(confidence))]] : [];
       }
       const lineBoxes = line => {
-        const words = comic ? comicWords(line.words, canvas.width, canvas.height, focused || canvas.width > canvas.height * 2.5) : line.words;
+        const words = comic ? comicWords(line.words, canvas.width, canvas.height, focused || canvas.width > canvas.height * 2.5, Boolean(singleLine)) : line.words;
         return words.flatMap(word => {
           const text = word.text.trim();
           if (vertical && word.symbols?.length && word.symbols.map(symbol => symbol.text).join('') === text) {
@@ -203,11 +203,18 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
         await worker.setParameters({tessedit_pageseg_mode:'11'});
         groups=await readGroups();
       }
-      const usedContrast = comic && (contrastOnly || (focused && !singleLine) || !groups.length);
+      const usedContrast = comic && (contrastOnly || (focused && !singleLine) || (singleLine && area?.short) || !groups.length);
       if (usedContrast) {
         boostComicContrast(context, canvas.width, canvas.height);
         const contrast = await readGroups();
         if (comicTextScore(contrast) > comicTextScore(groups)) groups = contrast;
+      }
+      if (comic && singleLine && !groups.length) {
+        for (const psm of ['13','6']) {
+          await worker.setParameters({tessedit_pageseg_mode:psm});
+          groups=await readGroups();
+          if(groups.length)break;
+        }
       }
       return {groups, usedContrast, retries:missedLines(detection.regions,groups), borders:detection.borders};
     }
@@ -229,11 +236,26 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
         const rescan = await scan(crop, true, false, true, borders);
         for (const line of rescan.groups) addLine(found, line);
       }
+      // On a phone, a tap neighbourhood can span almost the full strip.
+      // Read its central bubble again at higher effective resolution, and
+      // merge complementary words instead of discarding the first scan.
+      if(comic && region && (region.w>.7 || region.h*base.height>base.width*.42)) {
+        const w=Math.min(region.w,.62),h=Math.min(region.h,.36*base.width/base.height);
+        if(w<region.w*.95 || h<region.h*.95) {
+          const tight={x:region.x+(region.w-w)/2,y:region.y+(region.h-h)/2,w,h};
+          const refined=await scan(tight,true);
+          for(const group of refined.groups)addLine(found,group);
+          for(const crop of refined.retries.slice(0,3)){
+            const rescan=await scan(crop,true,false,true,refined.borders);
+            for(const line of rescan.groups)addLine(found,line);
+          }
+        }
+      }
       if (comic) found.sort((a,b)=>a.words[0][2]-b.words[0][2]);
       groups = mergeComicRegions(groups, found);
     }
-    const method = comic ? 'eng-comic-ocr-v5' : languages[language] + '-ocr';
-    return {page: pg.pageNumber, method, groups: comic ? joinComicParagraphs(groups) : groups};
+    const method = comic ? 'eng-comic-ocr-v6' : languages[language] + '-ocr';
+    return {page: pg.pageNumber, method, groups: comic ? joinComicParagraphs(groups,base.height/base.width) : groups};
   })().finally(() => {
     canvas.width = canvas.height = 0;
     if (worker) void worker.terminate();

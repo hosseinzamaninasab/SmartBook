@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 const paletteNames=['emerald','terracotta','neon','amber','ocean','plum'];
-const groups=['general','appearance','reading','translation','offline'];
+const groups=['general','appearance','reading','translation','offline','about'];
 const stored = async page => page.evaluate(async()=> (await (await import('./storage.mjs')).get('prefs','appearance'))?.value);
 async function expectStored(page,palette,mode){
   await page.waitForFunction(async ([p,m])=>{const row=await (await import('./storage.mjs')).get('prefs','appearance');return row?.value?.palette===p&&row?.value?.mode===m},[palette,mode]);
@@ -26,8 +26,9 @@ export async function settingsChecks(page){
   }
   await page.locator('#interface-language').selectOption('en');
   await group(page,'translation');
-  assert.equal(await page.locator('#online-permission').isChecked(),false);
-  assert.equal(await page.locator('#online-label').textContent(),'Online translation');
+  assert.equal(await page.locator('#online-permission').isChecked(),true);
+  assert.equal(await page.locator('#save-offline-translations').isChecked(),false);
+  assert.equal(await page.locator('#online-label').textContent(),'Automatic online translation');
   assert.equal(await page.locator('#range-open').isEnabled(),false);
   assert.equal(await page.locator('#prepare-hint').isVisible(),true);
   await page.locator('#setup-translation').click();
@@ -35,7 +36,8 @@ export async function settingsChecks(page){
   await page.locator('#translation-setup .primary').click();
   await page.locator('#settings').click();
   await group(page,'translation');
-  assert.equal(await page.locator('#online-permission').isChecked(),false);
+  assert.equal(await page.locator('#online-permission').isChecked(),true);
+  assert.equal(await page.locator('#save-offline-translations').isChecked(),false);
   await page.locator('#setup-translation').click();
   await page.locator('#setup-target').selectOption('en');
   await page.locator('#translation-setup .primary').click();
@@ -49,6 +51,13 @@ export async function settingsChecks(page){
   assert.equal(await page.locator('#appearance-mode-label').textContent(),'وضع الألوان');
   await group(page,'general');
   await page.locator('#interface-language').selectOption('en');
+  await group(page,'about');
+  assert.equal(await page.locator('#settings-about-title').textContent(),'About');
+  assert.equal(await page.locator('#about-version').textContent(),'2.3.0');
+  assert.ok((await page.locator('#about-collaboration').textContent()).includes('Zoro'));
+  assert.ok((await page.locator('.about-developer strong').textContent()).includes('Hossein Zamaninasab'));
+  assert.equal(await page.locator('.about-cover').evaluate(img=>img.complete && img.naturalWidth>0),true);
+  assert.equal(await page.locator('#about-repo').locator('..').getAttribute('href'),'https://github.com/hosseinzamaninasab/Book-Worm');
   await group(page,'appearance');
   for (const mode of ['light','dark']) {
     await page.locator('#appearance-mode').selectOption(mode);
@@ -98,5 +107,5 @@ export async function settingsChecks(page){
   await page.locator('#library [data-close]').click();
   if(before)await page.setViewportSize(before);
   await page.emulateMedia({colorScheme:null});
-  console.log('settings: all 5 categories, 6 palettes × 2 modes, 4 widths, contrast, locale, system mode, stored preference and library shortcut');
+  console.log('settings: all 6 categories, 6 palettes × 2 modes, 4 widths, contrast, locale, system mode, stored preference and library shortcut');
 }

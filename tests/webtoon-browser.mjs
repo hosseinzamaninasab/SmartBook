@@ -21,7 +21,10 @@ export async function webtoonChecks(page){
     const c=document.createElement('canvas');c.width=800;c.height=15000;
     const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
     ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillStyle='#111';
-    for (const y of [435,7800,14300])ctx.fillText('HELLO WORLD',400,y);
+    for (const y of [435,14300])ctx.fillText('HELLO WORLD',400,y);
+    ctx.font='italic bold 35px sans-serif';
+    for(const [text,y] of [["I'M",7758],['READY',7800],['NOW!',7842]])ctx.fillText(text,400,y);
+    ctx.font='bold 25px sans-serif';ctx.fillText('GO!',660,7804);
     ctx.fillStyle='#007caa';ctx.fillRect(0,180,800,20);
     return c.toDataURL('image/jpeg',.97).split(',')[1];
   });
@@ -53,17 +56,20 @@ export async function webtoonChecks(page){
     return [...document.querySelectorAll('.page-tile canvas')].some(c=>{const r=c.getBoundingClientRect();return r.top<root.top+320&&r.bottom>root.top+240;});
   },undefined,{timeout:30000});
   const point=await page.locator('.comic-page').evaluate(frame=>{
-    const r=frame.getBoundingClientRect();return {x:r.left+r.width*.43,y:r.top+r.height*(7786/15000)};
+    const r=frame.getBoundingClientRect();return {x:r.left+r.width*.5,y:r.top+r.height*(7786/15000)};
   });
   // Clicking the bubble automatically enters study at the same source position.
   await page.mouse.click(point.x,point.y);
   await page.locator('#sheet[data-page="1"] .page-tile canvas').first().waitFor({timeout:30000});
-  await page.locator('#term').filter({hasText:/HELLO|WORLD/i}).waitFor({timeout:60000});
+  await page.locator('#term').filter({hasText:/READY/i}).waitFor({timeout:60000});
+  await page.locator('[data-mode=paragraph]').click();
+  await page.locator('#term').filter({hasText:/I['’]M READY NOW!/i}).waitFor({timeout:15000});
+  assert.ok(!/GO!?/i.test(await page.locator('#term').textContent()),'adjacent bubble excluded');
   await page.locator('#comic-return').click();
   await page.locator('#comic-deck .page-tile canvas').first().waitFor({timeout:30000});
   assert.ok(await page.evaluate(()=>document.querySelector('#scroll').scrollTop>1000),'reading position returned');
   assert.ok(await page.locator('#comic-deck .page-tile canvas').count()<=6,'bounded resident tiles');
   assert.equal(await page.evaluate(async()=>{const {get,storedPdf}=await import('./storage.mjs');const {sha256}=await import('./packages.mjs');const key=(await get('prefs','active')).value;const source=await storedPdf(key);return await sha256(source.toBlob?await source.toBlob():source)===key;}),true);
   await page.setViewportSize({width:1366,height:900});
-  console.log('long image-only PDF: auto layout, HiDPI bands, mid-strip tap OCR, position, source integrity passed');
+  console.log('long image-only PDF: auto layout, HiDPI bands, complete three-line bubble on a mobile tap, neighboring bubble excluded, position, source integrity passed');
 }

@@ -86,9 +86,10 @@ export async function translateParts(parts, language, target, signal, progress, 
   return results.join(target === 'ja' ? '' : ' ');
 }
 
-export async function translateAndCache(book, selected, target, signal, progress) {
+export async function translateOnline(book, selected, target, signal, progress, saveOffline = false) {
   const meaning = await translateParts(requestParts(selected, book.language), book.language, target, signal, progress);
   if (signal?.aborted) throw new DOMException('Translation cancelled', 'AbortError');
+  if (!saveOffline) return {original: selected.original, meaning, label: 'Online · MyMemory'};
   const id = translationId(selected.batch, target);
   const key = [book.key, id];
   await change('batches', key, old => {
@@ -106,4 +107,9 @@ export async function translateAndCache(book, selected, target, signal, progress
     return {key, book: book.key, id, result, updated: Date.now()};
   });
   return {original: selected.original, meaning, label: 'Online · MyMemory'};
+}
+
+// Explicit preparation always writes the result for offline reading.
+export function translateAndCache(book, selected, target, signal, progress) {
+  return translateOnline(book, selected, target, signal, progress, true);
 }

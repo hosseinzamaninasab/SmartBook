@@ -52,8 +52,24 @@ export function lineCandidates(rgba, width, height, frames) {
     row.right=glyph.right;
     row.count++;
   }
-  return lines.filter(l=>l.count>=3 && l.right-l.left>=l.h*1.65)
-    .sort((a,b)=>b.count-a.count).slice(0,30);
+  const anchors=lines.filter(l=>l.count>=3 && l.right-l.left>=l.h*1.65);
+  // A short centred line (such as a contraction, "I", or "OK") often has
+  // only one or two tall components. Do not treat it as artwork noise if
+  // another similarly sized row lies immediately above or below it.
+  const short=lines.filter(row=>{
+    const w=row.right-row.left;
+    if (row.count>2 || w<row.h*.27 || w>row.h*3) return false;
+    return anchors.some(anchor=>{
+      const gap=Math.max(anchor.top-row.bottom,row.top-anchor.bottom);
+      const aw=anchor.right-anchor.left;
+      const center=Math.abs((row.left+row.right-anchor.left-anchor.right)/2);
+      const overlap=Math.min(row.right,anchor.right)-Math.max(row.left,anchor.left);
+      return gap>=-Math.min(row.h,anchor.h)*.12 && gap<=Math.max(row.h,anchor.h)*1.1 &&
+        row.h>=anchor.h*.65 && row.h<=anchor.h*1.5 &&
+        overlap>=w*.75 && center<=Math.max(aw*.28,row.h*.6);
+    });
+  }).map(row=>({...row,short:true}));
+  return [...anchors.sort((a,b)=>b.count-a.count), ...short].slice(0,30);
 }
 
 export function detectLines(canvas, {x,y,w,h}, pad) {
@@ -92,7 +108,12 @@ export function detectLines(canvas, {x,y,w,h}, pad) {
     }
     if (clear<samples*.8 || !samples) continue;
     const l=Math.max(x,left-.14*unit), t=Math.max(y,top-(bottom-top)*.09);
-    regions.push({x:l,y:t,w:Math.min(x+w,right+.18*unit)-l,h:Math.min(y+h,bottom+(bottom-top)*.09)-t});
+    // Include punctuation above compact words; a narrow crop can otherwise
+    // clip an apostrophe or dot. Preserve the normal white margin.
+    const padY=row.short?(bottom-top)*.24:(bottom-top)*.09;
+    const cropTop=Math.max(y,top-padY);
+    regions.push({x:l,y:Math.min(t,cropTop),w:Math.min(x+w,right+.18*unit)-l,
+      h:Math.min(y+h,bottom+padY)-Math.min(t,cropTop),...(row.short&&{short:true})});
   }
   preview.width=preview.height=0;
   return {regions,borders};
@@ -106,7 +127,7 @@ export function missedLines(regions, groups) {
     return !known.length || Math.min(...known.map(a=>a[1]))>x+.15*w ||
       Math.max(...known.map(a=>a[1]+a[3]))<x+.85*w ||
       known.reduce((sum,a)=>sum+a[3],0)<.65*w;
-  });
+  }).sort((a,b)=>Number(Boolean(b.short))-Number(Boolean(a.short)));
 }
 
 export function addLine(groups, line) {

@@ -316,22 +316,159 @@ export const extraLocales=Object.freeze({
     "zh-trad": "自動掃描目前頁與下一頁。"
   },
   "#online-label": {
-    "fa": "ترجمه آنلاین",
-    "de": "Online-Übersetzung",
-    "ja": "オンライン翻訳",
-    "ru": "Онлайн-перевод",
-    "ko": "온라인 번역",
-    "zh": "在线翻译",
-    "zh-trad": "線上翻譯"
+    "fa": "ترجمه آنلاین خودکار",
+    "de": "Automatische Online-Übersetzung",
+    "ja": "自動オンライン翻訳",
+    "ru": "Автоматический онлайн-перевод",
+    "ko": "자동 온라인 번역",
+    "zh": "自动在线翻译",
+    "zh-trad": "自動線上翻譯"
   },
   "#online-help": {
-    "fa": "متن انتخاب‌شده برای ترجمه جدید به MyMemory ارسال می‌شود. نتیجه ذخیره می‌شود.",
-    "de": "Ausgewählter Text wird für neue Übersetzungen an MyMemory gesendet. Ergebnisse werden gespeichert.",
-    "ja": "新規翻訳では選択したテキストをMyMemoryに送信し、結果を保存します。",
-    "ru": "Для нового перевода выбранный текст отправляется в MyMemory. Результат сохраняется.",
-    "ko": "새 번역을 위해 선택한 텍스트를 MyMemory로 전송하고 결과를 저장합니다.",
-    "zh": "需要新译文时将选中文本发送给 MyMemory，并保存结果。",
-    "zh-trad": "需要新譯文時將選取文字傳送給 MyMemory，並儲存結果。"
+    "fa": "با لمس متن، ترجمه فوری با MyMemory انجام می‌شود. فقط متن انتخاب‌شده ارسال می‌شود.",
+    "de": "Tippe auf Text, um ihn sofort mit MyMemory zu übersetzen. Nur ausgewählter Text wird gesendet.",
+    "ja": "テキストをタップするとMyMemoryで即時翻訳します。選択した文字のみ送信します。",
+    "ru": "Коснитесь текста для перевода через MyMemory. Отправляется только выделенный текст.",
+    "ko": "텍스트를 누르면 MyMemory로 즉시 번역합니다. 선택한 텍스트만 전송합니다.",
+    "zh": "点击文字即可使用 MyMemory 翻译。仅发送选中文字。",
+    "zh-trad": "點擊文字即可使用 MyMemory 翻譯。僅傳送選取文字。"
+  },
+  "#save-offline-label": {
+    "fa": "ذخیره ترجمه‌ها برای مطالعه آفلاین",
+    "de": "Übersetzungen fürs Offline-Lesen speichern",
+    "ja": "オフライン読書用に翻訳を保存",
+    "ru": "Сохранять переводы для чтения офлайн",
+    "ko": "오프라인 읽기용 번역 저장",
+    "zh": "保存译文供离线阅读",
+    "zh-trad": "儲存譯文供離線閱讀"
+  },
+  "#save-offline-help": {
+    "fa": "ترجمه‌های بعدی روی همین دستگاه خودکار ذخیره می‌شوند. پیش‌فرض خاموش است؛ ترجمه‌های قبلی باقی می‌مانند.",
+    "de": "Künftige Übersetzungen werden auf diesem Gerät gespeichert. Standardmäßig aus; frühere Ergebnisse bleiben erhalten.",
+    "ja": "今後の翻訳をこの端末に自動保存します。初期設定はオフで、保存済みの翻訳は残ります。",
+    "ru": "Новые переводы автоматически сохраняются на устройстве. По умолчанию выключено; прежние переводы остаются.",
+    "ko": "이후 번역 결과를 기기에 자동 저장합니다. 기본값은 꺼짐이며 기존 번역은 유지됩니다.",
+    "zh": "自动将今后的译文保存在本设备。默认关闭，已有译文保留。",
+    "zh-trad": "自動將今後的譯文儲存在本裝置。預設關閉，已有譯文保留。"
+  },
+  "#import-privacy": {
+    "fa": "با لمس کلمه، جمله یا پاراگراف، ترجمه آنلاین انجام می‌شود. فقط متن انتخاب‌شده به MyMemory ارسال می‌شود. در تنظیمات قابل تغییر است.",
+    "de": "Tippe auf ein Wort, einen Satz oder Absatz für die Online-Übersetzung. Nur ausgewählter Text geht an MyMemory. In den Einstellungen änderbar.",
+    "ja": "単語、文、段落をタップして翻訳します。選択した文字だけをMyMemoryに送信します。設定で変更できます。",
+    "ru": "Коснитесь слова, предложения или абзаца для перевода. В MyMemory отправляется только выбранный текст. Это можно изменить в настройках.",
+    "ko": "단어, 문장, 문단을 눌러 번역합니다. 선택한 텍스트만 MyMemory로 전송됩니다. 설정에서 변경할 수 있습니다.",
+    "zh": "点击单词、句子或段落进行在线翻译。仅将选中文字发送到 MyMemory。可在设置中更改。",
+    "zh-trad": "點擊單字、句子或段落進行線上翻譯。僅將選取文字傳送至 MyMemory。可在設定中更改。"
+  },
+  "#settings-nav-about": {
+    "fa": "درباره برنامه",
+    "de": "Über",
+    "ja": "概要",
+    "fr": "À propos",
+    "ar": "حول",
+    "ru": "О программе",
+    "ko": "정보",
+    "zh": "关于",
+    "zh-trad": "關於"
+  },
+  "#settings-nav-short-about": {
+    "fa": "درباره",
+    "de": "Info",
+    "ja": "概要",
+    "fr": "À propos",
+    "ar": "حول",
+    "ru": "О нас",
+    "ko": "정보",
+    "zh": "关于",
+    "zh-trad": "關於"
+  },
+  "#settings-about-title": {
+    "fa": "درباره برنامه",
+    "de": "Über",
+    "ja": "概要",
+    "fr": "À propos",
+    "ar": "حول التطبيق",
+    "ru": "О программе",
+    "ko": "앱 정보",
+    "zh": "关于",
+    "zh-trad": "關於"
+  },
+  "#settings-about-help": {
+    "fa": "ساخته‌شده برای عشق به مطالعه.",
+    "de": "Aus Liebe zum Lesen.",
+    "ja": "読書を愛するすべての人へ。",
+    "fr": "Pour l’amour de la lecture.",
+    "ar": "من أجل حب القراءة.",
+    "ru": "Создано из любви к чтению.",
+    "ko": "독서를 사랑하는 사람들을 위해.",
+    "zh": "为热爱阅读而生。",
+    "zh-trad": "為熱愛閱讀而生。"
+  },
+  "#about-purpose": {
+    "fa": "برای ذهن‌های کنجکاو و عاشقان کتاب؛ از کتاب‌های علمی و دانشگاهی تا ادبیات، رمان، کمیک، مانگا، مانهوا و مانها. بخوانید، زبان‌های جدید کشف کنید و با ریتم دلخواه خود از کتاب‌ها لذت ببرید.",
+    "de": "Für neugierige Menschen und Bücherfans: von Wissenschaft und Fachbüchern bis zu Literatur, Romanen, Comics, Manga, Manhwa und Manhua. Lies, entdecke Sprachen und genieße Bücher in deinem Tempo.",
+    "ja": "好奇心と読書を愛するすべての人へ。科学・学術書から文学、小説、コミック、マンガ、ウェブトゥーン、中国漫画まで。自分のペースで読み、新しい言語を発見しましょう。",
+    "fr": "Pour les esprits curieux et les amoureux des livres : sciences, ouvrages universitaires, littérature, romans, BD, mangas, manhwas et manhuas. Lisez et découvrez de nouvelles langues à votre rythme.",
+    "ar": "للعقول الفضولية ومحبي الكتب، من العلوم والكتب الأكاديمية إلى الأدب والروايات والقصص المصورة والمانغا والمانهوا والمانهوا الصينية. اقرأ واكتشف لغات جديدة واستمتع بكتبك على وتيرتك.",
+    "ru": "Для любознательных и любителей книг: научные и учебные книги, литература, романы, комиксы, манга, манхва и маньхуа. Читайте, открывайте языки и наслаждайтесь книгами в своем темпе.",
+    "ko": "호기심 많은 독서 애호가를 위해: 과학·학술서부터 문학, 소설, 만화, 망가, 웹툰, 중국 만화까지. 자신의 속도로 읽고 새로운 언어를 발견하세요.",
+    "zh": "献给好奇的心灵和爱书人：从科学与学术书籍到文学、小说、欧美漫画、日漫、韩漫和国漫。按自己的节奏阅读，探索新语言。",
+    "zh-trad": "獻給好奇的心靈和愛書人：從科學與學術書籍到文學、小說、歐美漫畫、日漫、韓漫和國漫。按自己的節奏閱讀，探索新語言。"
+  },
+  "#about-collaboration": {
+    "fa": "ساخته‌شده با همکاری زورو، دستیار هوش مصنوعی، از ایده‌پردازی و طراحی تا توسعه و آزمایش.",
+    "de": "Entstanden in Zusammenarbeit mit Zoro, einem KI-Assistenten: von der Idee über Design und Entwicklung bis zum Testen.",
+    "ja": "AIアシスタントのZoroと、アイデア、デザイン、開発、テストを通じて共同制作しました。",
+    "fr": "Créé en collaboration avec Zoro, un assistant IA, des idées et du design au développement et aux tests.",
+    "ar": "طُوّر بالتعاون مع زورو، مساعد ذكاء اصطناعي، من الأفكار والتصميم إلى التطوير والاختبار.",
+    "ru": "Создано в сотрудничестве с ИИ-ассистентом Zoro: от идей и дизайна до разработки и тестирования.",
+    "ko": "AI 어시스턴트 Zoro와 함께 아이디어, 디자인, 개발, 테스트를 거쳐 만들었습니다.",
+    "zh": "与 AI 助手 Zoro 合作完成，从创意、设计到开发和测试。",
+    "zh-trad": "與 AI 助手 Zoro 合作完成，從創意、設計到開發與測試。"
+  },
+  "#about-developer-label": {
+    "fa": "توسعه‌دهنده",
+    "de": "Entwickelt von",
+    "ja": "開発者",
+    "fr": "Développé par",
+    "ar": "المطور",
+    "ru": "Разработчик",
+    "ko": "개발자",
+    "zh": "开发者",
+    "zh-trad": "開發者"
+  },
+  "#about-repo": {
+    "fa": "کد منبع در گیت‌هاب",
+    "de": "Quellcode auf GitHub",
+    "ja": "GitHubのソースコード",
+    "fr": "Code source sur GitHub",
+    "ar": "الشفرة المصدرية على GitHub",
+    "ru": "Исходный код на GitHub",
+    "ko": "GitHub 소스 코드",
+    "zh": "GitHub 源代码",
+    "zh-trad": "GitHub 原始碼"
+  },
+  "#about-releases": {
+    "fa": "تاریخچه نسخه‌ها",
+    "de": "Versionsverlauf",
+    "ja": "バージョン履歴",
+    "fr": "Historique des versions",
+    "ar": "سجل الإصدارات",
+    "ru": "История версий",
+    "ko": "버전 기록",
+    "zh": "版本历史",
+    "zh-trad": "版本歷史"
+  },
+  "#about-feedback": {
+    "fa": "پیشنهاد و گزارش خطا",
+    "de": "Feedback und Fehler melden",
+    "ja": "フィードバック・不具合報告",
+    "fr": "Retours et rapports de bugs",
+    "ar": "الملاحظات والإبلاغ عن الأخطاء",
+    "ru": "Отзывы и сообщения об ошибках",
+    "ko": "의견 및 오류 신고",
+    "zh": "反馈与错误报告",
+    "zh-trad": "意見與錯誤回報"
   },
   "#offline-translation-note": {
     "fa": "ترجمه‌های ذخیره‌شده بدون اینترنت در دسترس‌اند. برای ترجمه جدید، اینترنت لازم است.",
@@ -676,13 +813,13 @@ export const extraLocales=Object.freeze({
     "zh-trad": "翻譯設定"
   },
   "#translation-setup p": {
-    "fa": "ترجمه آنلاین اختیاری است و فقط متن انتخاب‌شده به MyMemory ارسال می‌شود. ترجمه‌های ذخیره‌شده آفلاین قابل استفاده‌اند.",
-    "de": "Online-Übersetzung ist optional. Nur ausgewählter Text wird an MyMemory gesendet. Gespeicherte Übersetzungen sind offline verfügbar.",
-    "ja": "オンライン翻訳は任意です。選択したテキストのみMyMemoryに送信され、保存済みの翻訳はオフラインで利用できます。",
-    "ru": "Онлайн-перевод необязателен. В MyMemory отправляется только выбранный текст; сохранённые переводы доступны офлайн.",
-    "ko": "온라인 번역은 선택 사항입니다. 선택한 텍스트만 MyMemory로 전송되며 저장된 번역은 오프라인에서도 이용할 수 있습니다.",
-    "zh": "在线翻译为可选功能，仅将选中文本发送给 MyMemory；已保存的译文可离线使用。",
-    "zh-trad": "線上翻譯為選用功能，僅將選取文字傳送給 MyMemory；已儲存的譯文可離線使用。"
+    "fa": "با لمس کلمه، جمله یا پاراگراف، ترجمه آنلاین انجام می‌شود. فقط متن انتخاب‌شده به MyMemory ارسال می‌شود. در تنظیمات قابل تغییر است.",
+    "de": "Tippe auf ein Wort, einen Satz oder Absatz für die Online-Übersetzung. Nur ausgewählter Text geht an MyMemory. In den Einstellungen änderbar.",
+    "ja": "単語、文、段落をタップして翻訳します。選択した文字だけをMyMemoryに送信します。設定で変更できます。",
+    "ru": "Коснитесь слова, предложения или абзаца для перевода. В MyMemory отправляется только выбранный текст. Это можно изменить в настройках.",
+    "ko": "단어, 문장, 문단을 눌러 번역합니다. 선택한 텍스트만 MyMemory로 전송됩니다. 설정에서 변경할 수 있습니다.",
+    "zh": "点击单词、句子或段落进行在线翻译。仅将选中文字发送到 MyMemory。可在设置中更改。",
+    "zh-trad": "點擊單字、句子或段落進行線上翻譯。僅將選取文字傳送至 MyMemory。可在設定中更改。"
   },
   "#translation-setup .primary": {
     "fa": "ذخیره زبان",

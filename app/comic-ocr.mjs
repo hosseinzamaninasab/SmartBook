@@ -1,6 +1,6 @@
 const englishToken = /^[^\p{L}\p{N}]*([A-Za-z]+(?:[’'-][A-Za-z]+)*|[0-9]+)[^\p{L}\p{N}]*$/u;
 
-export function comicWords(words, width, height, region = false) {
+export function comicWords(words, width, height, region = false, anchoredLine = false) {
   const maxHeight = Math.min(width, height) * (region ? .85 : .12);
   const candidates = words.flatMap(word => {
     const {text, bbox: {x0,y0,x1,y1}, confidence} = word;
@@ -13,7 +13,8 @@ export function comicWords(words, width, height, region = false) {
   });
   const supported = candidates.length >= 2 && candidates.some(({size}) => size >= 3);
   return candidates.filter(({word, size}) =>
-    supported || (region || size >= 3) && word.confidence >= 82).map(({word}) => word);
+    supported || (anchoredLine && word.confidence >= 72) ||
+    (region || size >= 3) && word.confidence >= 82).map(({word}) => word);
 }
 
 export function boostComicContrast(context, width, height) {
@@ -30,29 +31,75 @@ export function comicTextScore(groups) {
   return groups.flatMap(group => group.words).reduce((score, word) => score + word[5], 0);
 }
 
-export function joinComicParagraphs(groups) {
-  const joined = [];
-  let previous;
-  for (const group of groups) {
-    const {words} = group;
-    const left = Math.min(...words.map(word => word[1]));
-    const right = Math.max(...words.map(word => word[1] + word[3]));
-    const top = Math.min(...words.map(word => word[2]));
-    const bottom = Math.max(...words.map(word => word[2] + word[4]));
-    const heights = words.map(word => word[4]).sort((a,b) => a-b);
-    const lineHeight = heights[Math.floor(heights.length / 2)];
-    const gap = previous ? top - previous.bottom : Infinity;
-    const commonWidth = previous ? Math.min(right, previous.right) - Math.max(left, previous.left) : 0;
-    if (previous && gap >= -lineHeight * .15 && gap <= lineHeight * .65 &&
-        commonWidth > .55 * Math.min(right-left, previous.right-previous.left) &&
-        lineHeight >= previous.lineHeight * .65 && lineHeight <= previous.lineHeight * 1.55) {
-      joined.at(-1).words.push(...words);
-    } else {
-      joined.push({...group, words:[...words]});
+function splitComicRows(groups, aspect) {
+  return groups.flatMap(group=>{
+    const rows=[];
+    for (const word of [...group.words].sort((a,b)=>a[2]-b[2]||a[1]-b[1])) {
+      const cy=word[2]+word[4]/2;
+      const row=rows.find(r=>Math.abs(r.cy-cy)<Math.max(r.h,word[4])*.42);
+      if(row) row.words.push(word);
+      else rows.push({cy,h:word[4],words:[word]});
     }
-    previous = {left,right,bottom,lineHeight};
+    return rows.flatMap(row=>{
+      const chunks=[];let run=[];
+      for(const word of row.words.sort((a,b)=>a[1]-b[1])){
+        const previous=run.at(-1);
+        // PSM 6 can return two bubbles on the same line. Whitespace wider
+        // than a few printed glyphs is not part of a continuous speech line.
+        if(previous && word[1]-previous[1]-previous[3]>Math.max(previous[4],word[4],row.h)*aspect*2.6){
+          chunks.push({...group,words:run});run=[];
+        }
+        run.push(word);
+      }
+      if(run.length)chunks.push({...group,words:run});
+      return chunks;
+    });
+  });
+}
+
+export function joinComicParagraphs(groups, aspect=1) {
+  // Compare edge rows, not the extent of a whole multi-line paragraph.
+  // A shorter line may be centred over the next one, and two independent
+  // bubbles can share a y coordinate without belonging to the same block.
+  const edges = words => {
+    const top = Math.min(...words.map(word => word[2]));
+    const bottom = Math.max(...words.map(word => word[2]+word[4]));
+    const edge = upper => {
+      const at = words.filter(word => upper
+        ? word[2]-top<=word[4]*.45
+        : bottom-word[2]-word[4]<=word[4]*.45);
+      const left=Math.min(...at.map(word=>word[1])), right=Math.max(...at.map(word=>word[1]+word[3]));
+      const heights=at.map(word=>word[4]).sort((a,b)=>a-b);
+      return {left,right,top:Math.min(...at.map(word=>word[2])),
+        bottom:Math.max(...at.map(word=>word[2]+word[4])),lineHeight:heights[Math.floor(heights.length/2)]};
+    };
+    return {first:edge(true),last:edge(false)};
+  };
+  const joined=[];
+  const ordered=splitComicRows(groups,aspect).filter(g=>g.words.length).map(group=>({group,...edges(group.words)}))
+    .sort((a,b)=>a.first.top-b.first.top || a.first.left-b.first.left);
+  for (const {group,first,last} of ordered) {
+    let closest, score=Infinity;
+    for (const candidate of joined) {
+      const previous=candidate.last;
+      const gap=first.top-previous.bottom;
+      const h=Math.max(first.lineHeight,previous.lineHeight);
+      if(gap<-.15*Math.min(first.lineHeight,previous.lineHeight) || gap>.95*h ||
+        first.lineHeight<previous.lineHeight*.65 || first.lineHeight>previous.lineHeight*1.55) continue;
+      const w=first.right-first.left,pw=previous.right-previous.left;
+      const common=Math.min(first.right,previous.right)-Math.max(first.left,previous.left);
+      const center=Math.abs((first.left+first.right-previous.left-previous.right)/2);
+      const centeredShort=Math.min(w,pw)<Math.max(w,pw)*.65 &&
+        common>=Math.min(w,pw)*.8 && center<=Math.max(w,pw)*.18;
+      const strongAlignment=common>=Math.min(w,pw)*.8 && center<=Math.max(w,pw)*.15;
+      if(common<=Math.min(w,pw)*.55 || gap>h*(centeredShort?.95:strongAlignment?.83:.65)) continue;
+      const distance=gap/h+center/Math.max(w,pw)*.5;
+      if(distance<score){closest=candidate;score=distance;}
+    }
+    if(closest){closest.group.words.push(...group.words);closest.last=last;}
+    else joined.push({group:{...group,words:[...group.words]},last});
   }
-  return joined;
+  return joined.map(row=>row.group);
 }
 
 export function comicPageRegions(width, height) {

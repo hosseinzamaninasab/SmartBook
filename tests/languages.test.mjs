@@ -222,3 +222,18 @@ test('language lists and MyMemory variants retain stable codes',async()=>{
     return Response.json({responseStatus:200,responseData:{translatedText:'안녕하세요'}});
   }),'안녕하세요');
 });
+
+test('comic OCR recovers short centered first lines while keeping adjacent bubbles separate', async()=>{
+  const {comicWords,joinComicParagraphs}=await import('../app/comic-ocr.mjs');
+  const short={text:"I'M",bbox:{x0:30,y0:10,x1:64,y1:37},confidence:78};
+  assert.equal(comicWords([short],100,64,true).length,0);
+  assert.deepEqual(comicWords([short],100,64,true,true),[short]);
+  const group=(text,x,y,w,h)=>({kind:'paragraph',words:[[text,x,y,w,h,95]]});
+  const first=group("I'M",.47,.10,.06,.029);
+  const side=group('SEPARATE',.76,.12,.16,.029);
+  const second=group('READY',.4,.149,.20,.027);
+  const third=group('NOW!',.45,.182,.10,.028);
+  const separate=group('ANOTHER BUBBLE',.39,.28,.22,.029);
+  const groups=joinComicParagraphs([first,side,second,third,separate]);
+  assert.deepEqual(groups.map(g=>g.words.map(w=>w[0])),[["I'M","READY","NOW!"],["SEPARATE"],["ANOTHER BUBBLE"]]);
+});

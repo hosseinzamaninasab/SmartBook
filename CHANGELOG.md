@@ -1,10 +1,12 @@
 # Changelog
 
 ## 2.3.0 — Languages and offline translation preparation
+- Add an About page with developer and AI collaborator credits, version, audience, and project links. Use the original green-and-gold book-and-glasses identity for application icons, the About cover, and offline assets.
+- Recover short centered lines during English comic OCR and group adjacent dialogue within the same speech bubble without merging nearby unrelated text.
 - Add Persian, German, Japanese, Russian, Korean and Simplified/Traditional Chinese to the localized main reader controls. Use consistent language ordering and add Persian OCR.
 - Support Korean and both Chinese variants as translation targets, with provider language codes and script checks.
-- Separate language selection from online-translation consent. Automatic online translation starts disabled on fresh installations; existing choices remain intact.
-- Prepare selected page ranges online with explicit confirmation and keep translations for offline reading without enabling automatic translation.
+- Translate tapped words, sentences and supported paragraphs immediately by default, with a separate opt-in setting to save future results locally for offline reading. Disable automatic online translation at any time.
+- Prepare selected page ranges online with explicit confirmation and keep translations for offline reading independently of both automatic translation and the offline-save setting.
 
 ## 2.2.0 — Settings and appearance
 - Organize settings into General, Appearance, Reading, Translation & OCR, and Offline & data, with responsive navigation.
