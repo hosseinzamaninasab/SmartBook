@@ -1,5 +1,6 @@
 import {mkdir, copyFile, cp, rm, readdir, readFile, writeFile} from 'node:fs/promises';
 import {gunzip} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import {promisify} from 'node:util';
 const unzip=promisify(gunzip);
 const root=new URL('../',import.meta.url);
@@ -15,6 +16,15 @@ await rm(nativeWeb,{recursive:true,force:true});
 await mkdir(nativeWeb,{recursive:true});
 await cp(new URL('dist/',root),nativeWeb,{recursive:true});
 const vendor=new URL('vendor/',nativeWeb);
+const coreRoot=new URL('node_modules/tesseract.js-core/',root);
+const expectedCore='8f04aa0cc81e7bde33f80e92fa01a7a665f0b4884d098acf5de9c7104a11dfaa';
+const expectedSimd='ce20eda9533cbed1e6c2b4276fbae1e0adc61b6754b5513084be601787b457cf';
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+if(hash(await readFile(new URL('tesseract-core-lstm.wasm.js',coreRoot)))!==expectedCore)throw Error('Native OCR core does not match the existing pinned version');
+const simd=await readFile(new URL('tesseract-core-simd-lstm.wasm.js',coreRoot));
+if(hash(simd)!==expectedSimd)throw Error('Native SIMD core hash mismatch');
+await writeFile(new URL('tesseract-core-simd-lstm.wasm.js',vendor),simd);
+
 let models=0;
 for(const name of await readdir(vendor)){
   if(!name.endsWith('.traineddata.gz'))continue;

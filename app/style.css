@@ -464,3 +464,5 @@ html[dir=rtl] .panel,html[dir=rtl] dialog{direction:rtl;text-align:start}
 @media(max-width:480px){.settings-nav{grid-template-columns:repeat(3,minmax(0,1fr));padding:7px 10px;gap:3px}.settings-nav button{min-height:45px;flex-direction:row;gap:6px;font-size:11px}.settings-nav button svg{width:19px;height:19px}.settings-nav-label-short{overflow-wrap:anywhere}.about-intro{padding:13px}.about-brand img{width:52px;height:52px}}
 
 .about-brand{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.about-brand img.about-cover{display:block;width:100%;height:auto;max-height:none;object-fit:contain;border-radius:12px;aspect-ratio:1734/907}.about-brand .about-version{margin:0}#about-collaboration{margin-top:8px;font-size:14px;line-height:1.65;color:var(--ink);border-top:1px solid var(--line);padding-top:10px;width:100%}
+
+:root[data-native-android=true] dialog::backdrop{backdrop-filter:none}

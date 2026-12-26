@@ -230,6 +230,7 @@ function closePanel() {
 }
 
 function clearDrawing() {
+  state.nativePaintKey=null;
   state.paintTicket++;
   state.drawing?.cancel();
   state.drawing = null;
@@ -239,6 +240,8 @@ function clearDrawing() {
 async function paint() {
   if (!state.pdf || scroll.clientWidth < 1) return;
   if(comicActive()){deck.setDocument(state.pdf,state.book.pages);await deck.reflow();return;}
+  const paintKey=nativeAndroid?[state.book?.key,state.page,state.zoom,state.fitPage,scroll.clientWidth,scroll.clientHeight].join(':'):null;
+  if(paintKey && state.nativePaintKey===paintKey)return;
   clearDrawing();
   const ticket = state.paintTicket;
   const pg = await state.pdf.getPage(state.page);
@@ -256,6 +259,7 @@ async function paint() {
     const old=sheet.querySelector(':scope > canvas');old.hidden=true;old.width=old.height=0;
     sheet.dataset.page=String(pg.pageNumber);sheet.style.visibility='visible';
     state.studyTiles=new TiledPage(pg,base,sheet,scroll,width,height);
+    state.nativePaintKey=paintKey;
     return;
   }
   const vp = pg.getViewport({scale: width / base.width * density});
@@ -274,6 +278,7 @@ async function paint() {
     sheet.dataset.page = String(pg.pageNumber);
     old.width = old.height = 0;
     sheet.style.visibility = 'visible';
+    state.nativePaintKey=paintKey;
   } catch (error) {
     if (error?.name !== 'RenderingCancelledException' && ticket === state.paintTicket) throw error;
   } finally {
@@ -303,7 +308,7 @@ function legacyComicOcr(book, data) {
 
 // Previous comic OCR versions could miss a small line at the edge of a
 // speech balloon. Give an existing tap one bounded rescan after upgrading.
-function needsComicRefresh(data) { return /^eng-comic-ocr-v[1-5]$/.test(data?.method || ''); }
+function needsComicRefresh(data) { return (nativeAndroid?/^eng-comic-ocr-v[1-6]$/:/^eng-comic-ocr-v[1-5]$/).test(data?.method||''); }
 
 function boxes() {
   const fragment = document.createDocumentFragment();
@@ -455,6 +460,10 @@ function scheduleNext() {
 
 async function recognize(n, background = false, force = false, region, ocrOverride, tapPoint) {
   if (!state.book || !state.pdf || state.ocr?.n === n && !force) return;
+  // Repeated taps on a slow phone should not restart the same running scan.
+  const priorTap=state.ocr?.tapPoint;
+  if(nativeAndroid && state.ocr?.n===n && tapPoint && priorTap &&
+      Math.hypot((tapPoint.x-priorTap.x)*tapPoint.width,(tapPoint.y-priorTap.y)*tapPoint.height)*(tapPoint.scale||1)<=20)return;
   stopOcr();
   const {book, pdf, data: previous} = state;
   const job = state.ocr = {n, tapPoint};
@@ -472,7 +481,7 @@ async function recognize(n, background = false, force = false, region, ocrOverri
     if (!data) {
       job.job = ocrJob(pg, value => {
         if (active() && !background) set('#ocr-status', 'Scanning · ' + number.format(Math.round(value * 100)) + '%');
-      }, ocrOverride || bookOcr(book.language), region);
+      }, ocrOverride || bookOcr(book.language), region, tapPoint);
       data = await job.job.promise;
     }
     if (!active()) return;
@@ -489,7 +498,7 @@ async function recognize(n, background = false, force = false, region, ocrOverri
       return;
     }
     const detectedGroups = data.groups.length;
-    if (tapPoint && previous && bookLanguage(book.language) === 'en') {
+    if (tapPoint && previous && bookLanguage(book.language) === 'en' && !(nativeAndroid && needsComicRefresh(previous))) {
       // A partial tap scan must not delete words previously read in this area.
       const groups = previous.groups.map(group => ({...group, words:[...group.words]}));
       for (const group of data.groups) addLine(groups,group);
@@ -1595,6 +1604,7 @@ viewport?.addEventListener('scroll',syncTranslationViewport);
 
 async function serviceWorker() {
   if(nativeAndroid){
+    document.documentElement.dataset.nativeAndroid='true';
     // The APK already contains every reader/OCR asset; a service worker is
     // unnecessary and can pin stale assets across native app upgrades.
     show('#install',false); show('#install-guide',false); show('#update',false);
@@ -1650,7 +1660,7 @@ await handle(async () => {
   $('#save-offline-translations').checked = state.saveOffline = previous?.schema === 2 && previous.saveOffline === true;
   state.defaultRtl=direction?.value===true;readingDirection(state.defaultRtl);
   state.defaultTarget = state.target = targetLanguage(tapTranslation?.value?.target ?? target?.value ?? 'en');
-  state.autoOcr = ocr?.value ?? true;
+  state.autoOcr = ocr?.value ?? !nativeAndroid;
   $('#auto-ocr').checked = state.autoOcr;
   appearance=applyAppearance(appearanceSettings(savedAppearance?.value,dark?.value),systemColor.matches);
   const book = books.find(row => row.key === active?.value) || books.sort((a,b) => b.updated-a.updated)[0];

@@ -1,3 +1,4 @@
+import {isAndroidNative} from './native-android.mjs';
 import {isTallPage,TiledPage} from './page-tiles.mjs';
 import {canPair, displaySize, isWide, normalizedOffset, stripWindow} from './comic-layout.mjs';
 
@@ -129,13 +130,14 @@ export class ComicDeck {
     }
     // Cancel/evict distant pages. Two new rasterizations at a time; each canvas
     // is capped by both pixel count and the maximum side length.
-    for(const [i,frame] of this.frames)if(Math.abs(i-n)>3){
+    const native=isAndroidNative(),radius=native?1:3;
+    for(const [i,frame] of this.frames)if(Math.abs(i-n)>radius){
       this.tasks.get(i)?.cancel?.();this.tasks.delete(i);
       frame._tiles?.destroy();frame._tiles=null;
       const canvas=frame.querySelector('canvas');if(canvas){canvas.width=canvas.height=0;canvas.remove();}
     }
-    for(const i of [n,n+1,n-1,n+2,n-2,n+3,n-3]){
-      if(this.tasks.size>=2)break;
+    for(const i of (native?[n,n+1,n-1]:[n,n+1,n-1,n+2,n-2,n+3,n-3])){
+      if(this.tasks.size>=(native?1:2))break;
       if(this.frames.has(i)&&!this.tasks.has(i)&&!this.frames.get(i).querySelector('canvas,.page-tiles,.comic-retry'))
         void this.draw(i,this.epoch).finally(()=>{if(this.active&&this.strip)this.queueScroll();});
     }

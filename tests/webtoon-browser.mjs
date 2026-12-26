@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 // Single image-only PDF created from original synthetic pixels, never a real book.
-function imagePdf(jpeg,w,h){
+export function imagePdf(jpeg,w,h){
   const stream=Buffer.from('q '+w+' 0 0 '+h+' 0 0 cm /Im0 Do Q\n');
   const obj=[
     Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),

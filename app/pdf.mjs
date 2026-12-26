@@ -1,5 +1,7 @@
 import {addLine, detectLines, missedLines} from './comic-lines.mjs';
 import {isAndroidNative} from './native-android.mjs';
+import {createWarmWorkerPool} from './ocr-worker-pool.mjs';
+import {nearestWord} from './hit-test.mjs';
 import {boostComicContrast, comicDetailRegion, comicPageRegions, comicTextScore, comicWords,
   joinComicParagraphs, mergeComicRegions, recoverShortLine, sameComicWord} from './comic-ocr.mjs';
 import {bookLanguage,japaneseWords, languages, verticalJapaneseGroups} from './languages.mjs';
@@ -27,9 +29,13 @@ class LocalPdf extends PDFDataRangeTransport {
 }
 
 export async function openPdf(blob) {
-  const initial = new Uint8Array(await blob.slice(0, Math.min(chunk,blob.size)).arrayBuffer());
-  const options = {isEvalSupported: false, disableAutoFetch: true, disableStream: true, rangeChunkSize: chunk};
-  if (blob.size > chunk) {
+  // Small local PDFs benefit from a single transfer instead of repeated slices
+  // through Android's WebView/IndexedDB boundary. Keep large files range-based.
+  const nativeSmall=isAndroidNative() && blob.size<=24*1024*1024;
+  const initial = new Uint8Array(await blob.slice(0, nativeSmall?blob.size:Math.min(chunk,blob.size)).arrayBuffer());
+  const options = {isEvalSupported:false,disableAutoFetch:true,disableStream:true,rangeChunkSize:chunk,
+    ...(isAndroidNative()?{canvasMaxAreaInBytes:64*1024*1024}:{})};
+  if (blob.size > chunk && !nativeSmall) {
     const range = new LocalPdf(blob, initial);
     const task = getDocument({range, ...options});
     const promise = new Promise((resolve, reject) => {
@@ -98,8 +104,15 @@ export async function nativeText(pg, language = 'de') {
 }
 
 let engineScript;
-export function ocrJob(pg, onProgress, language = 'de', region) {
-  let worker, render, rejectCancel, cancelled = false;
+const nativeWorkers=createWarmWorkerPool();
+export const nativeOcrStats=()=>nativeWorkers.stats();
+export const releaseNativeOcr=()=>nativeWorkers.close();
+if(typeof document!=='undefined') document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden')releaseNativeOcr();
+});
+export function ocrJob(pg, onProgress, language = 'de', region, tapPoint) {
+  let worker, lease, render, rejectCancel, cancelled = false, succeeded=false;
+  const native=isAndroidNative();
   const cancellation = new Promise((_, reject) => { rejectCancel = reject; });
   const canvas = document.createElement('canvas');
   const requireActive = () => {
@@ -120,26 +133,28 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
     await engineScript;
     requireActive();
     const base = pg.getViewport({scale: 1});
-    const comic = language === 'en-comic' || (language === 'en' && (Boolean(region) || base.height/base.width>=5));
+    const comic = language === 'en-comic' || (language === 'en' && ((!native&&Boolean(region)) || base.height/base.width>=5));
     const vertical = language === 'ja-vertical';
     const locale=bookLanguage(language),cjk=['ja','zh','ko'].includes(locale);
     const tall=base.height/base.width>=5;
-    worker = await globalThis.Tesseract.createWorker(languages[language], 1, {
-      workerPath: new URL('worker.min.js', vendor).href,
-      corePath: new URL('tesseract-core-lstm.wasm.js', vendor).href,
-      langPath: vendor.href.replace(/\/$/, ''),
-      // Android AAPT can normalize .gz asset names; the native-only build
-      // packages the verified models uncompressed under .traineddata.
-      gzip: !isAndroidNative(), workerBlobURL: false, cacheMethod: 'none',
-      logger: event => {
-        if (!cancelled && event.status === 'recognizing text') onProgress(event.progress);
-      }
+    const report=event=>{
+      if(!cancelled && event.status==='recognizing text')onProgress(event.progress);
+    };
+    const create=logger=>globalThis.Tesseract.createWorker(languages[language],1,{
+      workerPath:new URL('worker.min.js',vendor).href,
+      // Let the pinned Tesseract 5.1.1 detector choose SIMD or its fallback
+      // from native-only local assets; Web keeps its original exact core.
+      corePath:native?vendor.href.replace(/\/$/,''):new URL('tesseract-core-lstm.wasm.js',vendor).href,
+      langPath:vendor.href.replace(/\/$/,''),
+      gzip:!native,workerBlobURL:false,cacheMethod:'none',logger
     });
+    if(native){lease=await nativeWorkers.acquire(languages[language],create,report);worker=lease.worker;}
+    else worker=await create(report);
     requireActive();
 
     async function scan(area, focused = false, contrastOnly = false, singleLine = false, borders = []) {
       const {x, y, w, h} = area || {x: 0, y: 0, w: 1, h: 1};
-      const maxPixels = comic ? (focused ? 1450 : 2800) : 1950;
+      const maxPixels = comic ? (focused ? (native?1700:1450) : 2800) : 1950;
       const scale = Math.min(singleLine ? (area?.short ? 88 : 64)/(base.height*h) : area ? 9 : comic ? 4 : 2.5,
         maxPixels / Math.max(base.width * w, base.height * h));
       const vp = pg.getViewport({scale});
@@ -168,7 +183,7 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
         context.strokeRect(pad+(left-x)*vp.width,pad+(top-y)*vp.height,
           (right-left)*vp.width,(bottom-top)*vp.height);
       }
-      const psm = singleLine ? '7' : vertical ? (focused ? '5' : '3') : focused ? '6' : comic ? '3' : null;
+      const psm = singleLine ? '7' : vertical ? (focused ? '5' : '3') : focused ? '6' : comic ? '3' : native?'6':null;
       if (psm) await worker.setParameters({tessedit_pageseg_mode: psm});
       requireActive();
       function boxFor(text, {x0,y0,x1,y1}, confidence) {
@@ -207,11 +222,14 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
         return boxesFor();
       }
       let groups = contrastOnly ? [] : await readGroups();
-      if((comic||cjk) && focused && !singleLine && !groups.length){
+      if((comic||cjk||native) && focused && !singleLine && !groups.length){
         await worker.setParameters({tessedit_pageseg_mode:'11'});
         groups=await readGroups();
       }
-      const usedContrast = comic && (contrastOnly || (focused && !singleLine) || (singleLine && area?.short) || !groups.length);
+      const firstWords=groups.flatMap(g=>g.words);
+      const strongNativeScan=native && firstWords.length>=3 &&
+        firstWords.every(word=>word[5]>=88) && !missedLines(detection.regions,groups).length;
+      const usedContrast = comic && (contrastOnly || (focused && !singleLine && !strongNativeScan) || (singleLine && area?.short) || !groups.length);
       if (usedContrast) {
         boostComicContrast(context, canvas.width, canvas.height);
         const contrast = await readGroups();
@@ -228,6 +246,31 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
       return {groups, usedContrast, retries:missedLines(detection.regions,groups), borders:detection.borders};
     }
 
+    if(native && comic && region && tapPoint){
+      const w=Math.min(region.w,.72),h=Math.min(region.h,.44*base.width/base.height);
+      const tight={x:Math.max(region.x,Math.min(region.x+region.w-w,tapPoint.x-w/2)),
+        y:Math.max(region.y,Math.min(region.y+region.h-h,tapPoint.y-h/2)),w,h};
+      if(w<region.w*.95 || h<region.h*.95){
+        const focused=await scan(tight,true);
+        const found=focused.groups;
+        for(const crop of focused.retries.slice(0,4)){
+          const rescan=await scan(crop,true,false,true,focused.borders);
+          for(const line of rescan.groups)addLine(found,line);
+        }
+        const groups=joinComicParagraphs(found,base.height/base.width);
+        const data={page:pg.pageNumber,method:'eng-comic-ocr-v7',groups};
+        const hit=nearestWord(data,tapPoint,language,14);
+        const selected=hit&&groups[hit.g];
+        // Never stop on a clipped line or a dubious match. Fall back to the
+        // original broad multi-pass scan if the focused bubble is incomplete.
+        if(selected && selected.words.filter(a=>a[5]>=85).length>=2 &&
+            selected.words.every(a=>a[5]>=60 && a[1]>tight.x+w*.04 && a[1]+a[3]<tight.x+w*.96 &&
+              a[2]>tight.y+h*.04 && a[2]+a[4]<tight.y+h*.96) &&
+            !missedLines(focused.retries,found).length){
+          succeeded=true;return data;
+        }
+      }
+    }
     const areas = (comic||tall) && !region ? comicPageRegions(base.width, base.height) : [region];
     let groups = [];
     for (const area of areas) {
@@ -263,21 +306,22 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
       if (comic) found.sort((a,b)=>a.words[0][2]-b.words[0][2]);
       groups = mergeComicRegions(groups, found);
     }
-    const method = comic ? 'eng-comic-ocr-v6' : languages[language] + '-ocr';
-    return {page: pg.pageNumber, method, groups: comic ? joinComicParagraphs(groups,base.height/base.width) : groups};
+    const method = comic ? (native?'eng-comic-ocr-v7':'eng-comic-ocr-v6') : languages[language] + '-ocr';
+    const result={page:pg.pageNumber,method,groups:comic?joinComicParagraphs(groups,base.height/base.width):groups};
+    succeeded=true;
+    return result;
   })().finally(() => {
     canvas.width = canvas.height = 0;
-    if (worker) void worker.terminate();
+    if(lease){nativeWorkers.release(lease,succeeded&&!cancelled);lease=null;worker=undefined;}
+    else if(worker){void worker.terminate();worker=undefined;}
   });
   return {promise: Promise.race([promise, cancellation]), cancel() {
     if (cancelled) return;
     cancelled = true;
     rejectCancel(new DOMException('OCR cancelled', 'AbortError'));
     render?.cancel();
-    if (worker) {
-      void worker.terminate();
-      worker = undefined;
-    }
+    if(lease){nativeWorkers.release(lease,false);lease=null;worker=undefined;}
+    else if(worker){void worker.terminate();worker=undefined;}
     canvas.width = canvas.height = 0;
   }};
 }

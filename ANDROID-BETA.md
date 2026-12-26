@@ -2,13 +2,14 @@
 
 The Android wrapper is developed only on `feature/android-beta`, based on the verified Book Worm web reader 2.3.0. The stable `main` and GitHub Pages deployment remain independent.
 
-## Beta 1
+## Beta 2
 
-- Android application ID: `io.github.hosseinzamaninasab.bookworm.beta` (separate from a future production app).
-- Android version: `2.3.0-beta.1`, version code 23001, min SDK 24, target/compile SDK 36.
+- Android application ID: `io.github.hosseinzamaninasab.bookworm.beta.perf` (side-by-side performance beta; beta.1 stays installed and its data stays intact).
+- Android version: `2.3.0-beta.2`, version code 23002, min SDK 24, target/compile SDK 36.
 - Capacitor 8.7.2, JDK 21, Gradle 8.14.3, Node 24. The APK includes local HTML, fonts, PDF/image reader and offline OCR models; it does not load the public website in a remote WebView.
 - Only Android's Internet permission is declared. Document import uses Android's file chooser, and export uses the Storage Access Framework, with bounded chunk transfer and explicit destination selection. No broad filesystem access, accounts, analytics, ads, or remote code updates.
 - Native phone Back dismisses overlays before backgrounding the reader. Default automatic online translation sends only selected text to MyMemory; offline saving remains opt-in. Speech uses an installed offline Android TTS voice if available.
+- Native recognition leases one worker per scan, reusing the last language for up to 45 seconds. The version-matched offline SIMD core is selected when supported and the original core is retained as a fallback. Automatic full-page/background OCR is off on new Android installs; tap OCR and the manual Scan page action remain available. Full-size source images remain intact.
 - The APK is an experimental debug-signed beta with app-private storage; automatic Android cloud backup is disabled. Use the reader’s Full backup feature before uninstalling or migrating. Do not assume separate debug builds share a signing key. A consistent release signing key and production application ID will be agreed with the owner separately.
 
 ## Build

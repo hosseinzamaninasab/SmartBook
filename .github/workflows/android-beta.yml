@@ -44,21 +44,21 @@ jobs:
         run: |
           set -eu
           mkdir -p beta-artifacts
-          cp android/app/build/outputs/apk/debug/app-debug.apk beta-artifacts/Book-Worm-2.3.0-beta.1.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk beta-artifacts/Book-Worm-2.3.0-beta.2.apk
           cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk beta-artifacts/Book-Worm-androidTest.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs beta-artifacts/Book-Worm-2.3.0-beta.1.apk
-          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging beta-artifacts/Book-Worm-2.3.0-beta.1.apk | tee beta-artifacts/badging.txt
-          grep -q "package: name='io.github.hosseinzamaninasab.bookworm.beta'" beta-artifacts/badging.txt
-          grep -q "versionName='2.3.0-beta.1'" beta-artifacts/badging.txt
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs beta-artifacts/Book-Worm-2.3.0-beta.2.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging beta-artifacts/Book-Worm-2.3.0-beta.2.apk | tee beta-artifacts/badging.txt
+          grep -q "package: name='io.github.hosseinzamaninasab.bookworm.beta.perf'" beta-artifacts/badging.txt
+          grep -q "versionName='2.3.0-beta.2'" beta-artifacts/badging.txt
           python - <<'PY'
           import json, gzip, hashlib, zipfile
           from pathlib import Path
-          with zipfile.ZipFile('beta-artifacts/Book-Worm-2.3.0-beta.1.apk') as apk:
+          with zipfile.ZipFile('beta-artifacts/Book-Worm-2.3.0-beta.2.apk') as apk:
               names=set(apk.namelist())
               required={'assets/public/index.html','assets/public/reader.mjs','assets/public/native-android.mjs','assets/public/vendor/eng.traineddata','assets/public/vendor/fas.traineddata','assets/public/assets/book-worm-cover.png','assets/capacitor.config.json'}
               assert required <= names, required-names
               cfg=json.loads(apk.read('assets/capacitor.config.json'))
-              assert cfg['appId']=='io.github.hosseinzamaninasab.bookworm.beta'
+              assert cfg['appId']=='io.github.hosseinzamaninasab.bookworm.beta.perf'
               assert cfg['server'].get('url') is None and cfg['server']['androidScheme']=='https'
               models=list(Path('app/vendor').glob('*.traineddata.gz'))
               assert len(models)==11
@@ -66,16 +66,17 @@ jobs:
                   model_name='assets/public/vendor/'+original.name.removesuffix('.gz')
                   assert model_name in names, model_name
                   assert hashlib.sha256(apk.read(model_name)).digest()==hashlib.sha256(gzip.decompress(original.read_bytes())).digest(), model_name
+              assert hashlib.sha256(apk.read('assets/public/vendor/tesseract-core-simd-lstm.wasm.js')).hexdigest()=='ce20eda9533cbed1e6c2b4276fbae1e0adc61b6754b5513084be601787b457cf'
               assert 'assets/public/sw.js' not in names
               assert not [n for n in names if n.lower().endswith(('.pdf','.epub','.cbz','.smartbook','.keystore','.jks'))]
               print('Packaged original reader, local OCR and private-by-default native container verified.')
           PY
-          (cd beta-artifacts && sha256sum Book-Worm-2.3.0-beta.1.apk > SHA256SUMS.txt)
+          (cd beta-artifacts && sha256sum Book-Worm-2.3.0-beta.2.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: Book-Worm-Android-beta
           path: |
-            beta-artifacts/Book-Worm-2.3.0-beta.1.apk
+            beta-artifacts/Book-Worm-2.3.0-beta.2.apk
             beta-artifacts/SHA256SUMS.txt
             beta-artifacts/badging.txt
           retention-days: 14
@@ -158,7 +159,7 @@ jobs:
         run: |
           set -euxo pipefail
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          timeout 90s adb install -r artifacts/Book-Worm-2.3.0-beta.1.apk
+          timeout 90s adb install -r artifacts/Book-Worm-2.3.0-beta.2.apk
           timeout 90s adb install -r artifacts/Book-Worm-androidTest.apk
           timeout 30s adb shell cmd connectivity airplane-mode enable
           timeout 20s adb shell svc wifi disable
@@ -173,7 +174,7 @@ jobs:
             sleep 2
           done
           grep -E '^[[:space:]]*Active default network: none[[:space:]]*$' connectivity.txt
-          timeout --kill-after=15s 600s adb shell am instrument -w -r io.github.hosseinzamaninasab.bookworm.beta.test/androidx.test.runner.AndroidJUnitRunner | tee smoke-result.txt
+          timeout --kill-after=15s 600s adb shell am instrument -w -r io.github.hosseinzamaninasab.bookworm.beta.perf.test/androidx.test.runner.AndroidJUnitRunner | tee smoke-result.txt
           grep -q 'OK (1 test)' smoke-result.txt
       - name: Collect diagnostics
         if: always()
@@ -197,4 +198,41 @@ jobs:
             adb-devices.txt
             android-logcat.txt
             smoke-result.txt
+          retention-days: 7
+
+  benchmark:
+    if: github.ref == 'refs/heads/feature/android-beta'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build && node scripts/prepare-android-assets.mjs
+      - uses: actions/checkout@v6
+        with:
+          ref: 38e0bdafba562ae98a1b142cb4d651ca609f8ea8
+          path: work/beta1-source
+          persist-credentials: false
+      - name: Build identical previous Android web assets
+        working-directory: work/beta1-source
+        run: npm ci && npm run build && node scripts/prepare-android-assets.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Compare original and optimized long-PDF OCR
+        env:
+          BW_ANDROID_BASELINE: work/beta1-source/work/android-web
+          BW_CPU_THROTTLE: '3'
+        run: |
+          set -o pipefail
+          node tests/android-ocr-browser.mjs | tee ocr-benchmark.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Book-Worm-Android-OCR-benchmark
+          path: ocr-benchmark.txt
           retention-days: 7

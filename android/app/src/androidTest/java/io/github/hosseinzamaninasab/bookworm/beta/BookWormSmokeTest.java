@@ -35,12 +35,20 @@ public class BookWormSmokeTest {
         fail("WebView condition did not become true: "+script+" result="+result+" diagnostic="+evaluate(scenario,"JSON.stringify({error:window.__bwSmokeError,text:window.__bwSmokeText})"));
     }
     @Test public void packagedReaderAndExportBridge() throws Exception {
-        assertEquals("io.github.hosseinzamaninasab.bookworm.beta",
+        assertEquals("io.github.hosseinzamaninasab.bookworm.beta.perf",
                 InstrumentationRegistry.getInstrumentation().getTargetContext().getPackageName());
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             waitTrue(scenario,"Boolean(location.origin==='https://localhost' && document.title==='Book Worm' && window.Capacitor?.isNativePlatform() && window.Capacitor.Plugins.BookWormNative && document.querySelector('#welcome-title') && document.querySelector('#install')?.hidden)");
-            evaluate(scenario,"window.__bwSmoke=null; (async()=>{try{const p=Capacitor.Plugins.BookWormNative;const info=await p.info();const file=await p.beginExport({filename:'smoke.txt',mimeType:'text/plain',size:3}); const staged=await p.appendExport({token:file.token,offset:0,base64:'YWJj'});await p.cancelExport({token:file.token});const model=await fetch(new URL('./vendor/eng.traineddata',location.href).href);const storage=await import(new URL('./storage.mjs',location.href).href);await storage.put('prefs',{key:'android-smoke',value:'ok'});const stored=await storage.get('prefs','android-smoke');await storage.remove('prefs','android-smoke');const {ocrJob}=await import(new URL('./pdf.mjs',location.href).href);await document.fonts.load('50px Vazirmatn');function pageFor(isFa){return {pageNumber:1,getViewport:({scale})=>({width:980*scale,height:520*scale}),render:({canvasContext:c,viewport:v})=>{const scale=v.width/980;c.fillStyle='#fff';c.fillRect(0,0,v.width,v.height);c.fillStyle='#000';c.font=(50*scale)+'px '+(isFa?'Vazirmatn':'sans-serif');c.textAlign=isFa?'right':'left';c.direction=isFa?'rtl':'ltr';(isFa?['سلام دنیا','این یک کتاب است','مطالعه کتاب']:['HELLO READER','THIS IS A BOOK','READ AND STUDY']).forEach((line,i)=>c.fillText(line,(isFa?900:80)*scale,(140+i*130)*scale));return {promise:Promise.resolve(),cancel(){}};}};}const en=await ocrJob(pageFor(false),()=>{},'en').promise;const fa=await ocrJob(pageFor(true),()=>{},'fa').promise;const words=d=>d.groups.flatMap(g=>g.words.map(w=>w[0])).join(' ');window.__bwSmoke=(info.version==='2.3.0-beta.1' && staged.written===3 && model.ok && isSecureContext && stored.value==='ok' && !navigator.serviceWorker?.controller && /HELLO/i.test(words(en)) && words(fa).includes('سلام'));window.__bwSmokeText=words(en)+' | '+words(fa);}catch(e){window.__bwSmoke=false;window.__bwSmokeError=String(e);}})(); true;");
+            String script;
+            try(java.io.InputStream in=InstrumentationRegistry.getInstrumentation().getContext().getAssets().open("ocr-smoke.js");
+                java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+                byte[] bytes=new byte[8192];int count;
+                while((count=in.read(bytes))!=-1)out.write(bytes,0,count);
+                script=out.toString("UTF-8");
+            }
+            evaluate(scenario,script);
             waitTrue(scenario,"window.__bwSmoke===true");
+            android.util.Log.i("BookWormPerf",evaluate(scenario,"window.__bwSmokeText"));
         }
     }
 }

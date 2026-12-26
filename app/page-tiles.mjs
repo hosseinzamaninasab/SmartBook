@@ -1,3 +1,4 @@
+import {isAndroidNative} from './native-android.mjs';
 // Render tall pages in viewport-sized bands. No image is recompressed and
 // logical page coordinates stay unchanged for OCR, bookmarks and annotations.
 export const isTallPage = ({width,height}) => height / width >= 5;
@@ -31,17 +32,20 @@ export class TiledPage {
   refresh(){
     if(this.closed)return;
     const rect=this.host.getBoundingClientRect(),root=this.scroll.getBoundingClientRect();
-    const margin=Math.max(240,root.height*.5);
+    const native=isAndroidNative();
+    const margin=Math.max(240,root.height*(native ? .35 : .5));
     const wanted=[];
     for(const [i,tile] of this.rows.entries()){
       const top=rect.top+rect.height*tile.start/this.plan.total,bottom=rect.top+rect.height*tile.end/this.plan.total;
       if(bottom>=root.top-margin&&top<=root.bottom+margin){wanted.push({i,distance:Math.abs((top+bottom-root.top-root.bottom)/2)});continue;}
       this.jobs.get(i)?.render.cancel();this.jobs.delete(i);
+      // A small hysteresis keeps recently seen pixels when the reader scrolls back.
+      if(native && tile.canvas && bottom>=root.top-margin*1.6 && top<=root.bottom+margin*1.6)continue;
       if(tile.canvas){tile.canvas.width=tile.canvas.height=0;tile.canvas.remove();tile.canvas=null;}
     }
     wanted.sort((a,b)=>a.distance-b.distance);
     for(const {i} of wanted){
-      if(this.jobs.size>=2)break;
+      if(this.jobs.size>=(native?1:2))break;
       const tile=this.rows[i];if(!tile.canvas&&!this.jobs.has(i)&&!tile.failed)this.draw(i);
     }
   }
