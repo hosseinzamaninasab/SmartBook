@@ -113,15 +113,35 @@ jobs:
           timeout --kill-after=20s 720s sdkmanager --install "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64" 2>&1 | tee sdk-image.log
           test -x "$ANDROID_HOME/emulator/emulator"
           timeout 30 "$ANDROID_HOME/emulator/emulator" -accel-check
-          timeout --kill-after=10s 60s avdmanager create avd --force --name bookworm_ci --package "system-images;android-35;google_apis;x86_64" <<< no
+          # Share an explicit AVD home across the SDK, emulator, and later steps.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/bookworm-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf '%s\n' "ANDROID_USER_HOME=$ANDROID_USER_HOME" "ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          timeout --kill-after=10s 60s avdmanager --verbose create avd --force --name bookworm_ci --package "system-images;android-35;google_apis;x86_64" --path "$ANDROID_AVD_HOME/bookworm_ci.avd" --device "pixel_6" <<< no 2>&1 | tee avd-create.log
+          test -f "$ANDROID_AVD_HOME/bookworm_ci.ini"
+          test -f "$ANDROID_AVD_HOME/bookworm_ci.avd/config.ini"
+          timeout 20s emulator -list-avds | grep -Fx bookworm_ci
       - name: Boot the Android emulator (API 35)
         timeout-minutes: 10
         shell: bash
         run: |
           set -euxo pipefail
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          unset ANDROID_SDK_HOME
+          test -f "$ANDROID_AVD_HOME/bookworm_ci.ini"
+          timeout 20s adb start-server
           nohup emulator -avd bookworm_ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 </dev/null &
-          timeout --kill-after=10s 300s adb wait-for-device
+          emulator_pid=$!
+          # If the emulator exits before ADB connects, report its real error immediately.
+          for n in $(seq 1 60); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then cat emulator.log; exit 1; fi
+            if timeout 4s adb get-state 2>/dev/null | grep -Fxq device; then break; fi
+            sleep 3
+          done
+          timeout 15s adb get-state | grep -Fx device
           for n in $(seq 1 60); do
             if [ "$(timeout 10s adb shell getprop sys.boot_completed | tr -d '\r' || true)" = 1 ]; then break; fi
             sleep 3
@@ -163,6 +183,7 @@ jobs:
           name: Book-Worm-Android-smoke-diagnostics
           path: |
             sdk-image.log
+            avd-create.log
             emulator.log
             webview.txt
             adb-devices.txt
