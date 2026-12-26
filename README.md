@@ -4,9 +4,11 @@
 
 **Read PDF textbooks, EPUB novels and CBZ comics in one place. Tap a word to hear it, translate a sentence, and return later to review what you saved.**
 
+Created and developed by [Hossein Zamaninasab](https://github.com/hosseinzamaninasab), in collaboration with **Zoro** (AI assistant), from ideas and design to development and testing. Built for curious minds and lovers of science, literature, novels, comics, manga, manhwa and manhua.
+
 [Open Book Worm](https://hosseinzamaninasab.github.io/Book-Worm/) · [Releases](https://github.com/hosseinzamaninasab/Book-Worm/releases) · [Contribute](#contribute)
 
-<p dir="ltr"><a href="#english" lang="en">English</a> · <a href="#فارسی" lang="fa">فارسی</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#français" lang="fr">Français</a> · <a href="#العربية" lang="ar">العربية</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#русский" lang="ru">Русский</a></p>
+<p dir="ltr"><a href="#english" lang="en">English</a> · <a href="#فارسی" lang="fa">فارسی</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#français" lang="fr">Français</a> · <a href="#العربية" lang="ar">العربية</a> · <a href="#русский" lang="ru">Русский</a> · <a href="#한국어" lang="ko">한국어</a> · <a href="#简体中文" lang="zh-Hans">简体中文</a> · <a href="#繁體中文" lang="zh-Hant">繁體中文</a></p>
 
 ## Comic, manga and webtoon reader (2.1)
 
@@ -32,7 +34,7 @@ When many words have low recognition confidence, scan a smaller region. For an o
 
 ### Translate pages and chapters
 
-In **Settings → Translate pages**, choose the current page, a range, or the current chapter if the book has a table of contents. **Check range** works locally. It shows how many new requests and approximately how many characters are needed. Scan image pages first. **Translate with MyMemory** sends missing text only after confirmation. Choose **Whole book** to include all pages. **Continue reading** keeps the job running in the open reader. Browsers can suspend inactive tabs. Use Settings to reopen progress. Closing the dialog with × stops the job. Stop and check again to skip completed sections.
+In **Settings → Translation & OCR → Prepare translations for offline reading**, choose the current page, a range, or the current chapter if the book has a table of contents. **Check range** works locally. It shows how many new requests and approximately how many characters are needed. Scan image pages first. **Translate online & save** sends missing text only after confirmation and stores it for later offline reading. This explicit action works independently of the automatic translation and offline-save switches. Choose **Whole book** to include all pages. **Continue reading** keeps the job running in the open reader. Browsers can suspend inactive tabs. Use Settings to reopen progress. Closing the dialog with × stops the job. Stop and check again to skip completed sections.
 
 **Export bilingual text** downloads a local UTF-8 text file with original paragraphs and available translations, including markers for missing pages or passages. It works offline after checking the range. Keep exported books private. [Provider limits](https://mymemory.translated.net/doc/usagelimits.php) can interrupt longer jobs.
 
@@ -40,24 +42,24 @@ For consistent word lookups, choose **Edit translation → Use for matching word
 
 ### Start reading
 
-1. [Open the reader](https://hosseinzamaninasab.github.io/Book-Worm/) and choose **Enable translation** for online translation or **Stay offline** for local reading.
+1. [Open the reader](https://hosseinzamaninasab.github.io/Book-Worm/). Tap-to-translate is on by default. Selected text is sent to MyMemory only when a translation is needed. Turn it off in Settings → Translation & OCR. Enable **Save translations for offline reading** to keep future results on this device (off by default).
 2. Select **Import book** and choose a PDF, EPUB, CBZ or ZIP. Set **Book language** and **Translate to** together. For example, read a German textbook in English and a Japanese manga in German. Each book remembers its own destination.
 3. Tap a word or sentence. **Listen** uses your browser’s speech engine in the original language. Save words and notes, hide meanings during review, or export saved words for Anki.
-   Choose **Paragraph** to translate a longer passage. Book Worm shows the request count for split selections and flags differing numbers for review.
+   Choose **Paragraph** to translate a longer passage. Book Worm automatically translates supported split selections and flags differing numbers for review.
 4. On iPhone or iPad, open the site in Safari and choose **Share → Add to Home Screen**. On Android, use the browser’s install menu.
 
 | Reading a book | Choose |
 | --- | --- |
-| Textbook, novel or general nonfiction | German, English, French, Arabic, Russian or Japanese · Horizontal |
+| Textbook, novel or general nonfiction | English, Persian, German, Japanese (horizontal), French, Arabic, Russian, Korean, Simplified or Traditional Chinese |
 | English comic or webtoon | English · Comic / Manga |
 | Japanese manga with vertical dialogue | Japanese · Vertical manga |
-| Translation language | English, German, French, Arabic, Japanese, Russian or Persian |
+| Translation language | English, Persian, German, Japanese, French, Arabic, Russian, Korean, Simplified or Traditional Chinese |
 
-Book Worm opens in English. In Settings, switch the main reader controls to French or Arabic. Some status messages and advanced dialogs are still in English. New books default to English as the translation language unless you have saved a different preference. Use the arrows beside a selected word to move one word at a time within its block. A missed word can be scanned by tapping nearby or drawing a box around a speech bubble. Check uncertain OCR against the page before saving it.
+Book Worm opens in English. Settings → General provides English, Persian, German, Japanese, French, Arabic, Russian, Korean, Simplified Chinese and Traditional Chinese for the main reader controls. Some advanced status messages remain in English. New books default to English as the translation language unless you have saved a different preference. Use the arrows beside a selected word to move one word at a time within its block. A missed word can be scanned by tapping nearby or drawing a box around a speech bubble. Check uncertain OCR against the page before saving it.
 
 ### Settings and appearance
 
-Settings are organized into General, Appearance, Reading, Translation & OCR, and Offline & data. Choose a palette (Emerald & Gold, Terracotta, Neon Circuit, Amber Orange, Midnight Ocean or Velvet Plum) and System, Light or Dark mode. Choices stay on this device and never recolor original book pages. Library & backups is accessible under Offline & data.
+Settings are organized into General, Appearance, Reading, Translation & OCR, Offline & data, and About. Choose a palette (Emerald & Gold, Terracotta, Neon Circuit, Amber Orange, Midnight Ocean or Velvet Plum) and System, Light or Dark mode. Choices stay on this device and never recolor original book pages. Library & backups is accessible under Offline & data.
 
 ### Supported files
 
@@ -132,20 +134,20 @@ If the old cache used a different provider, pass `--cache-provider MODEL BASE_UR
 <li>حالت مطالعه تک‌صفحه‌ای راست‌به‌چپ برای مانگا، نمایش دوصفحه‌ای برای کمیک و اسکرول عمودی پیوسته برای مانهوا و مانها.</li>
 <li>نمایش تصاویر بلند با وضوح بالا، بزرگ‌نمایی، فیلترهای بصری، نشانک و ذخیره محل مطالعه برای هر کتاب.</li>
 <li>تشخیص متن (OCR) روی دستگاه، انتخاب واژه یا حباب گفت‌وگو، شنیدن تلفظ، ترجمه و مرور واژه‌های ذخیره‌شده.</li>
-<li>پشتیبانی از تشخیص متن کره‌ای و چینی ساده و سنتی؛ نوشته‌های تزئینی یا کم‌خوانا ممکن است به اسکن دستی یک ناحیه نیاز داشته باشند.</li>
+<li>پشتیبانی از تشخیص متن فارسی، کره‌ای و چینی ساده و سنتی؛ نوشته‌های تزئینی یا کم‌خوانا ممکن است به اسکن دستی یک ناحیه نیاز داشته باشند.</li>
 <li>ترجمه واژه، جمله، پاراگراف یا صفحات انتخابی و خروجی متن دوزبانه و واژه‌های ذخیره‌شده برای Anki.</li>
 </ul>
 
 <h3 dir="rtl" lang="fa">شروع مطالعه</h3>
 <ol dir="rtl" lang="fa">
-<li><a href="https://hosseinzamaninasab.github.io/Book-Worm/">نسخه آنلاین Book Worm</a> را باز کنید و حالت آنلاین یا آفلاین را انتخاب کنید.</li>
+<li><a href="https://hosseinzamaninasab.github.io/Book-Worm/">نسخه آنلاین Book Worm</a> را باز کنید. ترجمه با لمس متن به‌صورت پیش‌فرض فعال است؛ فقط متن انتخاب‌شده به MyMemory ارسال می‌شود. گزینه ذخیره ترجمه‌ها برای مطالعه آفلاین به‌صورت پیش‌فرض خاموش است و می‌توانید از تنظیمات فعالش کنید.</li>
 <li>با گزینه Import book فایل خود را وارد کنید؛ زبان کتاب و زبان مقصد ترجمه (از جمله فارسی) را انتخاب کنید.</li>
 <li>برای مانگا، کمیک یا وب‌تون، حالت نمایش مناسب را از تنظیمات انتخاب کنید. برای ترجمه و انتخاب متن به حالت Study بروید.</li>
 <li>برای نصب روی آیفون و آیپد، در Safari از Share → Add to Home Screen استفاده کنید. در اندروید از منوی نصب مرورگر استفاده کنید.</li>
 </ol>
 
 <h3 dir="rtl" lang="fa">حریم خصوصی و مطالعه آفلاین</h3>
-<p dir="rtl" lang="fa">فایل اصلی و پردازش OCR در مرورگر باقی می‌مانند. ترجمه آنلاین فقط متن انتخاب‌شده یا محدوده‌ای را که تایید کرده‌اید به MyMemory ارسال می‌کند، اگر ترجمه محلی موجود نباشد. بعد از تکمیل آماده‌سازی آفلاین، کتاب‌ها، یادداشت‌ها و ترجمه‌های ذخیره‌شده بدون اینترنت در دسترس هستند. قبل از پاک کردن داده‌های مرورگر از گزینه Library → Full backup استفاده کنید. فارسی به عنوان زبان مقصد ترجمه پشتیبانی می‌شود؛ رابط کاربری برنامه به طور کامل فارسی نیست.</p>
+<p dir="rtl" lang="fa">فایل اصلی و پردازش OCR در مرورگر باقی می‌مانند. ترجمه آنلاین فقط متن انتخاب‌شده یا محدوده‌ای را که تایید کرده‌اید به MyMemory ارسال می‌کند، اگر ترجمه محلی موجود نباشد. بعد از تکمیل آماده‌سازی آفلاین، کتاب‌ها، یادداشت‌ها و ترجمه‌های ذخیره‌شده بدون اینترنت در دسترس هستند. قبل از پاک کردن داده‌های مرورگر از گزینه Library → Full backup استفاده کنید. فارسی به عنوان زبان کتاب، ترجمه و رابط اصلی برنامه پشتیبانی می‌شود. برای آماده‌سازی ترجمه صفحات در حالت آنلاین و مطالعه بعدی بدون اینترنت، از گزینه آماده‌سازی ترجمه برای مطالعه آفلاین در تنظیمات استفاده کنید. بعضی پیام‌های پیشرفته هنوز انگلیسی هستند.</p>
 
 <p dir="rtl" lang="fa">از <a href="https://github.com/hosseinzamaninasab/Book-Worm/issues/new">گزارش باگ</a>، اصلاح زبان‌ها و مشارکت در توسعه متن‌باز استقبال می‌کنیم. لطفاً برای گزارش‌ها از نمونه‌های عمومی یا ساخته‌شده توسط خودتان استفاده کنید و کتاب‌ها، یادداشت‌ها یا اطلاعات خصوصی را منتشر نکنید.</p>
 
@@ -153,9 +155,17 @@ If the old cache used a different provider, pass `--cache-provider MODEL BASE_UR
 
 Book Worm ist ein Reader für PDF, EPUB, CBZ und ZIP für Lehrbücher, Romane und Sachbücher. Auch Comics und Manga lassen sich lesen. Die Erkennung von Sprechblasen und senkrechtem Text wird weiter verbessert.
 
-Wähle beim Import die Buchsprache und die Zielsprache. Tippe auf ein Wort, um es anzuhören oder zu übersetzen. Gespeicherte Wörter und Notizen sind offline verfügbar. Bei aktivierter Online-Übersetzung geht ausgewählter Text an MyMemory, wenn keine lokale Übersetzung vorliegt.
+Wähle beim Import die Buchsprache und die Zielsprache. Tippe auf ein Wort, um es anzuhören oder zu übersetzen. Gespeicherte Wörter und Notizen sind offline verfügbar. Bei standardmäßig aktivierter Online-Übersetzung geht ausgewählter Text an MyMemory, wenn keine lokale Übersetzung vorliegt.
 
 Wir freuen uns über Fehlermeldungen, Sprachkorrekturen und Beiträge zum Code.
+
+## 日本語
+
+Book Worm は PDF、EPUB、CBZ、ZIP に対応した電子書籍リーダーです。マンガやコミックにも対応しており、吹き出しや縦書きの認識は現在も改良中です。
+
+書籍の読み込み時に原文の言語と翻訳先を選びます。縦書きのマンガには「Japanese · Vertical manga」を選んでください。単語をタップすると発音や訳を確認できます。保存した単語やメモはオフラインでも利用できます。オンライン翻訳は初期設定で有効です。端末に訳がない場合に選択したテキストが MyMemory に送信されます。
+
+不具合の報告、翻訳の改善、コードへの貢献を歓迎します。
 
 ## Français
 
@@ -165,14 +175,6 @@ Wir freuen uns über Fehlermeldungen, Sprachkorrekturen und Beiträge zum Code.
 
 <p dir="rtl" lang="ar">افتح كتابًا بصيغة PDF أو EPUB أو CBZ أو ZIP واختر لغة الكتاب ولغة الترجمة. يعمل التعرف على النصوص على جهازك. راجع نطاق الصفحات قبل إرسال النص إلى MyMemory. يمكنك متابعة القراءة أثناء الترجمة وتصدير النص باللغتين.</p>
 
-## 日本語
-
-Book Worm は PDF、EPUB、CBZ、ZIP に対応した電子書籍リーダーです。マンガやコミックにも対応しており、吹き出しや縦書きの認識は現在も改良中です。
-
-書籍の読み込み時に原文の言語と翻訳先を選びます。縦書きのマンガには「Japanese · Vertical manga」を選んでください。単語をタップすると発音や訳を確認できます。保存した単語やメモはオフラインでも利用できます。オンライン翻訳を有効にすると、端末に訳がない場合に選択したテキストが MyMemory に送信されます。
-
-不具合の報告、翻訳の改善、コードへの貢献を歓迎します。
-
 ## Русский
 
 Book Worm — приложение для чтения учебников, художественной и научно-популярной литературы в форматах PDF, EPUB, CBZ и ZIP. Оно поддерживает комиксы и мангу. Мы продолжаем улучшать распознавание текста в репликах и вертикальных надписях.
@@ -180,3 +182,15 @@ Book Worm — приложение для чтения учебников, ху�
 При импорте книги выберите язык книги и язык перевода. Нажмите на слово, чтобы услышать произношение или увидеть перевод. Сохранённые слова и заметки доступны без интернета. Если онлайн-перевод включён и локального перевода нет, выделенный текст отправляется в MyMemory.
 
 Будем рады сообщениям об ошибках, переводам интерфейса и предложениям по улучшению кода.
+
+## 한국어
+
+Book Worm은 PDF, EPUB, CBZ, ZIP을 읽고 단어를 번역하거나 저장할 수 있는 오프라인 리더입니다. 설정에서 한국어 인터페이스를 선택하고, 책 언어와 번역 언어를 지정하세요. 온라인 번역은 기본적으로 켜져 있으며, 오프라인 저장은 기본적으로 꺼져 있습니다. 선택한 본문만 MyMemory로 전송됩니다. 저장된 번역은 오프라인에서 읽을 수 있습니다.
+
+## 简体中文
+
+Book Worm 支持 PDF、EPUB、CBZ 和 ZIP，适合书籍和漫画阅读。在设置中选择简体中文界面，导入书籍时选择原文和翻译语言。在线翻译默认开启，仅将选中文字发送给 MyMemory；离线保存默认关闭。可以提前准备译文，离线阅读已保存的内容。
+
+## 繁體中文
+
+Book Worm 支援 PDF、EPUB、CBZ 和 ZIP，適用於書籍和漫畫閱讀。請在設定中選擇繁體中文介面，匯入時選擇原文與翻譯語言。線上翻譯預設開啟，僅將選取文字傳送至 MyMemory；離線儲存預設關閉。可預先準備譯文，離線閱讀已儲存的內容。

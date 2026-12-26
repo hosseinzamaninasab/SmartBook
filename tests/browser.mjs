@@ -1,3 +1,5 @@
+import {offlinePrepChecks} from './offline-prep-browser.mjs';
+import {persianOcrChecks} from './persian-browser.mjs';
 import {settingsChecks} from './settings-browser.mjs';
 import {webtoonChecks} from './webtoon-browser.mjs';
 import {archiveChecks} from './archive-browser.mjs';
@@ -19,7 +21,7 @@ const browsers = {chromium,firefox,webkit};
 const names = (process.env.SMARTBOOK_BROWSERS || 'chromium,firefox,webkit').split(',');
 const base = '/SmartBook/';
 const requests = [];
-let revision = 1, transportOffline = false;
+let revision = 1, transportOffline = false, localProviderOnly = false;
 const types = {'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css',
   '.png':'image/png','.webmanifest':'application/manifest+json','.gz':'application/gzip','.ttf':'font/ttf'};
 const server = createServer(async (req,res) => {
@@ -34,7 +36,8 @@ const server = createServer(async (req,res) => {
     if (revision !== 1 && suffix === 'sw.js') bytes = bytes.toString().replace(/^const VERSION = "[^"]+";/m,
       'const VERSION = "test-' + revision + '";');
     res.writeHead(200,{'Content-Type':types[extname(file)] || 'application/octet-stream',
-      'Cache-Control':'no-cache','Content-Length':Buffer.byteLength(bytes)}).end(bytes);
+      'Cache-Control':'no-cache','Content-Length':Buffer.byteLength(bytes),
+      ...(localProviderOnly && suffix==='index.html' && {'Content-Security-Policy':"connect-src 'self'"})}).end(bytes);
   } catch { res.writeHead(404).end(); }
 });
 await new Promise((ok,fail) => {server.once('error',fail);server.listen(0,'127.0.0.1',ok);});
@@ -49,13 +52,16 @@ const open = async page => {
     const {get} = await import('./storage.mjs');
     return Boolean(document.querySelector('#translation-setup').open || await get('prefs','tapTranslation'));
   });
-  const setup = page.locator('#translation-setup');
-  if (await setup.isVisible()) {
-    assert.equal(await page.locator('html').getAttribute('lang'),'en');
-    assert.equal(await page.locator('#setup-target').inputValue(),'en');
-    if (fixture) await page.locator('#setup-target').evaluate(el=>{el.value='fa';});
-    await page.locator('#setup-offline').click();
-    await setup.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#translation-setup').isVisible(),false);
+  if(fixture) {
+    await page.locator('#settings').click();
+    await page.locator('[data-settings-page=translation]').click();
+    // Private fixtures must not send text to a real online service.
+    await page.locator('#online-permission').uncheck();
+    await page.locator('#setup-translation').click();
+    await page.locator('#setup-target').selectOption('fa');
+    await page.locator('#translation-setup .primary').click();
+    await page.locator('#translation-setup').waitFor({state:'hidden'});
   }
 };
 const stats = fixture && await readPackage(new Blob([await readFile(fixture)]));
@@ -135,7 +141,7 @@ try {
       await page.reload();
       await page.locator('#welcome-title').waitFor();
       console.log(name, 'offline shell, manifest, and /SmartBook/');
-      if (!fixture) { await settingsChecks(page); await archiveChecks(page); await comicChecks(page); await webtoonChecks(page); }
+      if (!fixture) { await settingsChecks(page); await page.locator('#settings').click(); await page.locator('[data-settings-page=translation]').click(); await page.locator('#online-permission').uncheck(); await page.locator('#preferences [data-close]').click(); await archiveChecks(page); await persianOcrChecks(page); await comicChecks(page); await webtoonChecks(page); }
       if (fixture) {
         await loadBook(page);
         await page.setViewportSize({width:1366,height:615});
@@ -272,6 +278,20 @@ try {
         }
       }
       await ctx.close();
+      if(!fixture){
+        transportOffline=false;
+        localProviderOnly=name==='webkit';
+        try{
+          await offlinePrepChecks(browser,url,open,async(context,offline)=>{
+            if(name==='webkit'){
+              transportOffline=offline;
+              // Direct uncached origin request bypasses the service worker and
+              // confirms that the simulated server really is unreachable.
+              if(offline)await assert.rejects(fetch(url+'offline-probe-'+Date.now()));
+            }else await context.setOffline(offline);
+          },localProviderOnly);
+        }finally{localProviderOnly=false;}
+      }
       if (name === 'chromium' && fixture) {
         for (const width of [360,390,430,768,1024,1366,1920]) {
           const mobile = width < 1000;

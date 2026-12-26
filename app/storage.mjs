@@ -5,7 +5,7 @@ let connection;
 
 function openDatabase() {
   if (connection) return connection;
-  connection = new Promise((resolve, reject) => {
+  const pending = new Promise((resolve, reject) => {
     const request = indexedDB.open('smartbook-reader', 2);
     request.onupgradeneeded = () => {
       for (const name of stores) {
@@ -16,18 +16,17 @@ function openDatabase() {
     };
     request.onsuccess = () => {
       const db = request.result;
-      db.onversionchange = () => {
-        db.close();
-        connection = undefined;
-      };
+      const forget = () => { if(connection===pending)connection=undefined; };
+      db.onversionchange = () => { db.close(); forget(); };
+      db.addEventListener('close',forget);
       resolve(db);
     };
     request.onerror = () => reject(request.error);
-  }).catch(error => {
-    connection = undefined;
-    throw error;
   });
-  return connection;
+  connection=pending;
+  // Do not clear a newer connection if an earlier asynchronous open failed.
+  void pending.catch(()=>{if(connection===pending)connection=undefined;});
+  return pending;
 }
 
 function result(request) {
@@ -37,13 +36,16 @@ function result(request) {
   });
 }
 
-async function transaction(names, mode, action) {
-  const db = await openDatabase();
+async function runTransaction(db,names, mode, action) {
   const tx = db.transaction(names, mode);
   const completed = new Promise((resolve, reject) => {
     tx.oncomplete = resolve;
     tx.onabort = () => reject(tx.error || new Error('Storage transaction aborted'));
   });
+  // Request and transaction failures can be delivered in either order.
+  // Attach a rejection handler immediately; the awaited transaction still
+  // propagates its real error below.
+  void completed.catch(()=>{});
   try {
     const value = await action(Object.fromEntries(names.map(name => [name, tx.objectStore(name)])));
     await completed;
@@ -52,6 +54,26 @@ async function transaction(names, mode, action) {
     try { tx.abort(); } catch { /* The browser may already have aborted. */ }
     const failure = await completed.catch(reason => reason);
     throw (error?.name === 'AbortError' && failure) || error;
+  }
+}
+
+const transientReadErrors=new Set(['UnknownError','InvalidStateError','AbortError']);
+async function transaction(names, mode, action) {
+  const delays=[40,120,300];
+  for(let attempt=0;;attempt++){
+    const pending=openDatabase();
+    try{return await runTransaction(await pending,names,mode,action);}
+    catch(error){
+      // WebKit can transiently close/reject an IDB read following a reload.
+      // Retry only readonly operations: replaying writes could overwrite a
+      // newer value or repeat an operation with an uncertain commit outcome.
+      if(mode!=='readonly'||!transientReadErrors.has(error?.name)||attempt>=delays.length)throw error;
+      if(connection===pending){
+        connection=undefined;
+        void pending.then(db=>db.close(),()=>{});
+      }
+      await new Promise(resolve=>setTimeout(resolve,delays[attempt]));
+    }
   }
 }
 

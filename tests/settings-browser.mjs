@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 const paletteNames=['emerald','terracotta','neon','amber','ocean','plum'];
-const groups=['general','appearance','reading','translation','offline'];
+const groups=['general','appearance','reading','translation','offline','about'];
 const stored = async page => page.evaluate(async()=> (await (await import('./storage.mjs')).get('prefs','appearance'))?.value);
 async function expectStored(page,palette,mode){
-  await page.waitForFunction(async ([p,m])=>{const row=await (await import('./storage.mjs')).get('prefs','appearance');return row?.value?.palette===p&&row?.value?.mode===m},[palette,mode]);
+  await page.waitForFunction(async ([p,m])=>{
+    const row=await (await import('./storage.mjs')).get('prefs','appearance');
+    return row?.value?.palette===p&&row?.value?.mode===m;
+  },[palette,mode],{polling:100});
 }
 async function group(page,name) {
   await page.locator('[data-settings-page='+name+']').click();
@@ -14,6 +17,34 @@ export async function settingsChecks(page){
   await page.locator('#settings').click();
   assert.equal(await page.locator('#settings-language-label').textContent(),'Interface language');
   assert.equal(await page.locator('#book-summary').isVisible(),false);
+  const ordered=['en','fa','de','ja','fr','ar','ru','ko','zh','zh-trad'];
+  for(const selector of ['#interface-language','#setup-target','#import-target','#source-language']) {
+    assert.deepEqual((await page.locator(selector+' option').evaluateAll(options=>options.map(o=>o.value))).slice(0,10),ordered);
+  }
+  for(const [locale,tag,label] of [['fa','fa','زبان رابط کاربری'],['de','de','Oberflächensprache'],['ja','ja','表示言語'],['ru','ru','Язык интерфейса'],['ko','ko','인터페이스 언어'],['zh','zh-Hans','界面语言'],['zh-trad','zh-Hant','介面語言']]){
+    await page.locator('#interface-language').selectOption(locale);
+    assert.equal(await page.locator('#settings-language-label').textContent(),label);
+    assert.equal(await page.locator('html').getAttribute('lang'),tag);
+    assert.equal(await page.locator('html').getAttribute('dir'),locale==='fa'?'rtl':'ltr');
+  }
+  await page.locator('#interface-language').selectOption('en');
+  await group(page,'translation');
+  assert.equal(await page.locator('#online-permission').isChecked(),true);
+  assert.equal(await page.locator('#save-offline-translations').isChecked(),false);
+  assert.equal(await page.locator('#online-label').textContent(),'Automatic online translation');
+  assert.equal(await page.locator('#range-open').isEnabled(),false);
+  assert.equal(await page.locator('#prepare-hint').isVisible(),true);
+  await page.locator('#setup-translation').click();
+  await page.locator('#setup-target').selectOption('ja');
+  await page.locator('#translation-setup .primary').click();
+  await page.locator('#settings').click();
+  await group(page,'translation');
+  assert.equal(await page.locator('#online-permission').isChecked(),true);
+  assert.equal(await page.locator('#save-offline-translations').isChecked(),false);
+  await page.locator('#setup-translation').click();
+  await page.locator('#setup-target').selectOption('en');
+  await page.locator('#translation-setup .primary').click();
+  await page.locator('#settings').click();
   await page.locator('#interface-language').selectOption('fr');
   assert.equal(await page.locator('#settings-language-label').textContent(),'Langue de l’interface');
   await page.locator('#interface-language').selectOption('ar');
@@ -23,6 +54,13 @@ export async function settingsChecks(page){
   assert.equal(await page.locator('#appearance-mode-label').textContent(),'وضع الألوان');
   await group(page,'general');
   await page.locator('#interface-language').selectOption('en');
+  await group(page,'about');
+  assert.equal(await page.locator('#settings-about-title').textContent(),'About');
+  assert.equal(await page.locator('#about-version').textContent(),'2.3.0');
+  assert.ok((await page.locator('#about-collaboration').textContent()).includes('Zoro'));
+  assert.ok((await page.locator('.about-developer strong').textContent()).includes('Hossein Zamaninasab'));
+  assert.equal(await page.locator('.about-cover').evaluate(img=>img.complete && img.naturalWidth>0),true);
+  assert.equal(await page.locator('#about-repo').locator('..').getAttribute('href'),'https://github.com/hosseinzamaninasab/Book-Worm');
   await group(page,'appearance');
   for (const mode of ['light','dark']) {
     await page.locator('#appearance-mode').selectOption(mode);
@@ -57,6 +95,21 @@ export async function settingsChecks(page){
   await page.reload();
   await page.waitForFunction(()=>document.documentElement.dataset.palette==='terracotta');
   assert.deepEqual(await stored(page),{palette:'terracotta',mode:'dark'});
+  // A genuine one-time IDB failure must recover the existing preference,
+  // not clear or overwrite it; later real persistence assertions still run.
+  const recovered=await page.evaluate(async()=>{
+    const native=IDBDatabase.prototype.transaction;
+    let injected=false;
+    IDBDatabase.prototype.transaction=function(names,mode,...rest){
+      if(!injected&&mode==='readonly'&&Array.from(names).includes('prefs')){
+        injected=true;throw new DOMException('Synthetic transient read failure','UnknownError');
+      }
+      return native.call(this,names,mode,...rest);
+    };
+    try{return {value:(await (await import('./storage.mjs')).get('prefs','appearance'))?.value,injected};}
+    finally{IDBDatabase.prototype.transaction=native;}
+  });
+  assert.deepEqual(recovered,{value:{palette:'terracotta',mode:'dark'},injected:true});
   await page.locator('#settings').click();
   await group(page,'appearance');
   await page.locator('#appearance-mode').selectOption('system');
@@ -72,5 +125,5 @@ export async function settingsChecks(page){
   await page.locator('#library [data-close]').click();
   if(before)await page.setViewportSize(before);
   await page.emulateMedia({colorScheme:null});
-  console.log('settings: all 5 categories, 6 palettes × 2 modes, 4 widths, contrast, locale, system mode, stored preference and library shortcut');
+  console.log('settings: all 6 categories, 6 palettes × 2 modes, 4 widths, contrast, locale, system mode, stored preference and library shortcut');
 }

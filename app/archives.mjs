@@ -154,7 +154,7 @@ function textPage(number,blocks,language) {
       if (!token.trim()) {x+=w;continue;}
       if (x+w>width-margin) {x=margin;y+=line;}
       if (!w) continue;
-      const left=language==='ar'?width-x-w:x;
+      const left=['ar','fa'].includes(language)?width-x-w:x;
       runs.push({token,x:left,y,font,size,w});
       words.push([token,left/width,y,w/width,size*1.18,100]);
       x+=w;

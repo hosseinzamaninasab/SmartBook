@@ -1,5 +1,5 @@
 import {isTallPage,TiledPage} from './page-tiles.mjs';
-import {rangeLabel,setInterface,settingsStatus,readingProgress} from "./interface.mjs";
+import {rangeLabel,setInterface,settingsStatus,readingProgress,uiMessage} from "./interface.mjs";
 import {appearanceSettings,applyAppearance} from "./appearance.mjs";
 import {bilingualText, chapterRange, inspectRange, runRange} from './range.mjs';
 import {openArchive, unwrapBook} from './archives.mjs';
@@ -7,11 +7,12 @@ import {ComicDeck} from './comic-deck.mjs';
 import {comicPresets, readingSettings, normalizedOffset} from './comic-layout.mjs';
 import {createSpeaker} from './speech.mjs';
 import {addLine} from './comic-lines.mjs';
+import {joinComicParagraphs} from './comic-ocr.mjs';
 import {adjacentWord, nearestWord, scanAround, selectableWord} from './hit-test.mjs';
 import {mergeRegion} from './ocr-region.mjs';
-import {bookLanguage, bookOcr, targetLanguage, targetNames, translationId} from './languages.mjs';
+import {bookLanguage, bookOcr, targetLanguage, targetNames, translationId, translationSource} from './languages.mjs';
 import {numbersDiffer,scanSummary} from './translation-quality.mjs';
-import {requestParts, translateAndCache} from './online.mjs';
+import {requestParts, translateOnline} from './online.mjs';
 import {all, change, deleteBook, get, put, storedPdf} from './storage.mjs';
 import {checkPage, exportBook, importData} from './packages.mjs';
 import {nativeText, ocrJob, openPdf} from './pdf.mjs';
@@ -35,7 +36,7 @@ const state = {
   book: null, pdf: null, page: 1, data: null, row: null, annotations: [], selected: null,
   answer: null, target: 'en', mode: 'word', view: 'pdf', zoom: 1, fitPage: false, pageTicket: 0, paintTicket: 0, pickTicket: 0,
   openTicket: 0, flash: false, pending: null, drawing: null, installPrompt: null,
-  allowOnline: false, translationRequest: null, rtlPages: false, defaultRtl: false, comic: readingSettings(), comicOffset:0, ocr: null, prefetch: null, editing: null, toast: null, autoOcr: true, navigation: Promise.resolve()
+  allowOnline: true, saveOffline: false, translationRequest: null, rtlPages: false, defaultRtl: false, comic: readingSettings(), comicOffset:0, ocr: null, prefetch: null, editing: null, toast: null, autoOcr: true, navigation: Promise.resolve()
 };
 const deck = new ComicDeck(scroll, $('#comic-deck'), comicMoved);
 const comicActive = () => state.comic.mode !== 'study' && Boolean(state.book);
@@ -297,6 +298,10 @@ function legacyComicOcr(book, data) {
   return book.language === 'en-comic' && data?.method === 'eng-ocr';
 }
 
+// Previous comic OCR versions could miss a small line at the edge of a
+// speech balloon. Give an existing tap one bounded rescan after upgrading.
+function needsComicRefresh(data) { return /^eng-comic-ocr-v[1-5]$/.test(data?.method || ''); }
+
 function boxes() {
   const fragment = document.createDocumentFragment();
   state.data?.groups.forEach((group, g) => group.words.forEach((word, i) => {
@@ -400,7 +405,7 @@ async function go(n,offset=0,tapPoint) {
       const tall=isTallPage(pg.getViewport({scale:1}));state.tallCurrent=tall;
       if(tall&&!state.data)set('#ocr-status','Tap text or scan a speech bubble. Full scans may take longer.');
       const needsUpdate = row?.active === 'ocr' && (legacyComicOcr(book, row.ocr) ||
-        (book.language === 'en-comic' && /^eng-comic-ocr-v[23]$/.test(row.ocr?.method)));
+        needsComicRefresh(row.ocr));
       if (!tall && !tapPoint && (!row || needsUpdate) && state.autoOcr) void recognize(n, false, needsUpdate);
       else if(!tall&&!tapPoint)scheduleNext();
     }),
@@ -427,7 +432,7 @@ async function go(n,offset=0,tapPoint) {
     const rect=sheet.getBoundingClientRect();
     const point={...tapPoint,width:rect.width,height:rect.height,scale:viewport?.scale||1};
     const near=nearestWord(state.data,point,book.language,9);
-    if(near)await pick(near.g,near.w);
+    if(near&&!needsComicRefresh(state.data))await pick(near.g,near.w);
     else {toast('Reading text near your tap…');await recognize(n,false,true,scanAround(point,book.language==='ja-vertical',state.tallCurrent||book.language==='en-comic'||['ko','zh'].includes(bookLanguage(book.language))),undefined,point);}
   }
 }
@@ -474,8 +479,10 @@ async function recognize(n, background = false, force = false, region, ocrOverri
       return;
     }
     if (tapPoint && !nearestWord(data, tapPoint, book.language, 14)) {
-      toast('Tap closer to the text or draw a box around it.');
+      const oldHit=nearestWord(previous,tapPoint,book.language,14);
       setData(state.row);
+      if(oldHit){job.tapPoint=null;await pick(oldHit.g,oldHit.w);}
+      else toast('Tap closer to the text or draw a box around it.');
       return;
     }
     const detectedGroups = data.groups.length;
@@ -483,7 +490,9 @@ async function recognize(n, background = false, force = false, region, ocrOverri
       // A partial tap scan must not delete words previously read in this area.
       const groups = previous.groups.map(group => ({...group, words:[...group.words]}));
       for (const group of data.groups) addLine(groups,group);
-      data = {...data, groups};
+      const base=pg.getViewport({scale:1});
+      data = {...data, groups: /^eng-comic-ocr-v/.test(data.method) ?
+        joinComicParagraphs(groups,base.height/base.width) : groups};
     } else if (region) data = mergeRegion(previous, data, region);
     const hit = tapPoint && nearestWord(data, tapPoint, book.language, 14);
     checkPage(data, book.pages);
@@ -994,7 +1003,7 @@ on('#import-file','change', async e => {
   dialog('#import-language');
 });
 function languageHint() {
-  $('#language-hint').hidden = bookLanguage($('#source-language').value) !== $('#import-target').value;
+  $('#language-hint').hidden = translationSource($('#source-language').value) !== $('#import-target').value;
 }
 on('#source-language','change',languageHint);
 on('#import-target','change',languageHint);
@@ -1015,15 +1024,15 @@ function saveTranslationPreference(target, enabled) {
   if (!current) state.defaultTarget = state.target;
   const destination = state.target;
   return Promise.all([
-    put('prefs', {key:'tapTranslation', value:{target:state.defaultTarget, enabled}}),
+    put('prefs', {key:'tapTranslation', value:{target:state.defaultTarget, enabled, saveOffline:state.saveOffline, schema:2}}),
     current && change('books', current.key, row => row && {...row,translationTarget:destination})
   ]);
 }
 
 function showTranslationSetup() {
   $('#setup-target').value = state.target;
-  $('#setup-target').hidden = !$('#translation-setup').dataset.configured && !state.book;
-  $('label[for="setup-target"]').hidden = $('#setup-target').hidden;
+  $('#setup-target').hidden = false;
+  $('label[for="setup-target"]').hidden = false;
   dialog('#translation-setup');
 }
 
@@ -1041,17 +1050,13 @@ function finishTranslationSetup(enabled) {
 }
 on('#translation-setup form','submit', e => {
   e.preventDefault();
-  finishTranslationSetup(true);
+  finishTranslationSetup(state.allowOnline);
 });
-on('#setup-offline','click', () => finishTranslationSetup(false));
-on('#translation-setup','cancel', e => {
-  e.preventDefault();
-  finishTranslationSetup(false);
-});
-async function translateSelection(confirmed = false) {
+on('#setup-offline','click', () => closeDialog($('#translation-setup')));
+async function translateSelection() {
   const {book, selected, pickTicket, target} = state;
   if (!state.allowOnline || !book || !selected || state.answer?.meaning ||
-      verticalOcrIssue(selected, book) || target === bookLanguage(book.language) ||
+      verticalOcrIssue(selected, book) || target === translationSource(book.language) ||
       !supportsOnline(selected.requestedMode) || !/\p{L}/u.test(selected.original)) return;
   set('#translate-online', 'Try again');
   let parts;
@@ -1060,13 +1065,6 @@ async function translateSelection(confirmed = false) {
   } catch (error) {
     set('#meaning', error.message);
     show('#translate-online', false);
-    return;
-  }
-  if (!confirmed && (parts.length > 1 || selected.mode === 'paragraph' && bookLanguage(book.language) !== 'ja')) {
-    const count = parts.filter(part => /\p{L}/u.test(part)).length;
-    set('#meaning', 'Send this selection to MyMemory in ' + count + (count === 1 ? ' request?' : ' requests?'));
-    set('#translate-online', 'Translate selection');
-    show('#translate-online');
     return;
   }
   if (!navigator.onLine) {
@@ -1079,12 +1077,13 @@ async function translateSelection(confirmed = false) {
   show('#translate-online', false);
   set('#meaning', 'Translating…');
   try {
-    const answer = await translateAndCache(book, selected, target, request.signal, (index, total) => {
+    const answer = await translateOnline(book, selected, target, request.signal, (index, total) => {
       if (total > 1) set('#meaning', 'Translating part ' + index + ' of ' + total + '…');
-    });
+    }, state.saveOffline);
     if (request.signal.aborted || pickTicket !== state.pickTicket) return;
     state.answer = answer;
     renderAnswer(answer);
+    if (state.saveOffline) void renderPageTranslation().catch(error => toast(errorText(error)));
   } catch (error) {
     if (!request.signal.aborted && pickTicket === state.pickTicket) {
       set('#meaning', error.message);
@@ -1094,7 +1093,7 @@ async function translateSelection(confirmed = false) {
     if (state.translationRequest === request) state.translationRequest = null;
   }
 }
-on('#translate-online','click', () => void translateSelection(true));
+on('#translate-online','click', () => void translateSelection());
 for (const [selector, include] of [['#export', true], ['#export-data', false]]) {
   on(selector,'click', () => handle(async () => {
     const book = state.book;
@@ -1310,7 +1309,7 @@ on('#sheet','click', e => {
     y:((finger?.y ?? e.clientY)-rect.top)/rect.height,
     width:rect.width, height:rect.height, scale:viewport?.scale || 1};
   const nearby = nearestWord(state.data, point, state.book.language, 7);
-  if (nearby) {
+  if (nearby && !needsComicRefresh(state.data)) {
     void handle(() => pick(nearby.g, nearby.w));
     return;
   }
@@ -1424,7 +1423,11 @@ on('#online-permission','change', e => {
   if (selected) resetSelection();
   const saved = saveTranslationPreference(state.target, e.currentTarget.checked);
   void handle(() => saved);
-  if (selected) void handle(() => pick(selected.g, selected.w, false));
+  if (selected) void handle(() => pick(selected.g, selected.w, false, false));
+});
+on('#save-offline-translations','change', e => {
+  state.saveOffline = e.currentTarget.checked;
+  void handle(() => put('prefs',{key:'tapTranslation',value:{target:state.defaultTarget,enabled:state.allowOnline,saveOffline:state.saveOffline,schema:2}}));
 });
 on('#setup-translation','click', () => {
   closeDialog($('#preferences'));
@@ -1441,7 +1444,9 @@ function settingsPage(name) {
 for(const button of $$('[data-settings-page]')) button.addEventListener('click',()=>settingsPage(button.dataset.settingsPage));
 on('#settings','click', () => {
   const hasBook=Boolean(state.book && !$('#reader').hidden);
-  for(const id of ['#book-summary','#book-options','#book-translation-options'])show(id,hasBook);
+  for(const id of ['#book-summary','#book-options'])show(id,hasBook);
+  $('#range-open').disabled=!hasBook;
+  show('#prepare-hint',!hasBook);
   show('#no-book-reading',!hasBook);
   settingsPage('general');
   dialog('#preferences');
@@ -1591,9 +1596,14 @@ on('#interface-language','change',e=>{
 void serviceWorker().catch(() => setInstallStatus('failed'));
 await handle(async () => {
   setInterface((await get('prefs','interfaceLanguage'))?.value || 'en');
+  rangeLabel(minimized);
   if(installStatusKey)setInstallStatus(installStatusKey);
   const [active, dark, ocr, books, target, tapTranslation, direction, savedAppearance] = await Promise.all([get('prefs','active'), get('prefs','dark'), get('prefs','autoOCR'), all('books'), get('prefs','translationTarget'), get('prefs','tapTranslation'), get('prefs','rtlPages'), get('prefs','appearance')]);
-  $('#online-permission').checked = state.allowOnline = tapTranslation?.value?.enabled === true;
+  const previous = tapTranslation?.value;
+  // Earlier development previews automatically stored false. An explicit choice in
+  // this independent setting is preserved; the new default is tap-to-translate.
+  $('#online-permission').checked = state.allowOnline = previous?.schema === 2 ? previous.enabled !== false : true;
+  $('#save-offline-translations').checked = state.saveOffline = previous?.schema === 2 && previous.saveOffline === true;
   state.defaultRtl=direction?.value===true;readingDirection(state.defaultRtl);
   state.defaultTarget = state.target = targetLanguage(tapTranslation?.value?.target ?? target?.value ?? 'en');
   state.autoOcr = ocr?.value ?? true;
@@ -1601,8 +1611,8 @@ await handle(async () => {
   appearance=applyAppearance(appearanceSettings(savedAppearance?.value,dark?.value),systemColor.matches);
   const book = books.find(row => row.key === active?.value) || books.sort((a,b) => b.updated-a.updated)[0];
   if (book) await openBook(book.key);
-  if (!tapTranslation) showTranslationSetup();
-  else $('#translation-setup').dataset.configured = 'true';
+  if (previous?.schema !== 2) await put('prefs', {key:'tapTranslation',value:{target:state.defaultTarget,enabled:state.allowOnline,saveOffline:state.saveOffline,schema:2}});
+  $('#translation-setup').dataset.configured = 'true';
 });
 
 function stopRange() {
@@ -1641,7 +1651,7 @@ on('#range-open','click', () => {
     return;
   }
   const {book,page,target} = state;
-  set('#range-target', 'Translate to ' + targetNames[target]);
+  set('#range-target', uiMessage('range') + ' · ' + targetNames[target]);
   for (const field of $$('#range-dialog input')) {
     field.max = book.pages;
     field.value = page;
@@ -1695,17 +1705,17 @@ on('#range-check','click',async () => {
     show('#range-export',plan.pages.some(page=>page.items.length));
     $('#range-export').onclick=()=>download(new Blob([bilingualText(plan)],{type:'text/plain;charset=utf-8'}),'Book-Worm-'+from+'-'+to+'-'+target+'.txt');
     if (!plan.requests) return;
-    if (!state.allowOnline || target === bookLanguage(book.language)) {
-      status('Enable online translation and choose a different target language in Settings.'+skipped);
+    if (!navigator.onLine || target === translationSource(book.language)) {
+      status('Connect to the internet and choose a different target language to prepare new translations.'+skipped);
       return;
     }
     show('#range-send');
     $('#range-send').onclick=async () => {
-      if (signal.aborted || !state.allowOnline || job!==controller) return;
+      if (signal.aborted || !navigator.onLine || job!==controller) return;
       rangeBusy(true);
       try {
         await runRange(plan,book,target,signal,(n,i)=>status('Page '+n+' · Request '+i+' of '+plan.requests));
-        status('Saved. Choose Bilingual or Translation to read.'+skipped);
+        status('Saved for offline reading. Choose Bilingual or Translation to read.'+skipped);
         if (!signal.aborted) {
           if (minimized) {
             toast('Translations saved. Open Settings to view or export.');
@@ -1737,7 +1747,7 @@ if (aiProvider) {
   const preview=$('#ai-preview');
   let payload, request;
   async function reviewAI(region) {
-    const source=bookLanguage(state.book.language),target=state.target;
+    const source=translationSource(state.book.language),target=state.target;
     if (source===target) return toast('Choose a different translation language first.');
     show('#ai-preview',Boolean(region));
     show('#ai-text',!region);

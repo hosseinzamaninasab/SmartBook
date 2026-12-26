@@ -39,7 +39,9 @@ const version = pkg.version + '-' + hash.digest('hex').slice(0, 16);
 await rm(dist, {recursive: true, force: true});
 await mkdir(dist, {recursive: true});
 await cp(fileURLToPath(app), fileURLToPath(dist), {recursive: true});
-const offline = paths.filter(path => path !== 'assets/book-worm-cover.png');
+const html = await readFile(new URL('index.html',dist),'utf8');
+await writeFile(new URL('index.html',dist),html.replace(/(id="about-version">)[^<]+/, (_,prefix)=>prefix+pkg.version));
+const offline = paths;
 await writeFile(new URL('sw.js', dist), template.replace('__VERSION__', JSON.stringify(version))
   .replace('__FILES__', JSON.stringify(offline.map(path => './'+path))));
 await writeFile(new URL('.nojekyll', dist), '');

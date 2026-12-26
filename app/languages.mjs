@@ -1,4 +1,4 @@
-export const languages = Object.freeze({fr:'fra', ar:'ara', de: 'deu', en: 'eng', 'en-comic': 'eng', ja: 'jpn', ru: 'rus', 'ja-vertical': 'jpn_vert', ko:'kor', zh:'chi_sim', 'zh-trad':'chi_tra'});
+export const languages = Object.freeze({fr:'fra', ar:'ara', fa:'fas', de: 'deu', en: 'eng', 'en-comic': 'eng', ja: 'jpn', ru: 'rus', 'ja-vertical': 'jpn_vert', ko:'kor', zh:'chi_sim', 'zh-trad':'chi_tra'});
 export const bookOcr = code => Object.hasOwn(languages, code) ? code : 'de';
 export const bookLanguage = code => code === 'ja-vertical' ? 'ja' : code==='zh-trad'?'zh': code === 'en-comic' ? 'en' : bookOcr(code);
 export const joinTokens = (tokens, language) => tokens.join(['ja','zh'].includes(language) ? '' : ' ');
@@ -81,7 +81,11 @@ export function verticalJapaneseGroups(lines) {
   }));
 }
 
-export const targetNames = Object.freeze({en: 'English', de: 'Deutsch', ja: '日本語', ru: 'Русский', fa: 'Persian', fr:'Français', ar:'العربية'});
+export const targetNames = Object.freeze({en:'English',fa:'فارسی',de:'Deutsch',ja:'日本語',fr:'Français',ar:'العربية',ru:'Русский',ko:'한국어',zh:'简体中文','zh-trad':'繁體中文'});
+export const languageOrder=Object.freeze(Object.keys(targetNames));
+export const localeTag=code=>code==='zh-trad'?'zh-Hant':code==='zh'?'zh-Hans':code;
+export const translationSource=code=>code==='zh-trad'?'zh-trad':bookLanguage(code);
+export const providerLanguage=code=>code==='zh-trad'?'zh-TW':code==='zh'?'zh-CN':code;
 export const targetLanguage = code => Object.hasOwn(targetNames, code) ? code : 'en';
 
 // Unqualified IDs belong to the existing Persian data and backup format.
