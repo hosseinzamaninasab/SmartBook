@@ -3,7 +3,10 @@ const paletteNames=['emerald','terracotta','neon','amber','ocean','plum'];
 const groups=['general','appearance','reading','translation','offline','about'];
 const stored = async page => page.evaluate(async()=> (await (await import('./storage.mjs')).get('prefs','appearance'))?.value);
 async function expectStored(page,palette,mode){
-  await page.waitForFunction(async ([p,m])=>{const row=await (await import('./storage.mjs')).get('prefs','appearance');return row?.value?.palette===p&&row?.value?.mode===m},[palette,mode]);
+  await page.waitForFunction(async ([p,m])=>{
+    const row=await (await import('./storage.mjs')).get('prefs','appearance');
+    return row?.value?.palette===p&&row?.value?.mode===m;
+  },[palette,mode],{polling:100});
 }
 async function group(page,name) {
   await page.locator('[data-settings-page='+name+']').click();
@@ -92,6 +95,21 @@ export async function settingsChecks(page){
   await page.reload();
   await page.waitForFunction(()=>document.documentElement.dataset.palette==='terracotta');
   assert.deepEqual(await stored(page),{palette:'terracotta',mode:'dark'});
+  // A genuine one-time IDB failure must recover the existing preference,
+  // not clear or overwrite it; later real persistence assertions still run.
+  const recovered=await page.evaluate(async()=>{
+    const native=IDBDatabase.prototype.transaction;
+    let injected=false;
+    IDBDatabase.prototype.transaction=function(names,mode,...rest){
+      if(!injected&&mode==='readonly'&&Array.from(names).includes('prefs')){
+        injected=true;throw new DOMException('Synthetic transient read failure','UnknownError');
+      }
+      return native.call(this,names,mode,...rest);
+    };
+    try{return {value:(await (await import('./storage.mjs')).get('prefs','appearance'))?.value,injected};}
+    finally{IDBDatabase.prototype.transaction=native;}
+  });
+  assert.deepEqual(recovered,{value:{palette:'terracotta',mode:'dark'},injected:true});
   await page.locator('#settings').click();
   await group(page,'appearance');
   await page.locator('#appearance-mode').selectOption('system');
