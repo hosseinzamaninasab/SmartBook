@@ -1,10 +1,10 @@
-[![Book Worm — yellow reading glasses resting on an open book](app/assets/book-worm-cover.png)](https://hosseinzamaninasab.github.io/SmartBook/)
+[![Book Worm — yellow reading glasses resting on an open book](app/assets/book-worm-cover.png)](https://hosseinzamaninasab.github.io/Book-Worm/)
 
 # Book Worm
 
 **Read PDF textbooks, EPUB novels and CBZ comics in one place. Tap a word to hear it, translate a sentence, and return later to review what you saved.**
 
-[Open Book Worm](https://hosseinzamaninasab.github.io/SmartBook/) · [Releases](https://github.com/hosseinzamaninasab/SmartBook/releases) · [Contribute](#contribute)
+[Open Book Worm](https://hosseinzamaninasab.github.io/Book-Worm/) · [Releases](https://github.com/hosseinzamaninasab/Book-Worm/releases) · [Contribute](#contribute)
 
 <p dir="ltr"><a href="#english" lang="en">English</a> · <a href="#فارسی" lang="fa">فارسی</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#français" lang="fr">Français</a> · <a href="#العربية" lang="ar">العربية</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#русский" lang="ru">Русский</a></p>
 
@@ -40,7 +40,7 @@ For consistent word lookups, choose **Edit translation → Use for matching word
 
 ### Start reading
 
-1. [Open the reader](https://hosseinzamaninasab.github.io/SmartBook/) and choose **Enable translation** for online translation or **Stay offline** for local reading.
+1. [Open the reader](https://hosseinzamaninasab.github.io/Book-Worm/) and choose **Enable translation** for online translation or **Stay offline** for local reading.
 2. Select **Import book** and choose a PDF, EPUB, CBZ or ZIP. Set **Book language** and **Translate to** together. For example, read a German textbook in English and a Japanese manga in German. Each book remembers its own destination.
 3. Tap a word or sentence. **Listen** uses your browser’s speech engine in the original language. Save words and notes, hide meanings during review, or export saved words for Anki.
    Choose **Paragraph** to translate a longer passage. Book Worm shows the request count for split selections and flags differing numbers for review.
@@ -82,7 +82,7 @@ EPUB uses a reading layout with its own page numbers. Publisher styles, scripts,
 
 Start with [OCR and PDF rendering](app/pdf.mjs), [comic line detection](app/comic-lines.mjs), [Japanese segmentation](app/languages.mjs) or [tap selection](app/hit-test.mjs). Contributions to textbook layouts, speech and accessible review are also welcome.
 
-[Report an issue](https://github.com/hosseinzamaninasab/SmartBook/issues/new) with your browser, device, language pair, steps and expected result. Please use a small original or public-domain test page. Keep private books, translations, study history and credentials out of issues and commits.
+[Report an issue](https://github.com/hosseinzamaninasab/Book-Worm/issues/new) with your browser, device, language pair, steps and expected result. Please use a small original or public-domain test page. Keep private books, translations, study history and credentials out of issues and commits.
 
 <details>
 <summary>Developer guide · build, tests and migration</summary>
@@ -134,7 +134,7 @@ If the old cache used a different provider, pass `--cache-provider MODEL BASE_UR
 
 <h3 dir="rtl" lang="fa">شروع مطالعه</h3>
 <ol dir="rtl" lang="fa">
-<li><a href="https://hosseinzamaninasab.github.io/SmartBook/">نسخه آنلاین Book Worm</a> را باز کنید و حالت آنلاین یا آفلاین را انتخاب کنید.</li>
+<li><a href="https://hosseinzamaninasab.github.io/Book-Worm/">نسخه آنلاین Book Worm</a> را باز کنید و حالت آنلاین یا آفلاین را انتخاب کنید.</li>
 <li>با گزینه Import book فایل خود را وارد کنید؛ زبان کتاب و زبان مقصد ترجمه (از جمله فارسی) را انتخاب کنید.</li>
 <li>برای مانگا، کمیک یا وب‌تون، حالت نمایش مناسب را از تنظیمات انتخاب کنید. برای ترجمه و انتخاب متن به حالت Study بروید.</li>
 <li>برای نصب روی آیفون و آیپد، در Safari از Share → Add to Home Screen استفاده کنید. در اندروید از منوی نصب مرورگر استفاده کنید.</li>
@@ -143,7 +143,7 @@ If the old cache used a different provider, pass `--cache-provider MODEL BASE_UR
 <h3 dir="rtl" lang="fa">حریم خصوصی و مطالعه آفلاین</h3>
 <p dir="rtl" lang="fa">فایل اصلی و پردازش OCR در مرورگر باقی می‌مانند. ترجمه آنلاین فقط متن انتخاب‌شده یا محدوده‌ای را که تایید کرده‌اید به MyMemory ارسال می‌کند، اگر ترجمه محلی موجود نباشد. بعد از تکمیل آماده‌سازی آفلاین، کتاب‌ها، یادداشت‌ها و ترجمه‌های ذخیره‌شده بدون اینترنت در دسترس هستند. قبل از پاک کردن داده‌های مرورگر از گزینه Library → Full backup استفاده کنید. فارسی به عنوان زبان مقصد ترجمه پشتیبانی می‌شود؛ رابط کاربری برنامه به طور کامل فارسی نیست.</p>
 
-<p dir="rtl" lang="fa">از <a href="https://github.com/hosseinzamaninasab/SmartBook/issues/new">گزارش باگ</a>، اصلاح زبان‌ها و مشارکت در توسعه متن‌باز استقبال می‌کنیم. لطفاً برای گزارش‌ها از نمونه‌های عمومی یا ساخته‌شده توسط خودتان استفاده کنید و کتاب‌ها، یادداشت‌ها یا اطلاعات خصوصی را منتشر نکنید.</p>
+<p dir="rtl" lang="fa">از <a href="https://github.com/hosseinzamaninasab/Book-Worm/issues/new">گزارش باگ</a>، اصلاح زبان‌ها و مشارکت در توسعه متن‌باز استقبال می‌کنیم. لطفاً برای گزارش‌ها از نمونه‌های عمومی یا ساخته‌شده توسط خودتان استفاده کنید و کتاب‌ها، یادداشت‌ها یا اطلاعات خصوصی را منتشر نکنید.</p>
 
 ## Deutsch
 
@@ -155,7 +155,7 @@ Wir freuen uns über Fehlermeldungen, Sprachkorrekturen und Beiträge zum Code.
 
 ## Français
 
-[Ouvrir Book Worm](https://hosseinzamaninasab.github.io/SmartBook/) · Importez un PDF, EPUB, CBZ ou ZIP. Choisissez la langue du livre et la langue de traduction. La reconnaissance du texte fonctionne sur votre appareil. Vérifiez la plage de pages avant de transmettre du texte à MyMemory. Vous pouvez exporter un fichier texte bilingue.
+[Ouvrir Book Worm](https://hosseinzamaninasab.github.io/Book-Worm/) · Importez un PDF, EPUB, CBZ ou ZIP. Choisissez la langue du livre et la langue de traduction. La reconnaissance du texte fonctionne sur votre appareil. Vérifiez la plage de pages avant de transmettre du texte à MyMemory. Vous pouvez exporter un fichier texte bilingue.
 
 ## العربية
 
