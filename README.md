@@ -6,7 +6,7 @@
 
 [Open Book Worm](https://hosseinzamaninasab.github.io/SmartBook/) · [Releases](https://github.com/hosseinzamaninasab/SmartBook/releases) · [Contribute](#contribute)
 
-<p dir="ltr"><a href="#english" lang="en">English</a> · <a href="#français" lang="fr">Français</a> · <a href="#العربية" lang="ar">العربية</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#русский" lang="ru">Русский</a></p>
+<p dir="ltr"><a href="#english" lang="en">English</a> · <a href="#فارسی" lang="fa">فارسی</a> · <a href="#deutsch" lang="de">Deutsch</a> · <a href="#français" lang="fr">Français</a> · <a href="#العربية" lang="ar">العربية</a> · <a href="#日本語" lang="ja">日本語</a> · <a href="#русский" lang="ru">Русский</a></p>
 
 ## Comic, manga and webtoon reader (2.1)
 
@@ -119,6 +119,32 @@ If the old cache used a different provider, pass `--cache-provider MODEL BASE_UR
 
 </details>
 
+## فارسی
+
+<p dir="rtl" lang="fa"><strong>Book Worm (بوک ورم)</strong> یک کتاب‌خوان چندزبانه و قابل نصب روی گوشی، تبلت و کامپیوتر است. می‌توانید کتاب‌های درسی، رمان‌ها، مانگا، مانهوا، مانها و کمیک‌ها را در قالب PDF، EPUB، CBZ و ZIP مطالعه کنید.</p>
+
+<h3 dir="rtl" lang="fa">امکانات</h3>
+<ul dir="rtl" lang="fa">
+<li>حالت مطالعه تک‌صفحه‌ای راست‌به‌چپ برای مانگا، نمایش دوصفحه‌ای برای کمیک و اسکرول عمودی پیوسته برای مانهوا و مانها.</li>
+<li>نمایش تصاویر بلند با وضوح بالا، بزرگ‌نمایی، فیلترهای بصری، نشانک و ذخیره محل مطالعه برای هر کتاب.</li>
+<li>تشخیص متن (OCR) روی دستگاه، انتخاب واژه یا حباب گفت‌وگو، شنیدن تلفظ، ترجمه و مرور واژه‌های ذخیره‌شده.</li>
+<li>پشتیبانی از تشخیص متن کره‌ای و چینی ساده و سنتی؛ نوشته‌های تزئینی یا کم‌خوانا ممکن است به اسکن دستی یک ناحیه نیاز داشته باشند.</li>
+<li>ترجمه واژه، جمله، پاراگراف یا صفحات انتخابی و خروجی متن دوزبانه و واژه‌های ذخیره‌شده برای Anki.</li>
+</ul>
+
+<h3 dir="rtl" lang="fa">شروع مطالعه</h3>
+<ol dir="rtl" lang="fa">
+<li><a href="https://hosseinzamaninasab.github.io/SmartBook/">نسخه آنلاین Book Worm</a> را باز کنید و حالت آنلاین یا آفلاین را انتخاب کنید.</li>
+<li>با گزینه Import book فایل خود را وارد کنید؛ زبان کتاب و زبان مقصد ترجمه (از جمله فارسی) را انتخاب کنید.</li>
+<li>برای مانگا، کمیک یا وب‌تون، حالت نمایش مناسب را از تنظیمات انتخاب کنید. برای ترجمه و انتخاب متن به حالت Study بروید.</li>
+<li>برای نصب روی آیفون و آیپد، در Safari از Share → Add to Home Screen استفاده کنید. در اندروید از منوی نصب مرورگر استفاده کنید.</li>
+</ol>
+
+<h3 dir="rtl" lang="fa">حریم خصوصی و مطالعه آفلاین</h3>
+<p dir="rtl" lang="fa">فایل اصلی و پردازش OCR در مرورگر باقی می‌مانند. ترجمه آنلاین فقط متن انتخاب‌شده یا محدوده‌ای را که تایید کرده‌اید به MyMemory ارسال می‌کند، اگر ترجمه محلی موجود نباشد. بعد از تکمیل آماده‌سازی آفلاین، کتاب‌ها، یادداشت‌ها و ترجمه‌های ذخیره‌شده بدون اینترنت در دسترس هستند. قبل از پاک کردن داده‌های مرورگر از گزینه Library → Full backup استفاده کنید. فارسی به عنوان زبان مقصد ترجمه پشتیبانی می‌شود؛ رابط کاربری برنامه به طور کامل فارسی نیست.</p>
+
+<p dir="rtl" lang="fa">از <a href="https://github.com/hosseinzamaninasab/SmartBook/issues/new">گزارش باگ</a>، اصلاح زبان‌ها و مشارکت در توسعه متن‌باز استقبال می‌کنیم. لطفاً برای گزارش‌ها از نمونه‌های عمومی یا ساخته‌شده توسط خودتان استفاده کنید و کتاب‌ها، یادداشت‌ها یا اطلاعات خصوصی را منتشر نکنید.</p>
+
 ## Deutsch
 
 Book Worm ist ein Reader für PDF, EPUB, CBZ und ZIP für Lehrbücher, Romane und Sachbücher. Auch Comics und Manga lassen sich lesen. Die Erkennung von Sprechblasen und senkrechtem Text wird weiter verbessert.
@@ -126,6 +152,14 @@ Book Worm ist ein Reader für PDF, EPUB, CBZ und ZIP für Lehrbücher, Romane un
 Wähle beim Import die Buchsprache und die Zielsprache. Tippe auf ein Wort, um es anzuhören oder zu übersetzen. Gespeicherte Wörter und Notizen sind offline verfügbar. Bei aktivierter Online-Übersetzung geht ausgewählter Text an MyMemory, wenn keine lokale Übersetzung vorliegt.
 
 Wir freuen uns über Fehlermeldungen, Sprachkorrekturen und Beiträge zum Code.
+
+## Français
+
+[Ouvrir Book Worm](https://hosseinzamaninasab.github.io/SmartBook/) · Importez un PDF, EPUB, CBZ ou ZIP. Choisissez la langue du livre et la langue de traduction. La reconnaissance du texte fonctionne sur votre appareil. Vérifiez la plage de pages avant de transmettre du texte à MyMemory. Vous pouvez exporter un fichier texte bilingue.
+
+## العربية
+
+<p dir="rtl" lang="ar">افتح كتابًا بصيغة PDF أو EPUB أو CBZ أو ZIP واختر لغة الكتاب ولغة الترجمة. يعمل التعرف على النصوص على جهازك. راجع نطاق الصفحات قبل إرسال النص إلى MyMemory. يمكنك متابعة القراءة أثناء الترجمة وتصدير النص باللغتين.</p>
 
 ## 日本語
 
@@ -142,11 +176,3 @@ Book Worm — приложение для чтения учебников, ху�
 При импорте книги выберите язык книги и язык перевода. Нажмите на слово, чтобы услышать произношение или увидеть перевод. Сохранённые слова и заметки доступны без интернета. Если онлайн-перевод включён и локального перевода нет, выделенный текст отправляется в MyMemory.
 
 Будем рады сообщениям об ошибках, переводам интерфейса и предложениям по улучшению кода.
-
-## Français
-
-[Ouvrir Book Worm](https://hosseinzamaninasab.github.io/SmartBook/) · Importez un PDF, EPUB, CBZ ou ZIP. Choisissez la langue du livre et la langue de traduction. La reconnaissance du texte fonctionne sur votre appareil. Vérifiez la plage de pages avant de transmettre du texte à MyMemory. Vous pouvez exporter un fichier texte bilingue.
-
-## العربية
-
-<p dir="rtl" lang="ar">افتح كتابًا بصيغة PDF أو EPUB أو CBZ أو ZIP واختر لغة الكتاب ولغة الترجمة. يعمل التعرف على النصوص على جهازك. راجع نطاق الصفحات قبل إرسال النص إلى MyMemory. يمكنك متابعة القراءة أثناء الترجمة وتصدير النص باللغتين.</p>
