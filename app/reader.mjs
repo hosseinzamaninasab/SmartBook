@@ -8,6 +8,7 @@ import {comicPresets, readingSettings, normalizedOffset} from './comic-layout.mj
 import {createSpeaker} from './speech.mjs';
 import {isAndroidNative, androidPlugin, saveAndroidExport, createAndroidSpeaker} from './native-android.mjs';
 import {addLine} from './comic-lines.mjs';
+import {installThemedSelects} from './native-select.mjs';
 import {joinComicParagraphs} from './comic-ocr.mjs';
 import {adjacentWord, nearestWord, scanAround, selectableWord} from './hit-test.mjs';
 import {mergeRegion} from './ocr-region.mjs';
@@ -1579,6 +1580,13 @@ function connection() {
   set('#connection span', navigator.onLine ? 'Online' : 'Offline');
 }
 if(nativeAndroid){
+  installThemedSelects();
+  const back=$('#comic-return');
+  document.querySelector('.head-actions').prepend(back);
+  // Keep the text node intact for the existing interface locale implementation.
+  const relabel=()=>{const name=back.textContent.trim().replace(/^←\s*/,'');back.title=name;back.setAttribute('aria-label',name);};
+  new MutationObserver(relabel).observe(back,{childList:true,characterData:true,subtree:true});
+  relabel();
   window.bookWormNativeBack=()=>{
     if(state.pending || nativeExportBusy){toast('Finish importing or exporting first.');return true;}
     const modal=[...document.querySelectorAll('dialog[open]')].at(-1);

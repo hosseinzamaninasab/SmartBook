@@ -466,3 +466,25 @@ html[dir=rtl] .panel,html[dir=rtl] dialog{direction:rtl;text-align:start}
 .about-brand{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.about-brand img.about-cover{display:block;width:100%;height:auto;max-height:none;object-fit:contain;border-radius:12px;aspect-ratio:1734/907}.about-brand .about-version{margin:0}#about-collaboration{margin-top:8px;font-size:14px;line-height:1.65;color:var(--ink);border-top:1px solid var(--line);padding-top:10px;width:100%}
 
 :root[data-native-android=true] dialog::backdrop{backdrop-filter:none}
+
+/* Android-only compact reader return; the browser retains its original layout. */
+:root[data-native-android=true] .head-actions #comic-return{
+  position:relative;margin:0;align-self:center;flex:none;width:40px;height:40px;min-width:40px;
+  padding:0;font-size:0;color:var(--accent);border:1px solid var(--line);border-radius:11px;background:var(--wash)
+}
+:root[data-native-android=true] .head-actions #comic-return::before{content:'↩';font:23px/1 system-ui;margin:auto}
+@media(max-width:390px){
+  :root[data-native-android=true] .topbar{gap:4px}
+  :root[data-native-android=true] .head-actions{gap:2px}
+  :root[data-native-android=true] .head-actions button{min-width:35px;padding-inline:6px}
+  :root[data-native-android=true] .head-actions #comic-return{width:35px;min-width:35px;padding:0}
+}
+#native-select-menu{width:min(440px,calc(100% - 32px));max-height:80dvh;padding:14px;border:1px solid var(--line);border-radius:22px;background:var(--paper);color:var(--ink)}
+#native-select-menu[open]{display:flex;flex-direction:column;gap:7px}
+#native-select-menu .dialog-head{flex:none;padding:0 3px;margin:0}
+#native-select-menu h2{font-size:16px;overflow-wrap:anywhere}
+.native-select-items{overflow:auto;min-height:0;display:grid;gap:5px}
+.native-select-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;text-align:start;padding:10px 14px;background:var(--bg);color:var(--ink);border-color:var(--line)}
+.native-select-option[aria-pressed=true]{color:var(--accent);background:var(--wash);font-weight:700;border-color:var(--accent)}
+.native-select-check{width:22px;height:22px;display:grid;place-items:center;flex:none;border:1px solid var(--line);border-radius:50%;font-weight:700}
+.native-select-option[aria-pressed=true] .native-select-check{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}

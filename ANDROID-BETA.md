@@ -2,7 +2,14 @@
 
 The Android wrapper is developed only on `feature/android-beta`, based on the verified Book Worm web reader 2.3.0. The stable `main` and GitHub Pages deployment remain independent.
 
-## Beta 2
+## Beta 3
+
+- Native English comic region OCR uses the Apache-2.0 [Tesseract4Android 4.9.0](https://github.com/adaptech-cz/Tesseract4Android) OpenMP library, pinned in Gradle and verified by SHA-256 in CI. It uses the bundled English model locally; no external OCR service or telemetry. The closed-bubble isolation approach is inspired by [Seeneva](https://github.com/Seeneva/seeneva-reader-android) (no code or models copied).
+- One PDF region render, light/dark bubble normalization, word geometry, and bounded missing-line retries; the existing local WebAssembly engine remains the fallback for other layouts and languages. OCR timing is measured separately from network translation.
+- Themed single-choice menus follow all six palettes and light/dark appearance; a compact accessible return-to-reading button sits in the header.
+- Application ID `io.github.hosseinzamaninasab.bookworm.beta.comic`, name Book Worm Beta 3, version `2.3.0-beta.3` (23003). Installs alongside earlier betas without deleting their data.
+
+## Beta 2 (previous)
 
 - Android application ID: `io.github.hosseinzamaninasab.bookworm.beta.perf` (side-by-side performance beta; beta.1 stays installed and its data stays intact).
 - Android version: `2.3.0-beta.2`, version code 23002, min SDK 24, target/compile SDK 36.

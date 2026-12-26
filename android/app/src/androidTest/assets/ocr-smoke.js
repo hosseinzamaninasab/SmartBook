@@ -15,6 +15,7 @@ window.__bwSmoke=null;
     await storage.remove('prefs','android-smoke');
     const {ocrJob,openPdf,nativeOcrStats,releaseNativeOcr}=await import(local('./pdf.mjs'));
     const {scanAround,nearestWord}=await import(local('./hit-test.mjs'));
+    const {nativeComicStats}=await import(local('./native-comic-ocr.mjs'));
     await document.fonts.load('50px Vazirmatn');
     const canvas=document.createElement('canvas');
     canvas.width=800;canvas.height=15000;
@@ -25,6 +26,13 @@ window.__bwSmoke=null;
     for(const [text,y] of [["I'M",7758],['READY',7800],['NOW!',7842]])ctx.fillText(text,400,y);
     ctx.font='bold 25px sans-serif';ctx.fillText('GO!',660,7804);
     ctx.fillStyle='#333';ctx.font='bold 28px sans-serif';ctx.fillText('ANOTHER LEVEL',400,11200);
+    // Closed black speech balloon with white condensed three-line text.
+    ctx.fillStyle='#777';ctx.fillRect(0,9000,800,550);
+    ctx.fillStyle='#080808';ctx.beginPath();
+    for(const [x,y] of [[225,9140],[400,9070],[575,9140],[575,9320],[400,9390],[225,9320]])ctx.lineTo(x,y);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 30px sans-serif';
+    for(const [text,y] of [['WAIT FOR ME',9195],['THE DOOR IS',9237],['OPEN NOW!',9279]])ctx.fillText(text,400,y);
     const jpeg=Uint8Array.from(atob(canvas.toDataURL('image/jpeg',.97).split(',')[1]),c=>c.charCodeAt(0));
     canvas.width=canvas.height=0;
     // A real, image-only PDF with the same tall dimensions as the reported file.
@@ -46,16 +54,51 @@ window.__bwSmoke=null;
     const started=performance.now();
     pdf=await openPdf(new Blob(chunks,{type:'application/pdf'}));const pg=await pdf.getPage(1);
     const size=pg.getViewport({scale:1}),openMs=Math.round(performance.now()-started);
-    const reads=[];
-    for(const [y,expected] of [[422,'HELLO WORLD'],[7786,"I'M READY NOW"],[11190,'ANOTHER LEVEL']]){
+    const reads=[],baseline=[];
+    const examples=[[422,'HELLO WORLD'],[7786,"I'M READY NOW"],[11190,'ANOTHER LEVEL'],[9225,'WAIT FOR ME THE DOOR IS OPEN NOW']];
+    for(const [y,expected] of examples.slice(0,3)){
+      const point={x:.5,y:y/15000,width:390,height:390*15000/800,scale:1};
+      const began=performance.now();
+      const result=await ocrJob(pg,()=>{},'en-comic',scanAround(point,false,true),point,false).promise;
+      const hit=nearestWord(result,point,'en-comic',14);
+      baseline.push({expected,selected:hit?result.groups[hit.g].words.map(w=>w[0]).join(' '):'',ms:Math.round(performance.now()-began)});
+    }
+    const beforePersian=nativeOcrStats();
+    releaseNativeOcr();
+    for(const [y,expected] of examples){
       const point={x:.5,y:y/15000,width:390,height:390*15000/800,scale:1};
       const began=performance.now();
       const result=await ocrJob(pg,()=>{},'en-comic',scanAround(point,false,true),point).promise;
       const hit=nearestWord(result,point,'en-comic',14);
       const selected=hit?result.groups[hit.g].words.map(word=>word[0]).join(' '):'';
-      reads.push({expected,selected,ms:Math.round(performance.now()-began)});
+      reads.push({expected,selected,method:result.method,ms:Math.round(performance.now()-began),stats:nativeComicStats()});
     }
-    const beforePersian=nativeOcrStats();
+    // The actual mobile app must override Android's green popup; exercise the
+    // real select, all selectable palettes, and the navigation button location.
+    const settings=document.querySelector('#settings');settings.click();
+    const select=document.querySelector('#interface-language'),menu=document.querySelector('#native-select-menu');
+    const root=document.documentElement;
+    const originalPalette=root.dataset.palette,originalDark=root.classList.contains('dark');
+    const themes=[];
+    for(const palette of ['emerald','terracotta','neon','amber','ocean','plum']){
+      root.dataset.palette=palette;
+      for(const dark of [false,true]){
+        root.classList.toggle('dark',dark);select.click();
+        const option=menu.querySelector('.native-select-option');
+        const style=getComputedStyle(option);
+        const probe=document.createElement('span');probe.style.backgroundColor='var(--wash)';document.body.append(probe);
+        const matches=style.backgroundColor===getComputedStyle(probe).backgroundColor;probe.remove();
+        themes.push(menu.open&&matches&&menu.querySelectorAll('.native-select-option').length===10);
+        menu.close();await new Promise(r=>setTimeout(r,25));
+      }
+    }
+    root.dataset.palette=originalPalette;root.classList.toggle('dark',originalDark);
+    select.click();menu.querySelectorAll('.native-select-option')[1].click();
+    const changeWorks=select.value==='fa'&&root.lang.startsWith('fa');
+    await new Promise(r=>setTimeout(r,25));
+    select.click();menu.querySelectorAll('.native-select-option')[0].click();
+    const backLocated=!!document.querySelector('.head-actions #comic-return');
+    document.querySelector('#preferences').close();
     await pdf.destroy();pdf=null;
     const pageFor={pageNumber:1,getViewport:({scale})=>({width:980*scale,height:520*scale}),render:({canvasContext:c,viewport:v})=>{
       const scale=v.width/980;c.fillStyle='#fff';c.fillRect(0,0,v.width,v.height);c.fillStyle='#000';
@@ -66,13 +109,15 @@ window.__bwSmoke=null;
     const persianStart=performance.now(),fa=await ocrJob(pageFor,()=>{},'fa').promise;
     const faText=fa.groups.flatMap(g=>g.words.map(w=>w[0])).join(' ');
     const stats=nativeOcrStats();releaseNativeOcr();
-    window.__bwSmokeText=JSON.stringify({openMs,reads,persian:faText,persianMs:Math.round(performance.now()-persianStart),beforePersian,stats});
-    window.__bwSmoke=Boolean(info.version==='2.3.0-beta.2' && staged.written===3 && model.ok &&
+    window.__bwSmokeText=JSON.stringify({openMs,reads,baseline,themes,changeWorks,backLocated,persian:faText,persianMs:Math.round(performance.now()-persianStart),beforePersian,stats});
+    window.__bwSmoke=Boolean(info.version==='2.3.0-beta.3' && staged.written===3 && model.ok &&
       isSecureContext && stored.value==='ok' && !navigator.serviceWorker?.controller &&
       size.width===800 && size.height===15000 &&
       /HELLO WORLD/i.test(reads[0].selected) && /I['’]M READY NOW/i.test(reads[1].selected) &&
       !/GO/i.test(reads[1].selected) && /ANOTHER LEVEL/i.test(reads[2].selected) &&
-      faText.includes('سلام') && beforePersian.created===1 && beforePersian.reused===2 && stats.created===2);
+      /WAIT FOR ME THE DOOR IS OPEN NOW/i.test(reads[3].selected) && reads[3].method==='eng-comic-ocr-v8' && reads[3].stats.isolated &&
+      reads.slice(0,3).filter(r=>r.method==='eng-comic-ocr-v8').length>=2 && themes.every(Boolean) && changeWorks && backLocated &&
+      faText.includes('سلام') && beforePersian.created===1 && beforePersian.reused===2);
   }catch(e){window.__bwSmoke=false;window.__bwSmokeError=String(e);}
   finally{if(pdf)await pdf.destroy().catch(()=>{});}
 })();

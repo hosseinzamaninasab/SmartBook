@@ -1,5 +1,6 @@
 import {addLine, detectLines, missedLines} from './comic-lines.mjs';
 import {isAndroidNative} from './native-android.mjs';
+import {nativeComicPlugin,scanNativeComic} from './native-comic-ocr.mjs';
 import {createWarmWorkerPool} from './ocr-worker-pool.mjs';
 import {nearestWord} from './hit-test.mjs';
 import {boostComicContrast, comicDetailRegion, comicPageRegions, comicTextScore, comicWords,
@@ -110,8 +111,8 @@ export const releaseNativeOcr=()=>nativeWorkers.close();
 if(typeof document!=='undefined') document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden')releaseNativeOcr();
 });
-export function ocrJob(pg, onProgress, language = 'de', region, tapPoint) {
-  let worker, lease, render, rejectCancel, cancelled = false, succeeded=false;
+export function ocrJob(pg, onProgress, language = 'de', region, tapPoint, preferNative = true) {
+  let worker, lease, render, nativeComic, rejectCancel, cancelled = false, succeeded=false;
   const native=isAndroidNative();
   const cancellation = new Promise((_, reject) => { rejectCancel = reject; });
   const canvas = document.createElement('canvas');
@@ -119,6 +120,18 @@ export function ocrJob(pg, onProgress, language = 'de', region, tapPoint) {
     if (cancelled) throw new DOMException('OCR cancelled', 'AbortError');
   };
   const promise = (async () => {
+    const bounds=pg.getViewport({scale:1});
+    if(preferNative && native && region && tapPoint && (language==='en-comic'||language==='en'&&bounds.height/bounds.width>=5)){
+      nativeComic=nativeComicPlugin();
+      if(nativeComic){
+        try {
+          const result=await scanNativeComic(pg,region,tapPoint,nativeComic,requireActive,value=>render=value,onProgress);
+          requireActive();
+          if(result){succeeded=true;return result;}
+        }catch(error){requireActive();} // Bounded local fallback, never send an image.
+        finally{nativeComic=null;}
+      }
+    }
     engineScript ||= new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.src = new URL('tesseract.min.js', vendor).href;
@@ -320,6 +333,7 @@ export function ocrJob(pg, onProgress, language = 'de', region, tapPoint) {
     cancelled = true;
     rejectCancel(new DOMException('OCR cancelled', 'AbortError'));
     render?.cancel();
+    if(nativeComic)void nativeComic.cancel().catch(()=>{});
     if(lease){nativeWorkers.release(lease,false);lease=null;worker=undefined;}
     else if(worker){void worker.terminate();worker=undefined;}
     canvas.width = canvas.height = 0;
