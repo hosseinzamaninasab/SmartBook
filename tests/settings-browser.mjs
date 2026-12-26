@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+const paletteNames=['emerald','terracotta','neon','amber','ocean','plum'];
+const groups=['general','appearance','reading','translation','offline'];
+const stored = async page => page.evaluate(async()=> (await (await import('./storage.mjs')).get('prefs','appearance'))?.value);
+async function expectStored(page,palette,mode){
+  await page.waitForFunction(async ([p,m])=>{const row=await (await import('./storage.mjs')).get('prefs','appearance');return row?.value?.palette===p&&row?.value?.mode===m},[palette,mode]);
+}
+async function group(page,name) {
+  await page.locator('[data-settings-page='+name+']').click();
+  for(const g of groups) assert.equal(await page.locator('#settings-'+g).isVisible(),g===name);
+}
+export async function settingsChecks(page){
+  const before=page.viewportSize();
+  await page.locator('#settings').click();
+  assert.equal(await page.locator('#settings-language-label').textContent(),'Interface language');
+  assert.equal(await page.locator('#book-summary').isVisible(),false);
+  await page.locator('#interface-language').selectOption('fr');
+  assert.equal(await page.locator('#settings-language-label').textContent(),'Langue de l’interface');
+  await page.locator('#interface-language').selectOption('ar');
+  assert.equal(await page.locator('#settings-language-label').textContent(),'لغة الواجهة');
+  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
+  await group(page,'appearance');
+  assert.equal(await page.locator('#appearance-mode-label').textContent(),'وضع الألوان');
+  await group(page,'general');
+  await page.locator('#interface-language').selectOption('en');
+  await group(page,'appearance');
+  for (const mode of ['light','dark']) {
+    await page.locator('#appearance-mode').selectOption(mode);
+    for (const palette of paletteNames){
+      await page.locator('.theme-card[data-palette='+palette+']').click();
+      await expectStored(page,palette,mode);
+      assert.equal(await page.locator('html').getAttribute('data-palette'),palette);
+      assert.equal(await page.locator('html').evaluate(el=>el.classList.contains('dark')),mode==='dark');
+      assert.equal(await page.locator('.theme-card[aria-pressed=true]').count(),1);
+      const contrast=await page.evaluate(()=>{
+        const css=getComputedStyle(document.documentElement);
+        const luminance=hex=>hex.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+        const cv=name=>{let hex=css.getPropertyValue('--'+name).trim();if(hex.length===4)hex='#'+[...hex.slice(1)].map(x=>x+x).join('');return luminance(hex);};
+        const pairs=[['ink','paper'],['soft','paper'],['accent','paper'],['accent-ink','accent'],['soft','bg'],['accent','bg']];
+        return pairs.map(pair=>{const [a,b]=pair.map(cv).sort((x,y)=>y-x);return (a+.05)/(b+.05);});
+      });
+      assert.ok(contrast.every(v=>v>=4.5),palette+' '+mode+' '+contrast);
+    }
+  }
+  for(const width of [320,390,768,1366]){
+    await page.setViewportSize({width,height:width<600?844:900});
+    for(const name of groups){
+      await group(page,name);
+      assert.ok(await page.evaluate(()=>{const d=document.querySelector('#preferences'),b=document.querySelector('.settings-body'),r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&b.scrollWidth<=b.clientWidth+1;}),'Settings overflow at '+width+' '+name);
+    }
+  }
+  await group(page,'appearance');
+  await page.locator('#appearance-mode').selectOption('dark');
+  await page.locator('.theme-card[data-palette=terracotta]').click();
+  await expectStored(page,'terracotta','dark');
+  await page.locator('#preferences [data-close]').click();
+  await page.reload();
+  await page.waitForFunction(()=>document.documentElement.dataset.palette==='terracotta');
+  assert.deepEqual(await stored(page),{palette:'terracotta',mode:'dark'});
+  await page.locator('#settings').click();
+  await group(page,'appearance');
+  await page.locator('#appearance-mode').selectOption('system');
+  await page.locator('.theme-card[data-palette=emerald]').click();
+  await expectStored(page,'emerald','system');
+  await page.emulateMedia({colorScheme:'dark'});
+  await page.waitForFunction(()=>document.documentElement.classList.contains('dark'));
+  await page.emulateMedia({colorScheme:'light'});
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('dark'));
+  await group(page,'offline');
+  await page.locator('#settings-library').click();
+  await page.locator('#library').waitFor();
+  await page.locator('#library [data-close]').click();
+  if(before)await page.setViewportSize(before);
+  await page.emulateMedia({colorScheme:null});
+  console.log('settings: all 5 categories, 6 palettes × 2 modes, 4 widths, contrast, locale, system mode, stored preference and library shortcut');
+}

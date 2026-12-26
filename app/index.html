@@ -227,29 +227,78 @@
     <button class="primary" id="comic-apply">Apply layout</button>
     <h3 id="comic-bookmarks-heading">Bookmarked pages</h3><div id="comic-bookmarks" class="toolbar-group"></div>
   </dialog>
-  <dialog id="preferences">
-    <div class="dialog-head"><h2>Settings</h2><button data-close aria-label="Close">×</button></div>
-    <label for="interface-language">Interface · Interface utilisateur · الواجهة</label><select id="interface-language"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>
-      <div id="book-options" hidden>
-        <div class="book-name"><p id="book-title" dir="auto"></p><small id="book-progress"></small></div>
-        <fieldset id="reading-mode" aria-label="Reading mode">
-          <button data-view="pdf" title="Original book" aria-pressed="true">Original</button>
-          <button data-view="both" title="Original and translation" aria-pressed="false">Bilingual</button>
-          <button data-view="fa" title="Page translation" aria-pressed="false">Translation</button>
-        </fieldset>
-        <button id="comic-options">Comic reader layouts</button>
-        <button id="range-open">Translate pages</button>
-        <button id="focus-reader" title="Focus mode" aria-label="Focus mode" aria-pressed="false">◫</button>
-        <button id="contents" title="Contents" aria-label="Contents"><span >Contents</span><span aria-hidden="true">☰</span></button>
+  <dialog id="preferences" aria-labelledby="settings-title">
+    <div class="dialog-head settings-head">
+      <div><h2 id="settings-title">Settings</h2><p id="settings-subtitle">Make Book Worm yours.</p></div><button data-close aria-label="Close">×</button>
+    </div>
+    <div id="book-summary" hidden>
+      <span class="settings-book-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-3-10-2v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2Zm0 0v15"/></svg></span><div class="book-name"><p id="book-title" dir="auto"></p><small id="book-progress"></small></div>
+    </div>
+    <div class="settings-shell">
+      <nav class="settings-nav" aria-label="Settings categories">
+        <button type="button" data-settings-page="general" aria-controls="settings-general" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg><span class="settings-nav-label-full" id="settings-nav-general">General</span><span class="settings-nav-label-short" id="settings-nav-short-general">General</span><span aria-hidden="true" class="settings-chevron">›</span></button>
+        <button type="button" data-settings-page="appearance" aria-controls="settings-appearance" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 .5-4c-1.8-.5-1.5-3 1-3h2a4 4 0 0 0 4-4c0-4-4-7-9-7Z"/><circle cx="7" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8" r="1"/></svg><span class="settings-nav-label-full" id="settings-nav-appearance">Appearance</span><span class="settings-nav-label-short" id="settings-nav-short-appearance">Style</span><span aria-hidden="true" class="settings-chevron">›</span></button>
+        <button type="button" data-settings-page="reading" aria-controls="settings-reading" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-3-10-2v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2Zm0 0v15"/></svg><span class="settings-nav-label-full" id="settings-nav-reading">Reading</span><span class="settings-nav-label-short" id="settings-nav-short-reading">Reading</span><span aria-hidden="true" class="settings-chevron">›</span></button>
+        <button type="button" data-settings-page="translation" aria-controls="settings-translation" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h11M8 3v2m4 0c0 6-4 10-9 13M5 9c2 3 4 5 7 7m2 5 4-11 4 11m-6.5-4h5"/></svg><span class="settings-nav-label-full" id="settings-nav-translation">Translation &amp; OCR</span><span class="settings-nav-label-short" id="settings-nav-short-translation">Translate</span><span aria-hidden="true" class="settings-chevron">›</span></button>
+        <button type="button" data-settings-page="offline" aria-controls="settings-offline" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5c0-2 16-2 16 0v14c0 2-16 2-16 0ZM4 5c0 2 16 2 16 0M4 12c0 2 16 2 16 0"/></svg><span class="settings-nav-label-full" id="settings-nav-offline">Offline &amp; data</span><span class="settings-nav-label-short" id="settings-nav-short-offline">Offline</span><span aria-hidden="true" class="settings-chevron">›</span></button>
+      </nav>
+      <div class="settings-body">
+        <section class="settings-page" id="settings-general" aria-labelledby="settings-general-title">
+          <div class="settings-section-head"><h3 id="settings-general-title">General</h3><p id="settings-general-help">Choose the language of the reader controls.</p></div>
+          <div class="settings-card settings-row"><label for="interface-language" id="settings-language-label">Interface language</label><select id="interface-language"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select></div>
+        </section>
+        <section class="settings-page" id="settings-appearance" aria-labelledby="settings-appearance-title" hidden>
+          <div class="settings-section-head"><h3 id="settings-appearance-title">Appearance</h3><p id="settings-appearance-help">Pick a palette and a light or dark reading environment.</p></div>
+          <div class="settings-card settings-row"><label for="appearance-mode" id="appearance-mode-label">Color mode</label><select id="appearance-mode"><option value="system" id="appearance-system">System</option><option value="light" id="appearance-light">Light</option><option value="dark" id="appearance-dark">Dark</option></select></div>
+          <div class="settings-theme-label" id="theme-palette-label">Themes</div>
+          <div class="theme-grid" role="group" aria-labelledby="theme-palette-label">
+              <button type="button" class="theme-card" data-palette="emerald" aria-pressed="true"><span class="theme-preview" aria-hidden="true"><i></i><i></i><i></i></span><span id="palette-emerald">Emerald & Gold</span><span class="theme-check" aria-hidden="true">✓</span></button>
+              <button type="button" class="theme-card" data-palette="terracotta" aria-pressed="false"><span class="theme-preview" aria-hidden="true"><i></i><i></i><i></i></span><span id="palette-terracotta">Terracotta</span><span class="theme-check" aria-hidden="true">✓</span></button>
+              <button type="button" class="theme-card" data-palette="neon" aria-pressed="false"><span class="theme-preview" aria-hidden="true"><i></i><i></i><i></i></span><span id="palette-neon">Neon Circuit</span><span class="theme-check" aria-hidden="true">✓</span></button>
+              <button type="button" class="theme-card" data-palette="amber" aria-pressed="false"><span class="theme-preview" aria-hidden="true"><i></i><i></i><i></i></span><span id="palette-amber">Amber Orange</span><span class="theme-check" aria-hidden="true">✓</span></button>
+              <button type="button" class="theme-card" data-palette="ocean" aria-pressed="false"><span class="theme-preview" aria-hidden="true"><i></i><i></i><i></i></span><span id="palette-ocean">Midnight Ocean</span><span class="theme-check" aria-hidden="true">✓</span></button>
+              <button type="button" class="theme-card" data-palette="plum" aria-pressed="false"><span class="theme-preview" aria-hidden="true"><i></i><i></i><i></i></span><span id="palette-plum">Velvet Plum</span><span class="theme-check" aria-hidden="true">✓</span></button>
+          </div>
+          <p class="settings-note" id="appearance-note">Themes change the interface, not the colors of your book pages.</p>
+        </section>
+        <section class="settings-page" id="settings-reading" aria-labelledby="settings-reading-title" hidden>
+          <div class="settings-section-head"><h3 id="settings-reading-title">Reading</h3><p id="settings-reading-help">Adjust the layout and navigation of your books.</p></div>
+          <div id="book-options" hidden>
+            <div class="settings-card"><p class="settings-row-title" id="reading-view-label">Study view</p>
+              <fieldset id="reading-mode" aria-label="Reading mode">
+                <button data-view="pdf" title="Original book" aria-pressed="true">Original</button>
+                <button data-view="both" title="Original and translation" aria-pressed="false">Bilingual</button>
+                <button data-view="fa" title="Page translation" aria-pressed="false">Translation</button>
+              </fieldset>
+              <button class="settings-action" id="comic-options">Comic reader layouts</button>
+              <button class="settings-action" id="focus-reader" title="Focus mode" aria-label="Focus mode" aria-pressed="false">Focus mode</button>
+              <button class="settings-action" id="contents" title="Contents" aria-label="Contents"><span>Contents</span><span aria-hidden="true">☰</span></button>
+            </div>
+          </div>
+          <p class="settings-note" id="no-book-reading" hidden>Open a book to see its reading layouts and viewing options.</p>
+          <div class="settings-card"><label class="settings-switch"><input id="rtl-pages" type="checkbox"><span><strong id="reading-direction-label">Right-to-left pages</strong><small id="reading-direction-help">Turn pages in manga reading order.</small></span></label></div>
+        </section>
+        <section class="settings-page" id="settings-translation" aria-labelledby="settings-translation-title" hidden>
+          <div class="settings-section-head"><h3 id="settings-translation-title">Translation &amp; OCR</h3><p id="settings-translation-help">Control text recognition and online translation.</p></div>
+          <div class="settings-card">
+            <label class="settings-switch"><input id="auto-ocr" type="checkbox" checked><span><strong id="auto-ocr-label">Automatic OCR</strong><small id="auto-ocr-help">Scan this page and the next automatically.</small></span></label>
+            <label class="settings-switch"><input id="online-permission" type="checkbox"><span><strong id="online-label">MyMemory translation</strong><small id="online-help">Send selected text only when online translation is enabled.</small></span></label>
+            <button class="settings-action" id="setup-translation">Translation language</button>
+            <div id="book-translation-options" hidden><button class="settings-action" id="range-open">Translate pages</button></div>
+          </div>
+        </section>
+        <section class="settings-page" id="settings-offline" aria-labelledby="settings-offline-title" hidden>
+          <div class="settings-section-head"><h3 id="settings-offline-title">Offline &amp; data</h3><p id="settings-offline-help">Keep reading anywhere and protect your library.</p></div>
+          <div class="settings-card">
+            <p class="settings-status"><span class="settings-status-dot" aria-hidden="true"></span><span id="install-state" role="status"></span></p>
+            <button class="settings-action" id="install">Install app</button>
+            <p id="install-guide" class="settings-note" hidden>Android users can install from the Chrome menu. On iPhone or iPad, open Safari, tap Share and select Add to Home Screen.</p>
+            <button class="settings-action" id="settings-library">Library &amp; backups</button>
+            <a class="settings-action settings-link" id="settings-guide" href="./guide.html" target="_blank" rel="noopener"><span id="settings-guide-label">Moving books between devices</span> <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
       </div>
-    <div class="toolbar-group"><button id="theme">Dark mode</button><button id="install">Install app</button></div>
-    <label class="ocr-preference"><input id="auto-ocr" type="checkbox" checked> Scan this page and the next automatically</label>
-    <label class="ocr-preference"><input id="online-permission" type="checkbox"> Translate selections with MyMemory</label>
-    <button id="setup-translation">Translation language</button>
-    <label class="ocr-preference"><input id="rtl-pages" type="checkbox"> Turn pages right to left</label>
-    <p id="install-state" class="muted" role="status"></p>
-    <p id="install-guide" hidden>Android users can install from the Chrome menu. On iPhone or iPad, open Safari, tap Share and select Add to Home Screen.</p>
-    <a href="./guide.html" target="_blank" rel="noopener">Moving books between devices</a>
+    </div>
   </dialog>
   <dialog id="ai-dialog">
     <div class="dialog-head"><h2>Private AI</h2><button data-close aria-label="Close">×</button></div>

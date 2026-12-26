@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 export async function archiveChecks(page) {
   await page.locator('#settings').click();
+  await page.locator('[data-settings-page=translation]').click();
   await page.locator('#auto-ocr').uncheck();
   await page.locator('#preferences [data-close]').click();
   const png = await readFile(new URL('../app/assets/icon-192.png',import.meta.url));
@@ -39,6 +40,7 @@ export async function archiveChecks(page) {
   assert.equal(await page.locator('#preferences h2').textContent(),'Paramètres');
   await page.locator('#interface-language').selectOption('ar');
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
+  await page.locator('[data-settings-page=translation]').click();
   await page.locator('#range-open').click();
   await page.locator('#range-all').click();
   assert.equal(await page.locator('#range-from').inputValue(),'1');
