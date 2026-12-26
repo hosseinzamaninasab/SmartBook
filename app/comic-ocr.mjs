@@ -1,11 +1,11 @@
 const englishToken = /^[^\p{L}\p{N}]*([A-Za-z]+(?:[’'-][A-Za-z]+)*|[0-9]+)[^\p{L}\p{N}]*$/u;
 
-export function comicWords(words, width, height, region = false, anchoredLine = false) {
+export function comicWords(words, width, height, region = false, anchoredLine = false, tentative = false) {
   const maxHeight = Math.min(width, height) * (region ? .85 : .12);
   const candidates = words.flatMap(word => {
     const {text, bbox: {x0,y0,x1,y1}, confidence} = word;
     const token = text.trim().match(englishToken)?.[1];
-    if (!token || confidence < 65) return [];
+    if (!token || confidence < (tentative && anchoredLine ? 48 : 65)) return [];
     const w = x1-x0, h = y1-y0;
     const size = token.replace(/[’'-]/gu, '').length;
     if (w <= 0 || h <= 0 || h > maxHeight || w > width * .88 || w > h * size * 1.65) return [];
@@ -13,7 +13,7 @@ export function comicWords(words, width, height, region = false, anchoredLine = 
   });
   const supported = candidates.length >= 2 && candidates.some(({size}) => size >= 3);
   return candidates.filter(({word, size}) =>
-    supported || (anchoredLine && word.confidence >= 72) ||
+    supported || (anchoredLine && word.confidence >= (tentative ? 48 : 72)) ||
     (region || size >= 3) && word.confidence >= 82).map(({word}) => word);
 }
 
@@ -138,6 +138,24 @@ function samePosition(a, b) {
 export function sameComicWord(a, b) {
   const normalize = word => word[0].replace(/[^a-z0-9]/gi, '').toLowerCase();
   return samePosition(a,b) && normalize(a) === normalize(b);
+}
+
+// Some clean, narrow contractions receive surprisingly low Tesseract scores
+// (especially with italic raster fonts). Rescue only a short line supported by
+// the independent ink-row detector, and only when two recognition passes
+// agree on the *same* text and location. Keep the measured confidence.
+export function recoverShortLine(passes) {
+  const candidates=passes.flatMap((groups,pass)=>groups.flatMap(g=>g.words.map(word=>({word,pass}))));
+  const normalize=word=>word[0].normalize('NFC').replace(/[’‘]/gu,"'").toLowerCase();
+  const best=candidates.filter(({word,pass})=>{
+    if(word[5]<60 || word[0].replace(/[^a-z0-9]/gi,'').length>4)return false;
+    return candidates.some(other=>other.pass!==pass && other.word[5]>=48 &&
+      normalize(word)===normalize(other.word) && samePosition(word,other.word));
+  }).sort((a,b)=>b.word[5]-a.word[5]);
+  const words=[];
+  for(const {word} of best)if(!words.some(old=>samePosition(old,word)))words.push(word);
+  words.sort((a,b)=>a[1]-b[1]);
+  return words.length?[{kind:'paragraph',words}]:[];
 }
 
 export function mergeComicRegions(previous, detected) {

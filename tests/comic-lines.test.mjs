@@ -43,3 +43,18 @@ test('prioritize a supported short line for a bounded retry',()=>{
   const long={x:.35,y:.2,w:.2,h:.03};
   assert.deepEqual(missedLines([long,short],[]),[short,long]);
 });
+
+test('a short geometric line with low-confidence text requires corroboration',async()=>{
+  const {comicWords,recoverShortLine}=await import('../app/comic-ocr.mjs');
+  const raw=(confidence)=>({text:"I'M",confidence,bbox:{x0:20,y0:27,x1:137,y1:86}});
+  assert.deepEqual(comicWords([raw(66)],160,112,true,true),[]);
+  assert.equal(comicWords([raw(66)],160,112,true,true,true).length,1);
+  assert.deepEqual(comicWords([raw(47)],160,112,true,true,true),[]);
+  const group=(text,confidence,x=.45)=>[{kind:'paragraph',words:[[text,x,.31,.07,.03,confidence]]}];
+  const a=group("I'M",66),b=group('I’M',53);
+  assert.deepEqual(recoverShortLine([a]),[]);
+  assert.deepEqual(recoverShortLine([a,group('IM',53)]),[]);
+  assert.deepEqual(recoverShortLine([a,group("I'M",53,.7)]),[]);
+  assert.deepEqual(recoverShortLine([group("I'M",56),group("I'M",53)]),[]);
+  assert.deepEqual(recoverShortLine([a,b]),a);
+});

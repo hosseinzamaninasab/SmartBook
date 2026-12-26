@@ -22,7 +22,9 @@ export async function webtoonChecks(page){
     const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
     ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillStyle='#111';
     for (const y of [435,14300])ctx.fillText('HELLO WORLD',400,y);
-    ctx.font='italic bold 35px sans-serif';
+    // Liberation Sans italic is a regression case: the OCR engine can read
+    // the short first line correctly but report only ~66 confidence.
+    ctx.font='italic bold 35px "Liberation Sans", sans-serif';
     for(const [text,y] of [["I'M",7758],['READY',7800],['NOW!',7842]])ctx.fillText(text,400,y);
     ctx.font='bold 25px sans-serif';ctx.fillText('GO!',660,7804);
     ctx.fillStyle='#007caa';ctx.fillRect(0,180,800,20);

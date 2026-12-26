@@ -3,9 +3,13 @@ import {epub} from './archive-fixtures.mjs';
 export async function offlinePrepChecks(browser,url,open,networkOffline) {
   const ctx=await browser.newContext({viewport:{width:1100,height:800}});
   const page=await ctx.newPage();
-  let calls=0;
+  let calls=0, offlinePhase=false, offlineAttempts=0;
+  page.on('request',request=>{
+    if(offlinePhase && request.url().startsWith('https://api.mymemory.translated.net/'))offlineAttempts++;
+  });
   await ctx.route('https://api.mymemory.translated.net/**',async route=>{
     calls++;
+    if(offlinePhase)return route.abort('internetdisconnected');
     // Only synthetic fixture text reaches this mocked service.
     await route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},
       body:JSON.stringify({responseStatus:200,responseData:{translatedText:'ترجمه آزمایشی'}})});
@@ -71,7 +75,17 @@ export async function offlinePrepChecks(browser,url,open,networkOffline) {
     assert.equal(await page.locator('#save-offline-translations').isChecked(),false,'range preparation does not change save preference');
     await page.locator('#preferences [data-close]').click();
     const count=calls;
+    offlinePhase=true;
     await networkOffline(ctx,true);
+    // Firefox's Playwright request interception can prevent service-worker
+    // navigations when native offline emulation is enabled, even though all
+    // shell assets are cached. Stop interception only once the browser itself
+    // is offline, and keep the request observer to detect any attempted API
+    // call. WebKit's disconnected-origin simulation keeps the aborting route.
+    if(!await page.evaluate(()=>navigator.onLine)){
+      await ctx.unrouteAll({behavior:'wait'});
+      assert.equal(await page.evaluate(()=>navigator.onLine),false);
+    }
     await page.reload();
     await page.locator('#sheet[data-page="1"]').waitFor();
     await page.locator('#settings').click();
@@ -79,6 +93,7 @@ export async function offlinePrepChecks(browser,url,open,networkOffline) {
     await page.locator('button[data-view=both]').click();
     await page.locator('#page-fa').filter({hasText:'ترجمه آزمایشی'}).waitFor();
     assert.equal(calls,count);
+    assert.equal(offlineAttempts,0,'offline restore made no new translation request');
     console.log('Tap word, sentence, paragraph auto-translated; no storage by default; opt-in saves, reload reuses; explicit range preparation works independently');
   } finally {await networkOffline(ctx,false);await ctx.close();}
 }

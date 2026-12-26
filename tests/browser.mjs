@@ -280,7 +280,12 @@ try {
       if(!fixture){
         transportOffline=false;
         await offlinePrepChecks(browser,url,open,async(context,offline)=>{
-          if(name==='webkit')transportOffline=offline;else await context.setOffline(offline);
+          if(name==='webkit'){
+            transportOffline=offline;
+            // Direct uncached origin request bypasses the service worker and
+            // confirms that the simulated server really is unreachable.
+            if(offline)await assert.rejects(fetch(url+'offline-probe-'+Date.now()));
+          }else await context.setOffline(offline);
         });
       }
       if (name === 'chromium' && fixture) {

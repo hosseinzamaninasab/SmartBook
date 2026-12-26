@@ -1,6 +1,6 @@
 import {addLine, detectLines, missedLines} from './comic-lines.mjs';
 import {boostComicContrast, comicDetailRegion, comicPageRegions, comicTextScore, comicWords,
-  joinComicParagraphs, mergeComicRegions, sameComicWord} from './comic-ocr.mjs';
+  joinComicParagraphs, mergeComicRegions, recoverShortLine, sameComicWord} from './comic-ocr.mjs';
 import {bookLanguage,japaneseWords, languages, verticalJapaneseGroups} from './languages.mjs';
 import {getDocument, GlobalWorkerOptions, PDFDataRangeTransport, Util} from './vendor/pdf.min.mjs';
 
@@ -176,8 +176,8 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
         return text && right > left && bottom > top ? [[text, left, top,
           right - left, bottom - top, Math.max(0, Math.round(confidence))]] : [];
       }
-      const lineBoxes = line => {
-        const words = comic ? comicWords(line.words, canvas.width, canvas.height, focused || canvas.width > canvas.height * 2.5, Boolean(singleLine)) : line.words;
+      const lineBoxes = (line,tentative=false) => {
+        const words = comic ? comicWords(line.words, canvas.width, canvas.height, focused || canvas.width > canvas.height * 2.5, Boolean(singleLine),tentative) : line.words;
         return words.flatMap(word => {
           const text = word.text.trim();
           if (vertical && word.symbols?.length && word.symbols.map(symbol => symbol.text).join('') === text) {
@@ -187,16 +187,21 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
           return boxFor(text, word.bbox, word.confidence);
         });
       };
+      const shortPasses=[];
       async function readGroups() {
         const {data} = await worker.recognize(canvas, {}, {blocks: true});
         requireActive();
         const blocks = data.blocks || [{paragraphs: data.paragraphs || []}];
-        return blocks.flatMap(block => vertical
-          ? verticalJapaneseGroups(block.paragraphs.flatMap(paragraph => paragraph.lines.map(lineBoxes)))
+        const boxesFor = (tentative=false) => blocks.flatMap(block => vertical
+          ? verticalJapaneseGroups(block.paragraphs.flatMap(paragraph => paragraph.lines.map(line=>lineBoxes(line,tentative))))
           : block.paragraphs.map(paragraph => ({kind:'paragraph', words: paragraph.lines.flatMap(line => {
-            const boxes = lineBoxes(line);
+            const boxes = lineBoxes(line,tentative);
             return ['ja','zh'].includes(locale) ? japaneseWords(boxes,false,locale) : boxes;
           })}))).filter(group => group.words.length);
+        // Tentative low-confidence results are never returned directly. They
+        // are limited to a geometrically supported short-line rescue crop.
+        if(comic && singleLine && area?.short)shortPasses.push(boxesFor(true));
+        return boxesFor();
       }
       let groups = contrastOnly ? [] : await readGroups();
       if((comic||cjk) && focused && !singleLine && !groups.length){
@@ -216,6 +221,7 @@ export function ocrJob(pg, onProgress, language = 'de', region) {
           if(groups.length)break;
         }
       }
+      if(!groups.length && shortPasses.length>=2)groups=recoverShortLine(shortPasses);
       return {groups, usedContrast, retries:missedLines(detection.regions,groups), borders:detection.borders};
     }
 
