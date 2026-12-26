@@ -47,7 +47,7 @@ export async function archiveChecks(page) {
   assert.equal(await page.locator('#range-to').inputValue(),'2');
   await page.locator('#range-check').click();
   await page.locator('#range-export').waitFor();
-  assert.equal(await page.locator('#range-send').isVisible(),false);
+  if(!await page.evaluate(()=>navigator.onLine)) assert.equal(await page.locator('#range-send').isVisible(),false);
   await page.locator('#range-dialog [data-close]').click();
   await page.reload();
   await page.locator('html[lang=ar]').waitFor();

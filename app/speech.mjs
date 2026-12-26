@@ -1,6 +1,6 @@
 import {bookLanguage} from './languages.mjs';
 
-const locales = {fr:'fr-FR',ar:'ar-SA',de:'de-DE', en:'en-US', ja:'ja-JP', ru:'ru-RU',ko:'ko-KR',zh:'zh-CN'};
+const locales = {fa:'fa-IR',fr:'fr-FR',ar:'ar-SA',de:'de-DE', en:'en-US', ja:'ja-JP', ru:'ru-RU',ko:'ko-KR',zh:'zh-CN'};
 export function selectVoice(voices, language) {
   const code = bookLanguage(language);
   const local = voices.filter(v => v.localService && v.lang?.toLowerCase().split(/[-_]/)[0] === code);

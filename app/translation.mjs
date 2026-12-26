@@ -1,5 +1,5 @@
 import {usableTranslation} from './translation-quality.mjs';
-import {bookLanguage, joinTokens, translationId} from './languages.mjs';
+import {translationSource,bookLanguage, joinTokens, translationId} from './languages.mjs';
 import {get} from './storage.mjs';
 import {glossary} from './glossary.mjs';
 
@@ -157,7 +157,7 @@ export async function lookup(book, selected, stored, target = 'fa') {
   const value = {word: cached?.result?.words?.[w], sentence: cached?.result?.sentences?.[si],
     paragraph: cached?.result?.paragraph}[mode];
   if (usableTranslation(value, original, target)) return entry(value, 'Saved translation', original);
-  if (target === bookLanguage(book.language)) return {original, label:'Original text', missing:true,
+  if (target === translationSource(book.language)) return {original, label:'Original text', missing:true,
     message:'Choose a different translation language in Settings.'};
   const verified = target === 'fa' && reference(book, selected);
   if (verified) return verified;

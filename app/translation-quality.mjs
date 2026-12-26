@@ -3,6 +3,9 @@ const scripts = {
   fr: /\p{Script=Latin}/u,
   fa: /\p{Script=Arabic}/u,
   ru: /\p{Script=Cyrillic}/u,
+  ko: /[\p{Script=Hangul}\p{Script=Han}]/u,
+  zh: /\p{Script=Han}/u,
+  'zh-trad': /\p{Script=Han}/u,
   ja: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,
   en: /\p{Script=Latin}/u,
   de: /\p{Script=Latin}/u

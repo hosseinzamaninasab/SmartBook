@@ -1,3 +1,5 @@
+import {offlinePrepChecks} from './offline-prep-browser.mjs';
+import {persianOcrChecks} from './persian-browser.mjs';
 import {settingsChecks} from './settings-browser.mjs';
 import {webtoonChecks} from './webtoon-browser.mjs';
 import {archiveChecks} from './archive-browser.mjs';
@@ -49,13 +51,14 @@ const open = async page => {
     const {get} = await import('./storage.mjs');
     return Boolean(document.querySelector('#translation-setup').open || await get('prefs','tapTranslation'));
   });
-  const setup = page.locator('#translation-setup');
-  if (await setup.isVisible()) {
-    assert.equal(await page.locator('html').getAttribute('lang'),'en');
-    assert.equal(await page.locator('#setup-target').inputValue(),'en');
-    if (fixture) await page.locator('#setup-target').evaluate(el=>{el.value='fa';});
-    await page.locator('#setup-offline').click();
-    await setup.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#translation-setup').isVisible(),false);
+  if(fixture) {
+    await page.locator('#settings').click();
+    await page.locator('[data-settings-page=translation]').click();
+    await page.locator('#setup-translation').click();
+    await page.locator('#setup-target').selectOption('fa');
+    await page.locator('#translation-setup .primary').click();
+    await page.locator('#translation-setup').waitFor({state:'hidden'});
   }
 };
 const stats = fixture && await readPackage(new Blob([await readFile(fixture)]));
@@ -135,7 +138,7 @@ try {
       await page.reload();
       await page.locator('#welcome-title').waitFor();
       console.log(name, 'offline shell, manifest, and /SmartBook/');
-      if (!fixture) { await settingsChecks(page); await archiveChecks(page); await comicChecks(page); await webtoonChecks(page); }
+      if (!fixture) { await settingsChecks(page); await archiveChecks(page); await persianOcrChecks(page); await comicChecks(page); await webtoonChecks(page); }
       if (fixture) {
         await loadBook(page);
         await page.setViewportSize({width:1366,height:615});
@@ -272,6 +275,12 @@ try {
         }
       }
       await ctx.close();
+      if(!fixture){
+        transportOffline=false;
+        await offlinePrepChecks(browser,url,open,async(context,offline)=>{
+          if(name==='webkit')transportOffline=offline;else await context.setOffline(offline);
+        });
+      }
       if (name === 'chromium' && fixture) {
         for (const width of [360,390,430,768,1024,1366,1920]) {
           const mobile = width < 1000;

@@ -1,16 +1,16 @@
 import {usableTranslation} from './translation-quality.mjs';
 import {change} from './storage.mjs';
-import {bookLanguage, targetLanguage, translationId} from './languages.mjs';
+import {bookLanguage, targetLanguage, translationId, translationSource, providerLanguage} from './languages.mjs';
 
 export async function fetchTranslation(text, language, target = 'en', fetcher = fetch, signal) {
   if (!text.trim() || new TextEncoder().encode(text).length > 500) {
     throw new Error('Text is too long. Select a shorter passage.');
   }
-  const source = bookLanguage(language);
+  const source = translationSource(language);
   const destination = targetLanguage(target);
   if (source === destination) throw new Error('Source and target are the same. Choose another language.');
   const url = new URL('https://api.mymemory.translated.net/get');
-  url.search = new URLSearchParams({q: text, langpair: source + '|' + destination});
+  url.search = new URLSearchParams({q: text, langpair: providerLanguage(source) + '|' + providerLanguage(destination)});
   let payload;
   const request = new AbortController();
   const cancel = () => request.abort();

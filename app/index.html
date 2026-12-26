@@ -151,22 +151,14 @@
   <input id="import-file" type="file" hidden>
   <dialog id="translation-setup" aria-labelledby="translation-setup-title">
     <div class="setup-mark" aria-hidden="true"><span>A</span><span>あ</span></div>
-    <div class="dialog-head"><h2 id="translation-setup-title">Tap to translate</h2></div>
-    <p lang="en" dir="ltr">Tap a word, sentence or paragraph to see its meaning. If there’s no saved translation, Book Worm sends only the selected text to MyMemory. You can change this in Settings.</p>
+    <div class="dialog-head"><h2 id="translation-setup-title">Translation settings</h2></div>
+    <p lang="en" dir="ltr">Online translation is optional. Only selected text is sent to MyMemory; saved translations remain available offline.</p>
     <form>
       <label for="setup-target">Translate to</label>
-      <select id="setup-target">
-        <option value="en">English</option>
-        <option value="de">German</option>
-        <option value="ja">Japanese</option>
-        <option value="ru">Russian</option>
-        <option value="fr">Français</option>
-        <option value="ar">العربية</option>
-        <option value="fa">Persian</option>
-      </select>
+      <select id="setup-target"><option value="en">English</option><option value="fa">فارسی</option><option value="de">Deutsch</option><option value="ja">日本語</option><option value="fr">Français</option><option value="ar">العربية</option><option value="ru">Русский</option><option value="ko">한국어</option><option value="zh">简体中文</option><option value="zh-trad">繁體中文</option></select>
       <div class="toolbar-group">
-        <button class="primary" type="submit">Enable translation</button>
-        <button id="setup-offline" type="button">Stay offline</button>
+        <button class="primary" type="submit">Save language</button>
+        <button id="setup-offline" type="button">Cancel</button>
       </div>
     </form>
   </dialog>
@@ -177,19 +169,7 @@
       <label id="import-layout-label" for="import-layout">Reading layout</label>
       <select id="import-layout"><option value="study">Study / Textbook</option><option value="manga">Manga · right to left</option><option value="comic">Comics · double-page</option><option value="webtoon">Manhwa / Manhua · vertical</option></select>
       <label for="source-language">Book language</label>
-      <select id="source-language">
-        <option value="en">English</option>
-        <option value="de">German</option>
-        <option value="en-comic">English · Comic / Manga</option>
-        <option value="ja">Japanese · Horizontal</option>
-        <option value="ja-vertical">Japanese · Vertical manga</option>
-        <option value="ko">한국어 · Korean</option>
-        <option value="zh">简体中文 · Chinese (Simplified)</option>
-        <option value="zh-trad">繁體中文 · Chinese (Traditional)</option>
-        <option value="ru">Russian</option>
-        <option value="fr">Français</option>
-        <option value="ar">العربية</option>
-      </select>
+      <select id="source-language"><option value="en">English</option><option value="fa">فارسی</option><option value="de">Deutsch</option><option value="ja">日本語</option><option value="fr">Français</option><option value="ar">العربية</option><option value="ru">Русский</option><option value="ko">한국어</option><option value="zh">简体中文</option><option value="zh-trad">繁體中文</option><optgroup id="special-ocr-label" label="Special OCR layouts"><option value="en-comic">English · Comic / Manga</option><option value="ja-vertical">日本語 · Vertical manga</option></optgroup></select>
       <label for="import-target">Translate to</label>
       <select id="import-target"></select>
       <small id="language-hint" class="muted">For translation, choose a different target language. You can also read without translating.</small>
@@ -245,7 +225,7 @@
       <div class="settings-body">
         <section class="settings-page" id="settings-general" aria-labelledby="settings-general-title">
           <div class="settings-section-head"><h3 id="settings-general-title">General</h3><p id="settings-general-help">Choose the language of the reader controls.</p></div>
-          <div class="settings-card settings-row"><label for="interface-language" id="settings-language-label">Interface language</label><select id="interface-language"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select></div>
+          <div class="settings-card settings-row"><label for="interface-language" id="settings-language-label">Interface language</label><select id="interface-language"><option value="en">English</option><option value="fa">فارسی</option><option value="de">Deutsch</option><option value="ja">日本語</option><option value="fr">Français</option><option value="ar">العربية</option><option value="ru">Русский</option><option value="ko">한국어</option><option value="zh">简体中文</option><option value="zh-trad">繁體中文</option></select></div>
         </section>
         <section class="settings-page" id="settings-appearance" aria-labelledby="settings-appearance-title" hidden>
           <div class="settings-section-head"><h3 id="settings-appearance-title">Appearance</h3><p id="settings-appearance-help">Pick a palette and a light or dark reading environment.</p></div>
@@ -282,10 +262,11 @@
           <div class="settings-section-head"><h3 id="settings-translation-title">Translation &amp; OCR</h3><p id="settings-translation-help">Control text recognition and online translation.</p></div>
           <div class="settings-card">
             <label class="settings-switch"><input id="auto-ocr" type="checkbox" checked><span><strong id="auto-ocr-label">Automatic OCR</strong><small id="auto-ocr-help">Scan this page and the next automatically.</small></span></label>
-            <label class="settings-switch"><input id="online-permission" type="checkbox"><span><strong id="online-label">MyMemory translation</strong><small id="online-help">Send selected text only when online translation is enabled.</small></span></label>
+            <label class="settings-switch"><input id="online-permission" type="checkbox"><span><strong id="online-label">Online translation</strong><small id="online-help">Selected text is sent to MyMemory for new translations. Results are saved.</small></span></label>
             <button class="settings-action" id="setup-translation">Translation language</button>
-            <div id="book-translation-options" hidden><button class="settings-action" id="range-open">Translate pages</button></div>
+            <div id="book-translation-options"><button class="settings-action" id="range-open" disabled>Prepare translations for offline reading</button><p id="prepare-hint" class="settings-note">Open a book to prepare its translations.</p></div>
           </div>
+          <p class="settings-note" id="offline-translation-note">Saved translations are available offline. New translations require internet.</p>
         </section>
         <section class="settings-page" id="settings-offline" aria-labelledby="settings-offline-title" hidden>
           <div class="settings-section-head"><h3 id="settings-offline-title">Offline &amp; data</h3><p id="settings-offline-help">Keep reading anywhere and protect your library.</p></div>
@@ -310,9 +291,9 @@
     <div class="range-fields"><label>From page<input type="number" id="range-from" min="1" required></label>
       <label>To page<input type="number" id="range-to" min="1" required></label></div>
     <div class="toolbar-group"><button id="range-all">Whole book</button><button id="range-chapter">Current chapter</button><button id="range-check">Check range</button></div>
-    <p>Only missing sections go to MyMemory. No images are sent. Keep the reader open. You can continue reading during translation. Browsers may pause inactive tabs.</p>
+    <p>After confirmation, only missing text is sent to MyMemory, no images. Results are saved for offline reading. Keep the reader open. Browsers may pause inactive tabs.</p>
     <p id="range-status" role="status"></p>
-    <button id="range-send" class="primary" hidden>Translate with MyMemory</button>
+    <button id="range-send" class="primary" hidden>Translate online &amp; save</button>
     <button id="range-hide" hidden>Continue reading</button>
     <button id="range-export" hidden>Export bilingual text</button>
     <button id="range-stop" hidden>Stop</button>

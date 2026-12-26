@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0 — Languages and offline translation preparation
+- Add Persian, German, Japanese, Russian, Korean and Simplified/Traditional Chinese to the localized main reader controls. Use consistent language ordering and add Persian OCR.
+- Support Korean and both Chinese variants as translation targets, with provider language codes and script checks.
+- Separate language selection from online-translation consent. Automatic online translation starts disabled on fresh installations; existing choices remain intact.
+- Prepare selected page ranges online with explicit confirmation and keep translations for offline reading without enabling automatic translation.
+
 ## 2.2.0 — Settings and appearance
 - Organize settings into General, Appearance, Reading, Translation & OCR, and Offline & data, with responsive navigation.
 - Localize settings controls in English, French and Arabic without mixed-language labels.

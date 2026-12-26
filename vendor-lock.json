@@ -5,7 +5,8 @@
     "Vazirmatn": "Ubuntu fonts-vazirmatn package, SIL OFL",
     "English, Japanese and Russian OCR models": "https://tessdata.projectnaptha.com/4.0.0_fast/ (Apache-2.0)",
     "French and Arabic OCR models": "https://tessdata.projectnaptha.com/4.0.0_fast/ (Apache-2.0)",
-    "Korean, Simplified Chinese and Traditional Chinese OCR models": "https://tessdata.projectnaptha.com/4.0.0_fast/ (Apache-2.0; Tesseract tessdata_fast)"
+    "Korean, Simplified Chinese and Traditional Chinese OCR models": "https://tessdata.projectnaptha.com/4.0.0_fast/ (Apache-2.0; Tesseract tessdata_fast)",
+    "Persian OCR model": "https://tessdata.projectnaptha.com/4.0.0_fast/ (Apache-2.0; Tesseract tessdata_fast)"
   },
   "files": {
     "vendor/LICENSE-pdfjs": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
@@ -29,6 +30,7 @@
     "vendor/kor.traineddata.gz": "aae6df1bbd206053b366b0b0f00e2211637d0923e8c3c64a0cbc9edaf61a5896",
     "vendor/chi_sim.traineddata.gz": "3aa140069a09796b8cb8d3ccd0c052e8ed67f20cddb24b70ffa3344b3b94346b",
     "vendor/chi_tra.traineddata.gz": "542b2aecc8e4a3b760694301381543d76bdcd8afdf6d899fb03381801b5e2b47",
-    "vendor/LICENSE-tessdata-fast": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    "vendor/LICENSE-tessdata-fast": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "vendor/fas.traineddata.gz": "ba9458619ad011a55a632d09c9e022f0c1fb294cd16d85a484acff29b6d5f302"
   }
 }

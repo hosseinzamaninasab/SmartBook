@@ -205,3 +205,20 @@ test('Korean and Chinese source language models and spacing',()=>{
   assert.equal(sourceLanguage('zh-trad'),'zh');assert.equal(combineTokens(['今','天','。'],'zh'),'今天。');
   assert.equal(combineTokens(['안녕','친구'],'ko'),'안녕 친구');
 });
+
+test('language lists and MyMemory variants retain stable codes',async()=>{
+  const {languageOrder,languages,translationSource,providerLanguage,targetLanguage}=await import('../app/languages.mjs');
+  assert.deepEqual(languageOrder,['en','fa','de','ja','fr','ar','ru','ko','zh','zh-trad']);
+  assert.equal(languages.fa,'fas');
+  assert.equal(translationSource('zh-trad'),'zh-trad');
+  assert.equal(providerLanguage('zh-trad'),'zh-TW');
+  assert.equal(targetLanguage('ko'),'ko');
+  assert.equal(await fetchTranslation('Good morning','en','zh-trad',async url=>{
+    assert.equal(url.searchParams.get('langpair'),'en|zh-TW');
+    return Response.json({responseStatus:200,responseData:{translatedText:'早安'}});
+  }),'早安');
+  assert.equal(await fetchTranslation('سلام','fa','ko',async url=>{
+    assert.equal(url.searchParams.get('langpair'),'fa|ko');
+    return Response.json({responseStatus:200,responseData:{translatedText:'안녕하세요'}});
+  }),'안녕하세요');
+});
